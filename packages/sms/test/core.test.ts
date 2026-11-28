@@ -191,6 +191,21 @@ describe('mode AGREES WITH BEHAVIOUR — bound to the outcome, not to the config
     expect(res.id).toBe('msg_1');
   });
 
+  it('F076.14 THE KILL-SWITCH IS ABSOLUTE: disabled:true sends to NO ONE, not even an allowlisted number', async () => {
+    // Reported by buzzalert against 0.12.0: the allowlist let a number through
+    // in mode "disabled", so the switch read "disabled" and still spent money.
+    const { provider, sent } = fakeProvider();
+    const sms = createSms({ provider, from: 'X', disabled: true, live: true, allowlist: ['+4522680880'] });
+    expect(sms.mode).toBe('disabled');
+    const one = await sms.send({ to: '+4522680880', text: 'Hej' });
+    const many = await sms.sendMany([{ to: '+4522680880', text: 'Hej' }]);
+    expect(sent).toHaveLength(0);
+    for (const r of [one, ...many]) {
+      expect(r.outcome).toBe('skipped');
+      expect(r.skippedReason).toBe('disabled');
+    }
+  });
+
   it('the allowlist is normalised, so 12345678 and +4512345678 are the same person', async () => {
     const { provider, sent } = fakeProvider();
     const sms = createSms({ provider, from: 'X', allowlist: ['+45 12 34 56 78'] });

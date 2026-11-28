@@ -167,7 +167,7 @@ The suppressed call is **not an error** — the caller has nothing to fix — an
 |---|---|
 | `duplicate` | The lock stopped it. **In production this is a signal** — something upstream is double-firing. |
 | `not-allowlisted` | Dark mode, and this number is not on the allowlist. Expected in staging. |
-| `disabled` | The kill-switch is on. |
+| `disabled` | The kill-switch is on. Nothing is sent — the allowlist does **not** get through (fixed in 0.12.2; 0.12.0–0.12.1 still sent to allowlisted numbers). |
 | `no-provider` | Ship-dark: no gateway is configured. |
 
 ### The window is short on purpose — 60 seconds

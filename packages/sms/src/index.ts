@@ -461,8 +461,16 @@ export interface SmsConfig {
    * real users from staging in two repos. Here it would also spend money.
    */
   live?: boolean;
+  /**
+   * The kill-switch: when true, NOTHING is sent — not even to the allowlist —
+   * and every send returns `skippedReason: 'disabled'`. Beats `live` and
+   * `allowlist`.
+   */
   disabled?: boolean;
-  /** Numbers that receive mail even when not live. Normalised on construction. */
+  /**
+   * Numbers that receive SMS even when not live. Normalised on construction.
+   * Ignored when `disabled` is true.
+   */
   allowlist?: string[];
   defaultCountry?: string;
   /**
@@ -670,7 +678,9 @@ export function createSms(config: SmsConfig): SmsClient {
       }
     }
 
-    if (mode !== 'live' && !allowed.has(to)) {
+    // F076.14: disabled is a kill-switch, not a stricter allowlist — the
+    // allowlist must never carry a number past it.
+    if (mode === 'disabled' || (mode !== 'live' && !allowed.has(to))) {
       // Derived from `mode`, not from which branch we happen to be in: a
       // client with no provider is 'no-key', and reporting that as
       // "not allowlisted" sends the reader to check the wrong setting.
