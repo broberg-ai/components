@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-11-28T19:49:55.950Z",
+ "checked_at": "2026-11-28T22:40:14.941Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -1745,7 +1745,7 @@
    "verdict": "OK"
   },
   "@broberg/sms": {
-   "version": "0.12.1",
+   "version": "0.12.3",
    "status": "ok",
    "prod": {
     "critical": 0,
