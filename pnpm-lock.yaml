@@ -542,8 +542,8 @@ importers:
   packages/feature-stats:
     devDependencies:
       '@broberg/db-sdk':
-        specifier: 0.2.0
-        version: 0.2.0
+        specifier: 0.3.0
+        version: 0.3.0
       '@libsql/client':
         specifier: ^0.18.0
         version: 0.18.0
@@ -1623,9 +1623,14 @@ packages:
       hono:
         optional: true
 
-  '@broberg/db-sdk@0.2.0':
-    resolution: {integrity: sha512-hf5UYktrkNdImXM83f517cgr9TnmGmJcT5Rlt4fSSmZXsK1mCl1UbLfmSp5jkY2OJ7O2xkv1TfK6nhqowys5FA==}
+  '@broberg/db-sdk@0.3.0':
+    resolution: {integrity: sha512-dJ6VOHCzSGyUCfDbxTh3hMl7+DF7gsBHoMWri5pYClZvy6/LvdH4bp6hgiTrnBuMiwU2wevGSy35lXP+LBApvQ==}
     engines: {bun: '>=1.3.0'}
+    peerDependencies:
+      pg: ^8.11.0
+    peerDependenciesMeta:
+      pg:
+        optional: true
 
   '@broberg/forms-turnstile@0.3.0':
     resolution: {integrity: sha512-06uccOX34ap3tCr2i9HrsXuiAD9ngYqqDFZkC0gzooH9aqNbnT4foRKzhoMuEiPmR5cM25HQXcxRxy69HBCxXQ==}
@@ -5590,7 +5595,7 @@ snapshots:
     optionalDependencies:
       hono: 4.13.19
 
-  '@broberg/db-sdk@0.2.0':
+  '@broberg/db-sdk@0.3.0':
     dependencies:
       '@libsql/client': 0.17.4
       postgres: 3.4.9

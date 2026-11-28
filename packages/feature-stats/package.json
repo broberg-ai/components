@@ -61,7 +61,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@broberg/db-sdk": "0.2.0",
+    "@broberg/db-sdk": "0.3.0",
     "@libsql/client": "^0.18.0",
     "hono": "^4.13.16",
     "tsup": "^8.3.0",
