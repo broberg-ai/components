@@ -193,8 +193,8 @@
  },
  "@broberg/sms": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/sms",
-  "version": "0.12.1",
-  "publishedAt": "2026-11-21T15:58:10.696Z",
+  "version": "0.12.3",
+  "publishedAt": "2026-11-28T22:49:50.232Z",
   "provenance": "yes"
  },
  "@broberg/notifications": {
@@ -391,8 +391,8 @@
  },
  "@broberg/db-sdk": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/db-sdk",
-  "version": "0.2.0",
-  "publishedAt": "2026-09-23T17:28:09.540Z",
+  "version": "0.3.0",
+  "publishedAt": "2026-11-28T21:44:26.874Z",
   "provenance": "yes"
  },
  "@broberg/ai-sdk": {
