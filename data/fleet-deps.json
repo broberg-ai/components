@@ -1,11 +1,18 @@
 {
- "scanned_at": "2026-11-28T13:09:35.685Z",
- "repos_scanned": 90,
+ "scanned_at": "2026-11-29T13:30:12.285Z",
+ "repos_scanned": 92,
  "repos_failed": 0,
  "manifests_read": 370,
  "manifests_unreadable": 0,
- "edges": 515,
+ "edges": 516,
  "repos": {
+  "broberg-ai/Testing": {
+   "branch": "main",
+   "manifests": 0,
+   "unreadable": 0,
+   "no_manifests": true,
+   "deps": {}
+  },
   "broberg-ai/ai-sdk": {
    "branch": "main",
    "manifests": 1,
@@ -625,6 +632,14 @@
       "installed": "0.5.0"
      }
     ],
+    "@broberg/db-sdk": [
+     {
+      "range": "0.3.0",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.3.0"
+     }
+    ],
     "@broberg/gravatar": [
      {
       "range": "^0.2.1",
@@ -730,10 +745,10 @@
    "deps": {
     "@broberg/app-shell": [
      {
-      "range": "0.25.1",
+      "range": "0.27.0",
       "field": "dependencies",
       "at": "apps/admin/package.json",
-      "installed": "0.25.1"
+      "installed": "0.27.0"
      }
     ],
     "@broberg/cmdk": [
@@ -754,10 +769,10 @@
     ],
     "@broberg/data-table": [
      {
-      "range": "0.3.1",
+      "range": "0.6.0",
       "field": "dependencies",
       "at": "apps/admin/package.json",
-      "installed": "0.3.1"
+      "installed": "0.6.0"
      }
     ],
     "@broberg/i18n": [
@@ -1022,10 +1037,10 @@
       "installed": "0.76.0"
      },
      {
-      "range": "0.78.1",
+      "range": "0.78.6",
       "field": "dependencies",
       "at": "apps/server/package.json",
-      "installed": "0.78.1"
+      "installed": "0.78.6"
      },
      {
       "range": "0.66.0",
@@ -1048,10 +1063,10 @@
     ],
     "@broberg/lens-daemon": [
      {
-      "range": "0.1.85",
+      "range": "0.1.86",
       "field": "dependencies",
       "at": "apps/agent/package.json",
-      "installed": "0.1.85"
+      "installed": "0.1.86"
      }
     ],
     "@broberg/lens-engine": [
@@ -1653,10 +1668,10 @@
     ],
     "@broberg/db-sdk": [
      {
-      "range": "0.2.0",
+      "range": "0.3.0",
       "field": "devDependencies",
       "at": "packages/feature-stats/package.json",
-      "installed": "0.2.0"
+      "installed": "0.3.0"
      }
     ],
     "@broberg/ai-sdk": [
@@ -3230,6 +3245,13 @@
    }
   },
   "broberg-ai/kai": {
+   "branch": "main",
+   "manifests": 0,
+   "unreadable": 0,
+   "no_manifests": true,
+   "deps": {}
+  },
+  "broberg-ai/launch-probe": {
    "branch": "main",
    "manifests": 0,
    "unreadable": 0,
@@ -5346,10 +5368,10 @@
     ],
     "@broberg/db-sdk": [
      {
-      "range": "0.2.0",
+      "range": "0.5.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.2.0"
+      "installed": "0.5.0"
      }
     ],
     "@broberg/editor": [
