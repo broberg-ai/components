@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-11-29T09:20:47.461Z",
+ "checked_at": "2026-11-29T21:01:46.634Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -43,7 +43,7 @@
    "verdict": "OK"
   },
   "@broberg/app-shell": {
-   "version": "0.26.1",
+   "version": "0.27.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -413,7 +413,7 @@
    "verdict": "OK"
   },
   "@broberg/data-table": {
-   "version": "0.5.0",
+   "version": "0.6.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -1004,6 +1004,43 @@
    },
    "verdict": "OK"
   },
+  "@broberg/mail-connect": {
+   "version": "0.1.0",
+   "status": "ok",
+   "prod": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "peer": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "dev": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "outdated": {
+    "total": 4,
+    "shipped": 0,
+    "deprecated": 0
+   },
+   "osv": {
+    "status": "ok",
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0,
+    "unrated": 0,
+    "findings": []
+   },
+   "verdict": "OK"
+  },
   "@broberg/mail-core": {
    "version": "0.10.2",
    "status": "ok",
@@ -1080,6 +1117,43 @@
   },
   "@broberg/mail-templates": {
    "version": "0.3.1",
+   "status": "ok",
+   "prod": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "peer": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "dev": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "outdated": {
+    "total": 4,
+    "shipped": 0,
+    "deprecated": 0
+   },
+   "osv": {
+    "status": "ok",
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0,
+    "unrated": 0,
+    "findings": []
+   },
+   "verdict": "OK"
+  },
+  "@broberg/mailbox": {
+   "version": "0.1.0",
    "status": "ok",
    "prod": {
     "critical": 0,
