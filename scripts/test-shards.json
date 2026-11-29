@@ -43,7 +43,8 @@
         "@broberg/web-clipper",
         "@broberg/livesync",
         "@broberg/editor",
-        "@broberg/nativepush"
+        "@broberg/nativepush",
+        "@broberg/mailbox"
       ],
       "min_tests": {
         "@broberg/app-shell": 24,
@@ -61,7 +62,8 @@
         "@broberg/web-clipper": 148,
         "@broberg/livesync": 25,
         "@broberg/editor": 37,
-        "@broberg/nativepush": 10
+        "@broberg/nativepush": 10,
+        "@broberg/mailbox": 17
       }
     },
     {
@@ -167,7 +169,8 @@
         "@broberg/provider-usage",
         "@broberg/legal",
         "@broberg/s3",
-        "@broberg/mollie"
+        "@broberg/mollie",
+        "@broberg/mail-connect"
       ],
       "min_tests": {
         "@broberg/bodymap": 67,
@@ -185,7 +188,8 @@
         "@broberg/provider-usage": 5,
         "@broberg/legal": 7,
         "@broberg/s3": 8,
-        "@broberg/mollie": 14
+        "@broberg/mollie": 14,
+        "@broberg/mail-connect": 12
       }
     }
   ]

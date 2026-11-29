@@ -44,7 +44,7 @@ Kaldet venter, til han svarer i ét lokalt vindue, og kun DU får svaret, én ga
 - **En kode lever ca. 30 sekunder.** Spørg ARS i SAMME script, som bruger svaret (`OTP=$(ars ask …); cmd --otp=$OTP`), ikke i ét værktøjskald og brug den i det næste.
 - **npm login ved 401:** password fra vaulten (global «cbroberg (npm login)») + kode fra ARS mod registry-API'et, eller `npm login --auth-type=web` godkendt af lens-agenten. Selve `npm publish` skal bruge en NY kode.
 
-## Packages by category (82)
+## Packages by category (84)
 
 ### L0 — Rails (foundation every app stands on)
 - **@broberg/theme** v0.14.0 — The design-token foundation every surface inherits, plus prePaintScript(): the <head> string that sets the theme before the first paint, so no app …. `npm i @broberg/theme` · https://www.npmjs.com/package/@broberg/theme · udgivet 31.10.2026 kl. 02.14 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
@@ -112,6 +112,8 @@ Kaldet venter, til han svarer i ét lokalt vindue, og kun DU får svaret, én ga
 - **@broberg/http** v0.1.0 — Framework-free, zero-dep HTTP header/response primitives for Node/Bun/edge. `npm i @broberg/http` · https://www.npmjs.com/package/@broberg/http · udgivet 18.07.2026 kl. 02.38 (dansk tid) · ingen provenance · afhængigheder: OK
 - **@broberg/sso** v0.30.0 — Log ind gennem BID fra enhver app (opskrift: id.broberg.ai/docs.md): central login, ID-token mod JWKS, profil, session, logout, altid PKCE. `npm i @broberg/sso` · https://www.npmjs.com/package/@broberg/sso · udgivet 27.11.2026 kl. 11.02 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
 - **@broberg/seal** v0.2.0 — Encrypt the secrets an app must STORE AND READ BACK. `npm i @broberg/seal` · https://www.npmjs.com/package/@broberg/seal · udgivet 27.10.2026 kl. 16.45 (dansk tid) · ingen provenance · afhængigheder: OK
+- **@broberg/mailbox** v0.1.0 — The one interface every mail SOURCE implements. `npm i @broberg/mailbox`
+- **@broberg/mail-connect** v0.1.0 — A user connects THEIR OWN Google Workspace or Microsoft 365 mailbox from inside an app. `npm i @broberg/mail-connect`
 - **@broberg/mail-templates** v0.3.1 — The engine behind a mail template, extracted from cardmem F298 (four projects' measured rules). `npm i @broberg/mail-templates` · https://www.npmjs.com/package/@broberg/mail-templates · udgivet 21.11.2026 kl. 16.44 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
 - **@broberg/realtime** v0.3.0 — Live channels for chat and anything that should feel instant, harvested from xrt81 F074. `npm i @broberg/realtime` · https://www.npmjs.com/package/@broberg/realtime · udgivet 25.10.2026 kl. 16.13 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
 - **@broberg/call** v0.7.1 — Renamed from @broberg/voice (F104.6, owner 1/11 2026): @broberg/call 0.1.0 = @broberg/voice 0.2.0 under a new name, same API. `npm i @broberg/call` · https://www.npmjs.com/package/@broberg/call · udgivet 21.11.2026 kl. 17.08 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
@@ -130,7 +132,7 @@ Kaldet venter, til han svarer i ét lokalt vindue, og kun DU får svaret, én ga
 
 ### SDK — Fleet SDKs (sibling @broberg packages — installed here, owned + shipped in their own repos)
 - **@broberg/db-sdk** v0.5.0 — One DbClient facade over TWO transports: libSQL/Turso (default) and PostgreSQL incl. `npm i @broberg/db-sdk` · https://www.npmjs.com/package/@broberg/db-sdk · udgivet 29.11.2026 kl. 13.42 (dansk tid) · Trusted Publisher ✓
-- **@broberg/ai-sdk** v0.78.7 — The fleet LLM SDK. `npm i @broberg/ai-sdk` · https://www.npmjs.com/package/@broberg/ai-sdk · udgivet 29.11.2026 kl. 13.33 (dansk tid) · Trusted Publisher ✓
+- **@broberg/ai-sdk** v0.78.9 — The fleet LLM SDK. `npm i @broberg/ai-sdk` · https://www.npmjs.com/package/@broberg/ai-sdk · udgivet 29.11.2026 kl. 21.18 (dansk tid) · Trusted Publisher ✓
 - **@upmetrics/sdk** v0.11.2 — The fleet telemetry SDK. `npm i @upmetrics/sdk`
 - **upmetrics-swift** v0.1.0 — Native iOS/macOS error + crash reporting. `npm i upmetrics-swift`
 - **@broberg/fleet-client** v0.2.0 — The typed fleet-comms client. `npm i @broberg/fleet-client` · https://www.npmjs.com/package/@broberg/fleet-client · udgivet 24.10.2026 kl. 17.40 (dansk tid) · Trusted Publisher ✓
