@@ -291,6 +291,23 @@ Christian 10/10, via appkit: «Neuroner … er reelt set kun til trail og cardme
 - Pairs with `@broberg/theme` 0.13.0, where Layered is the default. Works with
   ≥ 0.11.0 too; then the old default (Flat) applies.
 
+## 0.27.0 — Drawer: a side panel from the right (F092.38)
+
+```tsx
+import { Drawer } from "@broberg/app-shell/preact";
+
+<Drawer open={!!alarm} onClose={() => setAlarm(null)} title={alarm?.title} testId="alarm-drawer" width={520}>
+  …details, a form…
+</Drawer>
+```
+
+- Slides in from the right; `width` (default 480; number = px, string = any CSS length) applies above 640px — on a phone it is full width.
+- **Escape**, a click on the backdrop and the close button (`<testId>-close`, «Luk» — `closeLabel` to change) call `onClose`. A click inside does not.
+- **Focus:** lands in the first field of the body (input/textarea/select), else the first focusable, else the panel; Tab stays inside; on close it goes back to whatever opened it.
+- Body scroll is locked while open and restored after.
+- Test ids: `<testId>`, `-backdrop`, `-title`, `-close`, `-body` (default prefix `drawer`).
+- Pairs with `onRowClick` in `@broberg/data-table` ≥ 0.6.0: a click on a row opens the drawer.
+
 ## 0.9.2 — ConfirmDialog listens from the first frame (F092.14)
 
 0.9.1 carried the same change but never reached npm: its publish run was stopped by a flaky test in this package (happy-dom followed an external link to the live site; now switched off). 0.9.2 is the first published version with the fix.

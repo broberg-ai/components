@@ -6,7 +6,7 @@ import "@broberg/data-table/css/data-table.css";
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { initPalette, initTheme } from "@broberg/theme";
-import { AppShell, PageTabs } from "@broberg/app-shell/preact";
+import { AppShell, Drawer, PageTabs } from "@broberg/app-shell/preact";
 import { DataTable, type Column } from "@broberg/data-table/preact";
 
 initTheme();
@@ -65,6 +65,9 @@ const columns: Column<Section>[] = [
 function App() {
   const [url, setUrl] = useState(location.pathname + location.search);
   const [rows, setRows] = useState(initial);
+  // F094.9 + F092.38 — a click on a row opens it in a Drawer.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openRow = rows.find((r) => r.id === openId) ?? null;
   useEffect(() => {
     const onPop = () => setUrl(location.pathname + location.search);
     addEventListener("popstate", onPop);
@@ -125,8 +128,22 @@ function App() {
           })
         }
         columnStorageKey="example-data-table-columns"
+        onRowClick={(r) => setOpenId(r.id)}
       />
       </div>
+      <Drawer open={openRow !== null} onClose={() => setOpenId(null)} title={openRow?.header ?? ""} testId="section-drawer">
+        {openRow ? (
+          <div class="ex-drawer">
+            <dl>
+              <dt>Section type</dt><dd data-testid="section-drawer-type">{openRow.type}</dd>
+              <dt>Status</dt><dd data-testid="section-drawer-status">{openRow.status}</dd>
+              <dt>Target</dt><dd>{openRow.target}</dd>
+              <dt>Limit</dt><dd>{openRow.limit}</dd>
+            </dl>
+            <label>Note<textarea data-testid="section-drawer-note" rows={4} /></label>
+          </div>
+        ) : null}
+      </Drawer>
     </AppShell>
   );
 }

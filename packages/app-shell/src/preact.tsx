@@ -2477,3 +2477,103 @@ export function ConfirmDialog(p: ConfirmDialogProps) {
     </div>
   );
 }
+
+// ── F092.38 — Drawer ─────────────────────────────────────────────────────────
+// A side panel from the right, for "open this record" (Buzz: a click on an
+// alarm row shows its details). Built like ConfirmDialog — no native <dialog>
+// (D-8ffe29) — and shares its two lessons: the key listener and the focus are
+// claimed in a layout effect (F092.14), and focus goes back where it came from.
+//
+// Focus lands in the first FIELD of the body when there is one (D-249935), not
+// on the close button: a drawer that opens a form should be typed into at once.
+export interface DrawerProps {
+  open: boolean;
+  onClose: () => void;
+  title: ComponentChildren;
+  children?: ComponentChildren;
+  /** Panel width on screens wider than 640px. Number = px, string = any CSS length. Default 480. */
+  width?: number | string;
+  /** Prefix for every data-testid. Default "drawer". */
+  testId?: string;
+  /** Accessible name of the close button. Default «Luk». */
+  closeLabel?: string;
+}
+
+let drawerSeq = 0;
+const DRAWER_FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function Drawer(p: DrawerProps) {
+  const t = p.testId ?? "drawer";
+  const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const titleId = useMemo(() => `bas-drawer-title-${++drawerSeq}`, []);
+  const live = useRef(p);
+  live.current = p;
+
+  useLayoutEffect(() => {
+    if (!p.open) return;
+    const before = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const field = body.current?.querySelector<HTMLElement>("input:not([disabled]):not([type=\"hidden\"]), textarea:not([disabled]), select:not([disabled])");
+    const first = body.current?.querySelector<HTMLElement>(DRAWER_FOCUSABLE);
+    (field ?? first ?? panel.current)?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        live.current.onClose();
+        return;
+      }
+      if (e.key !== "Tab" || !panel.current) return;
+      const focusable = [...panel.current.querySelectorAll<HTMLElement>(DRAWER_FOCUSABLE)].filter((el) => el !== panel.current);
+      if (focusable.length === 0) { e.preventDefault(); return; }
+      const a = focusable[0];
+      const z = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === a || !panel.current.contains(active))) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && (active === z || !panel.current.contains(active))) { e.preventDefault(); a.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      if (before && typeof before.focus === "function" && document.contains(before)) before.focus();
+    };
+  }, [p.open]);
+
+  if (!p.open) return null;
+  const w = p.width ?? 480;
+  return (
+    <div
+      class="bas-drawer-backdrop"
+      data-testid={`${t}-backdrop`}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) p.onClose();
+      }}
+    >
+      <div
+        ref={panel}
+        class="bas-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        data-testid={t}
+        style={{ "--bas-drawer-w": typeof w === "number" ? `${w}px` : w }}
+      >
+        <div class="bas-drawer__head">
+          <h2 class="bas-drawer__title" id={titleId} data-testid={`${t}-title`}>{p.title}</h2>
+          <button type="button" class="bas-drawer__close" aria-label={p.closeLabel ?? "Luk"} data-testid={`${t}-close`} onClick={() => p.onClose()}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" /><path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        <div ref={body} class="bas-drawer__body" data-testid={`${t}-body`}>{p.children}</div>
+      </div>
+    </div>
+  );
+}

@@ -10,7 +10,7 @@ const css = [...files.keys()].filter((p) => p.endsWith(".css"));
 const js = [...files.keys()].filter((p) => p.endsWith(".js"));
 const html = `<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Data table example</title>${css.map((p) => `<link rel="stylesheet" href="${p}">`).join("")}
-<style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}.ex-page{padding:16px 24px}@media (max-width:767px){.ex-page{padding:12px 16px}}.ex-count{display:inline-block;min-width:1.25rem;padding:0 .35rem;margin-left:.25rem;border-radius:999px;background:var(--bg-sunk);color:var(--fg-muted);font-size:.75rem;text-align:center}</style>
+<style>body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--fg)}.ex-page{padding:16px 24px}@media (max-width:767px){.ex-page{padding:12px 16px}}.ex-count{display:inline-block;min-width:1.25rem;padding:0 .35rem;margin-left:.25rem;border-radius:999px;background:var(--bg-sunk);color:var(--fg-muted);font-size:.75rem;text-align:center}.ex-drawer dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 16px}.ex-drawer dt{color:var(--fg-muted)}.ex-drawer dd{margin:0}.ex-drawer label{display:flex;flex-direction:column;gap:6px}.ex-drawer textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius,8px);padding:8px;max-width:100%;box-sizing:border-box}</style>
 </head><body><div id="app"></div>${js.map((p) => `<script type="module" src="${p}"></script>`).join("")}</body></html>`;
 
 const server = Bun.serve({

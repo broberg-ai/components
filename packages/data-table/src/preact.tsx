@@ -191,6 +191,30 @@ export interface DataTableProps<T> {
   searchDebounceMs?: number;
   /** manual: a page is being fetched — a spinner covers the rows, which stay visible. */
   loading?: boolean;
+  /**
+   * F094.9 — the whole row (or card, on a phone) opens the record. A click on
+   * anything interactive inside the row — a link, button, checkbox, the row
+   * menu, the drag handle, an editable cell, or an element marked
+   * `data-row-click-ignore` — keeps its own behaviour and does NOT call this.
+   * The row becomes focusable: Enter/Space open it, ArrowUp/ArrowDown move
+   * between rows. Without it, rows are exactly as before.
+   */
+  onRowClick?: (row: T) => void;
+}
+
+// F094.9 — what counts as "a control of its own" inside a clickable row.
+const ROW_CLICK_IGNORE =
+  'a[href], button, input, select, textarea, label, summary, [contenteditable=""], [contenteditable="true"], ' +
+  '[role="button"], [role="checkbox"], [role="menu"], [role="menuitem"], [role="option"], [role="listbox"], [data-row-click-ignore]';
+
+/** True when the event came from a control nested inside `row`, not from the row itself. */
+function fromNestedControl(target: EventTarget | null, row: Element): boolean {
+  let el = target instanceof Element ? target : null;
+  while (el && el !== row) {
+    if (el.matches(ROW_CLICK_IGNORE)) return true;
+    el = el.parentElement;
+  }
+  return false;
 }
 
 const valueOf = <T,>(col: Column<T>, row: T): unknown =>
@@ -637,6 +661,35 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const isMobile = useIsMobile();
   const primary = shown[0];
 
+  // F094.9 — handlers for a clickable row/card. Undefined without onRowClick,
+  // so the markup is byte-for-byte what it was.
+  const rowClick = (row: T) => {
+    const open = props.onRowClick;
+    if (!open) return {};
+    return {
+      tabIndex: 0,
+      onClick: (e: MouseEvent) => {
+        if (fromNestedControl(e.target, e.currentTarget as Element)) return;
+        open(row);
+      },
+      onKeyDown: (e: KeyboardEvent) => {
+        const self = e.currentTarget as HTMLElement;
+        if (e.target !== self) return; // keys typed into a nested control are theirs
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open(row);
+          return;
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const sibling = (e.key === "ArrowDown" ? self.nextElementSibling : self.previousElementSibling) as HTMLElement | null;
+          if (sibling && sibling.classList.contains("is-clickable")) sibling.focus();
+        }
+      },
+    };
+  };
+  const clickable = props.onRowClick ? " is-clickable" : "";
+
   return (
     <div class={`bdt-root${isMobile ? " is-mobile" : ""}`} data-testid={p}>
       <div class="bdt-toolbar">
@@ -682,8 +735,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
               const id = props.getRowId(row);
               const rest = shown.slice(1);
               return (
-                <article key={id} class={`bdt-card${selected.has(id) ? " is-selected" : ""}${drag?.id === id ? " is-dragging" : ""}`}
-                  data-testid={`row-card-${id}`} data-reorder-id={props.onReorder ? id : undefined}>
+                <article key={id} class={`bdt-card${selected.has(id) ? " is-selected" : ""}${drag?.id === id ? " is-dragging" : ""}${clickable}`}
+                  data-testid={`row-card-${id}`} data-reorder-id={props.onReorder ? id : undefined} {...rowClick(row)}>
                   <div class="bdt-card-top">
                     {props.onReorder && dragHandle(id, index)}
                     {props.selectable && (
@@ -753,9 +806,9 @@ export function DataTable<T>(props: DataTableProps<T>) {
             ) : (
               pageRows.map((row, index) => {
                 const id = props.getRowId(row);
-                const cls = [selected.has(id) ? "is-selected" : "", drag?.id === id ? "is-dragging" : ""].filter(Boolean).join(" ");
+                const cls = [selected.has(id) ? "is-selected" : "", drag?.id === id ? "is-dragging" : "", clickable.trim()].filter(Boolean).join(" ");
                 return (
-                  <tr key={id} class={cls || undefined} data-testid={`${p}-row-${id}`} data-reorder-id={props.onReorder ? id : undefined}>
+                  <tr key={id} class={cls || undefined} data-testid={`${p}-row-${id}`} data-reorder-id={props.onReorder ? id : undefined} {...rowClick(row)}>
                     {props.onReorder && <td class="bdt-td bdt-col-drag">{dragHandle(id, index)}</td>}
                     {props.selectable && (
                       <td class="bdt-td bdt-col-select">

@@ -123,6 +123,11 @@
   background: var(--bg-card, var(--bg)); border: 1px solid var(--border); border-radius: var(--bdt-radius);
 }
 .bdt-card.is-selected { background: var(--accent-soft); }
+/* F094.9 — a row/card that opens its record (onRowClick). */
+.bdt-table tbody tr.is-clickable, .bdt-card.is-clickable { cursor: pointer; }
+.bdt-card.is-clickable:hover { background: var(--hover); }
+.bdt-table tbody tr.is-clickable:active, .bdt-card.is-clickable:active { background: var(--active, var(--hover)); }
+.bdt-table tbody tr.is-clickable:focus-visible, .bdt-card.is-clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .bdt-card-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bdt-card-title { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .bdt-card-body { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 6px 12px; margin: 0; }

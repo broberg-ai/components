@@ -70,6 +70,18 @@ Sorting, searching and changing the page size also call `onPageChange(0)`. Drag-
 is off in this mode (the server owns the order). Same testids, `aria-sort` and keyboard as
 always. Without `manual` nothing changes.
 
+## The whole row opens the record — `onRowClick` (0.6.0)
+
+```tsx
+<DataTable columns={columns} rows={alarms} getRowId={(a) => a.id}
+  onRowClick={(a) => setOpen(a)} />   // pair with Drawer from @broberg/app-shell
+```
+
+- A click anywhere in the row (or the card, on a phone) calls `onRowClick(row)`.
+- A click on something interactive **inside** the row keeps its own behaviour and does not open the row: links, buttons, inputs and checkboxes (the selection box), the row menu, the drag handle, editable cells. Mark anything else with `data-row-click-ignore`.
+- Keyboard: the row is focusable; **Enter**/**Space** open it, **ArrowUp**/**ArrowDown** move between rows. Keys typed into a nested control are left alone.
+- Without `onRowClick` the rows are exactly as before (no `tabindex`, no `is-clickable`). The row keeps `data-testid="<prefix>-row-<id>"`.
+
 ## Rules it follows
 
 - **No native `select`, `dialog` or `option`** (D-4cd764). Every dropdown is a button plus a menu/listbox: arrows move, Enter or Space chooses, Escape closes, a click outside closes.
