@@ -385,20 +385,20 @@
  },
  "@broberg/data-table": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/data-table",
-  "version": "0.5.0",
-  "publishedAt": "2026-11-05T12:32:23.556Z",
+  "version": "0.6.0",
+  "publishedAt": "2026-11-29T12:06:22.567Z",
   "provenance": "yes"
  },
  "@broberg/db-sdk": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/db-sdk",
-  "version": "0.3.0",
-  "publishedAt": "2026-11-28T21:44:26.874Z",
+  "version": "0.4.0",
+  "publishedAt": "2026-11-29T12:02:25.259Z",
   "provenance": "yes"
  },
  "@broberg/ai-sdk": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/ai-sdk",
-  "version": "0.78.4",
-  "publishedAt": "2026-11-28T16:28:27.768Z",
+  "version": "0.78.5",
+  "publishedAt": "2026-11-29T11:35:13.317Z",
   "provenance": "yes"
  },
  "@broberg/fleet-client": {
