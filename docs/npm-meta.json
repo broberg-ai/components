@@ -205,8 +205,8 @@
  },
  "@broberg/app-shell": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/app-shell",
-  "version": "0.26.1",
-  "publishedAt": "2026-11-21T16:07:56.106Z",
+  "version": "0.27.0",
+  "publishedAt": "2026-11-29T12:07:09.565Z",
   "provenance": "yes"
  },
  "@broberg/notify": {
