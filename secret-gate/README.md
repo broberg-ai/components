@@ -11,7 +11,7 @@ name: secret-gate
 on: [push, pull_request]
 jobs:
   secret-gate:
-    uses: broberg-ai/components/.github/workflows/secret-gate.yml@secret-gate-v1
+    uses: broberg-ai/components/.github/workflows/secret-gate.yml@secret-gate-v2
 ```
 
 Then make it **block**: add `needs: secret-gate` to your deploy job, or mark
@@ -32,6 +32,23 @@ gate that nothing depends on stops nothing.
 3. Prints file, line, commit and rule for each finding, **never the value**
    (`--redact`), and keeps the report as a run artifact.
 
+4. **(v2, F090.11) Refuses a data file.** Every file the push or pull request
+   added or changed goes through `scan-data-files.sh`: a database (`.db`,
+   `.sqlite`, its `-wal`/`-shm`), a copy or backup of one, a dump, a backup of
+   `.env` or `.mcp.json`, an SQL file with more than 20 `INSERT` rows, or a large
+   CSV/JSON export. Christian 29/11 (cardmem F452): no data file may ever reach
+   GitHub. It is the CI half of the fleet pre-commit's layer 0, so a skipped hook
+   still goes red. Only CHANGED files are checked: data a repo already tracks is
+   not flagged here (that is cardmem F452.4's report). It proves itself first with
+   `selftest-data-files.sh`, and "could not tell what changed" is red, never clean.
+
+## A data file that is a genuine fixture
+
+List its exact path, one per line, in `.data-file-allow` at your repo root (`#`
+comments allowed). There are no globs: the allow covers one file, never a folder.
+Anything else: `git rm --cached -- <path>`, add it to `.gitignore`, and if it
+held a secret, rotate it.
+
 ## A finding that is not a real secret
 
 Read it first. If it is a deliberate fake (a test fixture), copy its
@@ -47,6 +64,8 @@ remove it from history, and the history is public on a public repo.
 ```bash
 gitleaks git . --config <path-to>/secret-gate/gitleaks.toml --log-opts="--all" --redact
 secret-gate/selftest.sh gitleaks secret-gate/gitleaks.toml
+secret-gate/selftest-data-files.sh
+secret-gate/scan-data-files.sh --paths $(git ls-files)   # every tracked file, not just changed ones
 ```
 
 Pinned to gitleaks 8.30.1 in CI, with the binary verified by sha256.
