@@ -25,14 +25,16 @@ function setup(o: { granted?: Partial<Record<Provider, string[]>>; override?: Ha
     calls.push({ url: u, body, auth: (init?.headers as Record<string, string> | undefined)?.authorization });
     const x = override(u, body);
     if (x) return x;
-    if (u.includes('oauth2.googleapis.com/revoke')) return new Response('', { status: 200 });
-    if (u.includes('oauth2.googleapis.com/token')) return Response.json({ access_token: 'ya29.adgang', refresh_token: REFRESH, scope: (o.granted?.google ?? GOOGLE_SCOPES.read).join(' ') });
-    if (u.includes('/users/me/profile')) return Response.json({ emailAddress: 'Anne@Kunde.dk' });
-    if (u.includes('login.microsoftonline.com') && u.endsWith('/token')) {
+    // Route on the parsed host + path, never a substring of the URL (CodeQL js/incomplete-url-substring-sanitization).
+    const { host, pathname } = new URL(u);
+    if (host === 'oauth2.googleapis.com' && pathname === '/revoke') return new Response('', { status: 200 });
+    if (host === 'oauth2.googleapis.com' && pathname === '/token') return Response.json({ access_token: 'ya29.adgang', refresh_token: REFRESH, scope: (o.granted?.google ?? GOOGLE_SCOPES.read).join(' ') });
+    if (host === 'gmail.googleapis.com' && pathname.endsWith('/users/me/profile')) return Response.json({ emailAddress: 'Anne@Kunde.dk' });
+    if (host === 'login.microsoftonline.com' && pathname.endsWith('/token')) {
       const rotated = body.includes('grant_type=refresh_token');
       return Response.json({ access_token: 'eyJ.ms', refresh_token: rotated ? ROTATED : REFRESH, scope: (o.granted?.microsoft ?? MICROSOFT_SCOPES.read).map((s) => (s.startsWith('Mail') || s === 'User.Read' ? `https://graph.microsoft.com/${s}` : s)).join(' ') });
     }
-    if (u.includes('graph.microsoft.com/v1.0/me')) return Response.json({ mail: null, userPrincipalName: 'Bo@Firma.onmicrosoft.com' });
+    if (host === 'graph.microsoft.com' && pathname === '/v1.0/me') return Response.json({ mail: null, userPrincipalName: 'Bo@Firma.onmicrosoft.com' });
     return new Response('nej', { status: 404 });
   }) as unknown as typeof fetch;
   const onReconnectNeeded = vi.fn();
