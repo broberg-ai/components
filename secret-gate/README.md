@@ -11,7 +11,7 @@ name: secret-gate
 on: [push, pull_request]
 jobs:
   secret-gate:
-    uses: broberg-ai/components/.github/workflows/secret-gate.yml@secret-gate-v2
+    uses: broberg-ai/components/.github/workflows/secret-gate.yml@secret-gate-v2.2
 ```
 
 Then make it **block**: add `needs: secret-gate` to your deploy job, or mark

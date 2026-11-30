@@ -59,3 +59,20 @@ if [ "$missing" -gt 0 ]; then
   exit 1
 fi
 echo "self-test: all ${#EXPECTED[@]} planted fakes found — the gate has teeth."
+
+# F090.14 (cardmem #58039) — and it does not cry wolf on what is not a credential.
+# Object-storage paths behind a key= label turned whole repos red on secret-gate-v2.
+{
+  echo "const url = \"/api/files?key=meetings/$(rand 'a-z0-9' 26)/video/$(rand '0-9' 3).webm\""
+  echo "fetch('https://cdn.example/get?key=uploads/2026/11/$(rand 'A-Za-z0-9' 20)/avatar-$(rand '0-9' 4).png')"
+  echo "token=exports/$(rand 'a-z0-9' 12)/report-$(rand 'A-Za-z0-9' 16).csv"
+} >"$dir/paths.txt"
+"$GITLEAKS" dir "$dir/paths.txt" --config "$CONFIG" --no-banner --redact \
+  --report-format json --report-path "$dir/paths.json" --exit-code 0 >/dev/null 2>&1
+if grep -q '"RuleID"' "$dir/paths.json"; then
+  echo "  FAIL a storage path behind key= / token= was reported as a secret:"
+  grep '"RuleID"' "$dir/paths.json" | sed 's/^/       /'
+  echo "::error::secret gate self-test: the config flags object paths as secrets — every repo that stores files would go red."
+  exit 1
+fi
+echo "  ok   object-storage paths behind key= / token= are not reported"
