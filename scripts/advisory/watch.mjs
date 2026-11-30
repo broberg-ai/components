@@ -22,6 +22,9 @@ const label = arg("label", "advisory-watch");
 const color = arg("color", "B60205");
 const reportPath = arg("report", "advisory.json");
 // F082.12: load-bearing packages that must be on the newest patch of their line.
+// F082.14: an acknowledgement older than this many days is a problem.
+const ackMaxAgeDays = Number(arg("ack-max-age-days", "90") || 90);
+if (!Number.isInteger(ackMaxAgeDays) || ackMaxAgeDays < 1) { console.log(`::error::ack-max-age-days must be a whole number of days, got «${arg("ack-max-age-days", "")}»`); process.exit(1); }
 const trackLatest = String(arg("track-latest", "") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 
 /** stdout even when the command exits non-zero — the exit code is not the signal. */
@@ -71,12 +74,13 @@ if (existsSync(ackPath)) {
   catch (e) { ack = { [ackPath]: null }; console.error(`ack file is not JSON: ${e.message}`); }
 }
 
-const report = { ...decide({ auditError, audit, osvError, osv, repoError, repo, latestError, latest, ack }), pm, mode, kev: kev ? "read" : "unread", repo_checked: repoChecked, repo_unchecked: repoUnchecked, track_latest: trackLatest, latest_notes: latestNotes, checked_at: new Date().toISOString() };
+const report = { ...decide({ auditError, audit, osvError, osv, repoError, repo, latestError, latest, ack, ackOptions: { maxAgeDays: ackMaxAgeDays } }), pm, mode, kev: kev ? "read" : "unread", repo_checked: repoChecked, repo_unchecked: repoUnchecked, track_latest: trackLatest, latest_notes: latestNotes, checked_at: new Date().toISOString() };
 writeFileSync(reportPath, JSON.stringify(report, null, 1));
 console.log(`\n  ${pm ?? "?"} · status ${report.status} · blocking ${report.blocking.length} · acknowledged ${report.acknowledged.length} · OSV ${osvError ? "error" : "ok"} · KEV ${report.kev} · repo advisories ${repoError ? "error" : `${repoChecked} repos`}`);
 // Never counted as checked: a dependency whose repo we could not ask (bid #56991).
 for (const note of latestNotes) console.log(`  track-latest: ${note}`);
 if (repoUnchecked.length) console.log(`  repo advisories NOT checked for ${repoUnchecked.length}: ${repoUnchecked.map((u) => `${u.dep} (${u.why})`).join(", ")}`);
+for (const w of report.warnings) console.log(`::warning::ack: ${w}`);
 for (const e of report.errors) console.log(`::error::${e}`);
 for (const f of report.blocking) console.log(`::error::${issueTitle(f)} (${f.sources.join("+")}${f.kev ? ", CISA KEV" : ""})`);
 for (const f of report.acknowledged) console.log(`  acknowledged ${f.pkg} ${f.id}: ${ack[f.pkg].reason}`);

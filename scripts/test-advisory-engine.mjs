@@ -2,7 +2,7 @@
 // F082.10 — the shared advisory watch's decisions (scripts/advisory/engine.mjs).
 // Each case is one of bid's requirements (#4318) or BID's production behaviour.
 import assert from "node:assert/strict";
-import { detectPm, parseAudit, lockedFromLockfile, validateAck, decide, planAlarm, issueTitle, ERROR_ID, isTestRun, TEST_PREFIX, githubRepo, inRange, patchedOnLine, repoFindings, directDeps, staleFindings } from "./advisory/engine.mjs";
+import { detectPm, parseAudit, lockedFromLockfile, validateAck, ackWarnings, ACK_GRACE_UNTIL, decide, planAlarm, issueTitle, ERROR_ID, isTestRun, TEST_PREFIX, githubRepo, inRange, patchedOnLine, repoFindings, directDeps, staleFindings } from "./advisory/engine.mjs";
 import { readFileSync } from "node:fs";
 
 let n = 0;
@@ -256,6 +256,38 @@ t("track-latest: a listed package that is not locked, or has no npm data, is an 
   const noData = staleFindings(["better-auth"], new Set(["better-auth@1.7.16"]), {});
   assert.match(noData.errors[0], /npm/);
   assert.equal(decide({ latestError: r.errors.join(" · ") }).status, "error");
+});
+
+
+// F082.14 (bid #57922) — an acknowledgement expires.
+const R = "only bounded input reaches zod in this service";
+const NOW = new Date("2026-12-01T12:00:00Z");
+t("acked_at older than 90 days is a problem, with the date and what to do", () => {
+  const p = validateAck({ zod: { ids: [ZOD.id], reason: R, acked_at: "2026-08-01" } }, { now: NOW });
+  assert.deepEqual(p, ["zod: acknowledged 2026-08-01, older than 90 days — confirm the reason and update acked_at"]);
+  assert.deepEqual(validateAck({ zod: { ids: [ZOD.id], reason: R, acked_at: "2026-09-02" } }, { now: NOW }), []); // 90 days: still fine
+  assert.equal(validateAck({ zod: { ids: [ZOD.id], reason: R, acked_at: "2026-09-01" } }, { now: NOW }).length, 1); // 91 days
+  assert.deepEqual(validateAck({ zod: { ids: [ZOD.id], reason: R, acked_at: "2026-11-01" } }, { now: NOW, maxAgeDays: 20 }), ["zod: acknowledged 2026-11-01, older than 20 days — confirm the reason and update acked_at"]);
+});
+t("an unparseable or future acked_at is a problem", () => {
+  assert.equal(validateAck({ zod: { ids: [ZOD.id], reason: R, acked_at: "last week" } }, { now: NOW }).length, 1);
+  assert.equal(validateAck({ zod: { ids: [ZOD.id], reason: R, acked_at: "2027-03-01" } }, { now: NOW }).length, 1);
+});
+t("a MISSING acked_at warns until the grace date, and is a problem after it", () => {
+  const ack = { zod: { ids: [ZOD.id], reason: R } };
+  assert.deepEqual(validateAck(ack, { now: NOW }), []);
+  assert.deepEqual(ackWarnings(ack, { now: NOW }), [`zod: no acked_at — required from ${ACK_GRACE_UNTIL}; add the date you confirmed the reason`]);
+  const after = new Date(`${ACK_GRACE_UNTIL}T00:00:00Z`); after.setUTCDate(after.getUTCDate() + 1);
+  assert.deepEqual(validateAck(ack, { now: after }), ["zod: no acked_at — an acknowledgement must say when its reason was last confirmed"]);
+  assert.deepEqual(ackWarnings(ack, { now: after }), []);
+});
+t("decide: a stale ack turns the run red and acknowledges nothing; warnings ride along", () => {
+  const stale = decide({ audit: [ZOD], ack: { zod: { ids: [ZOD.id], reason: R, acked_at: "2026-01-01" } }, ackOptions: { now: NOW } });
+  assert.equal(stale.status, "error");
+  assert.equal(stale.acknowledged.length, 0);
+  const missing = decide({ audit: [ZOD], ack: { zod: { ids: [ZOD.id], reason: R } }, ackOptions: { now: NOW } });
+  assert.equal(missing.status, "clean");
+  assert.equal(missing.warnings.length, 1);
 });
 
 console.log(`\nadvisory engine: ${n} checks passed`);

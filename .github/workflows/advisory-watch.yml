@@ -9,8 +9,8 @@
 #   permissions: { contents: read, issues: write, id-token: write }
 #   jobs:
 #     watch:
-#       uses: broberg-ai/components/.github/workflows/advisory-watch.yml@advisory-watch-v1.2.0
-#       with: { engine-ref: advisory-watch-v1.2.0 }
+#       uses: broberg-ai/components/.github/workflows/advisory-watch.yml@advisory-watch-v1.3.0
+#       with: { engine-ref: advisory-watch-v1.3.0 }
 #
 # and, as its deploy gate, the same workflow with `mode: gate` from test.yml —
 # one decision for both, so they never measure differently.
@@ -41,7 +41,8 @@ on:
       label-color: { type: string, required: false, default: "B60205" }
       working-directory: { type: string, required: false, default: "." }
       track-latest: { type: string, required: false, default: "", description: "Comma-separated packages that must be on the newest patch of their minor line (F082.12)" }
-      engine-ref: { type: string, required: false, default: "advisory-watch-v1.2.0", description: "Ref of broberg-ai/components the engine is read from — pin it to the same tag as uses:" }
+      ack-max-age-days: { type: string, required: false, default: "90", description: "F082.14 — an acknowledgement whose acked_at is older than this is red; a missing acked_at only warns until 2027-01-31" }
+      engine-ref: { type: string, required: false, default: "advisory-watch-v1.3.0", description: "Ref of broberg-ai/components the engine is read from — pin it to the same tag as uses:" }
 
 jobs:
   advisory:
@@ -88,7 +89,8 @@ jobs:
           LABEL: ${{ inputs.label }}
           COLOR: ${{ inputs.label-color }}
           TRACK: ${{ inputs.track-latest }}
+          ACK_MAX_AGE: ${{ inputs.ack-max-age-days }}
         run: >
           node "$GITHUB_WORKSPACE/.advisory-engine/scripts/advisory/watch.mjs"
-          --mode "$MODE" --ack "$ACK" --label "$LABEL" --color "$COLOR" --track-latest "$TRACK"
+          --mode "$MODE" --ack "$ACK" --label "$LABEL" --color "$COLOR" --track-latest "$TRACK" --ack-max-age-days "$ACK_MAX_AGE"
           --report "$RUNNER_TEMP/advisory.json"

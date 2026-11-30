@@ -78,14 +78,38 @@ export function lockedFromLockfile(pm, text) {
 
 /** The calling repo's acknowledgements: { "<pkg>": { ids: [..], reason: ".." } }.
  *  Returns the list of problems — an entry without a reason is not an acknowledgement. */
-export function validateAck(ack) {
+/** F082.14 (bid #57922): until this date a missing `acked_at` only WARNS, so the
+ *  fleet is not red on day one; from the day after it is a problem like any other. */
+export const ACK_GRACE_UNTIL = "2027-01-31";
+const DAY = 86_400_000;
+const graceOver = (now, graceUntil) => now.getTime() > Date.parse(`${graceUntil}T23:59:59Z`);
+
+/** @param {{ now?: Date, maxAgeDays?: number, graceUntil?: string }} [o] */
+export function validateAck(ack, { now = new Date(), maxAgeDays = 90, graceUntil = ACK_GRACE_UNTIL } = {}) {
   const problems = [];
-  if (ack === null || typeof ack !== "object" || Array.isArray(ack)) return ["the ack file must be a JSON object { pkg: { ids, reason } }"];
+  if (ack === null || typeof ack !== "object" || Array.isArray(ack)) return ["the ack file must be a JSON object { pkg: { ids, reason, acked_at } }"];
   for (const [pkg, e] of Object.entries(ack)) {
     if (!e || typeof e.reason !== "string" || e.reason.trim().length < 10) problems.push(`${pkg}: no reason — an entry without a reason is not an acknowledgement`);
     if (!Array.isArray(e?.ids) || e.ids.length === 0 || e.ids.some((i) => typeof i !== "string" || !i)) problems.push(`${pkg}: ids must list the advisory ids it covers`);
+    // F082.14 — an acknowledgement is a reason confirmed on a DATE; it does not hold forever.
+    if (e?.acked_at === undefined) {
+      if (graceOver(now, graceUntil)) problems.push(`${pkg}: no acked_at — an acknowledgement must say when its reason was last confirmed`);
+      continue;
+    }
+    const at = typeof e.acked_at === "string" && /^\d{4}-\d{2}-\d{2}/.test(e.acked_at) ? Date.parse(e.acked_at) : NaN;
+    if (Number.isNaN(at)) { problems.push(`${pkg}: acked_at «${String(e.acked_at)}» is not an ISO date (YYYY-MM-DD)`); continue; }
+    if (at > now.getTime() + DAY) { problems.push(`${pkg}: acked_at ${e.acked_at} is in the future`); continue; }
+    if (Math.floor((now.getTime() - at) / DAY) > maxAgeDays) problems.push(`${pkg}: acknowledged ${e.acked_at}, older than ${maxAgeDays} days — confirm the reason and update acked_at`);
   }
   return problems;
+}
+
+/** Entries that will become problems after the grace date — printed as warnings, status unchanged. */
+export function ackWarnings(ack, { now = new Date(), graceUntil = ACK_GRACE_UNTIL } = {}) {
+  if (ack === null || typeof ack !== "object" || Array.isArray(ack) || graceOver(now, graceUntil)) return [];
+  return Object.entries(ack)
+    .filter(([, e]) => e && e.acked_at === undefined)
+    .map(([pkg]) => `${pkg}: no acked_at — required from ${graceUntil}; add the date you confirmed the reason`);
 }
 
 /** A package.json `repository` (string or { url }) → "owner/repo" on GitHub, else null. */
@@ -279,8 +303,9 @@ export function directDeps(pkgJsons) {
 
 /** Audit + OSV + repository findings → the report the alarm reads.
  *  @param {{auditError?:string, audit?:any[], osvError?:string, osv?:any[], repoError?:string, repo?:any[], ack?:any}} r */
-export function decide({ auditError, audit = [], osvError, osv = [], repoError, repo = [], latestError, latest = [], ack = {} }) {
-  const problems = validateAck(ack);
+export function decide({ auditError, audit = [], osvError, osv = [], repoError, repo = [], latestError, latest = [], ack = {}, ackOptions = {} }) {
+  const problems = validateAck(ack, ackOptions);
+  const warnings = ackWarnings(ack, ackOptions);
   const errors = [auditError, osvError, repoError, latestError, ...problems.map((p) => `ack: ${p}`)].filter(Boolean);
   const byKey = new Map();
   for (const [source, list] of [["audit", audit], ["osv", osv], ["repo", repo], ["latest", latest]])
@@ -296,7 +321,7 @@ export function decide({ auditError, audit = [], osvError, osv = [], repoError, 
     (problems.length === 0 && ack[f.pkg]?.ids?.includes(f.id) ? acknowledged : blocking).push(f);
   }
   const status = errors.length ? "error" : blocking.length ? "blocking" : "clean";
-  return { status, errors, blocking, acknowledged };
+  return { status, errors, blocking, acknowledged, warnings };
 }
 
 /** A run on any ref but the default branch is a TEST (bid #4336: Christian read a
