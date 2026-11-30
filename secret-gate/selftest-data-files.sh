@@ -71,5 +71,31 @@ g checkout -q feat;  expect_exit 1 "a new branch with a planted .db is RED" "$st
 g checkout -q clean; expect_exit 0 "the same kind of branch without it is GREEN" "$step" push "" "" "$Z" "$C" main
 expect_exit 2 "a range it cannot read is RED (exit 2), never clean" "$step" pull_request "$A" "$Z" "" "" main
 
+echo "--gitignore-block — the .gitignore block agrees with the gate (F090.12)"
+cd "$out"; rm -rf gi; mkdir gi; cd gi; g init -q .
+"$SCAN" --gitignore-block > .gitignore; gen=$?
+"$SCAN" --gitignore-block | cmp -s - .gitignore && [ "$gen" -eq 0 ] && ok "exit 0, byte-identical on a second run" || bad "exit 0, byte-identical on a second run"
+head -1 .gitignore | grep -qxF "# >>> broberg data-file gate (generated) >>>" && tail -1 .gitignore | grep -qxF "# <<< broberg data-file gate <<<" \
+  && ok "fixed start and end markers" || bad "fixed start and end markers"
+# Every pattern the block prints is one the gate refuses (a sample name per pattern).
+npat=0; nbad=0
+while IFS= read -r pat; do
+  case "$pat" in ''|'#'*|'!'*) continue ;; esac
+  npat=$((npat + 1)); sample="${pat//\*/x}"; : > "$sample"
+  "$SCAN" --paths "$sample" >/dev/null 2>&1; rc=$?
+  [ "$rc" -eq 1 ] || { nbad=$((nbad + 1)); bad "the block ignores «$pat» but the gate answers $rc for «$sample»"; }
+done < .gitignore
+[ "$npat" -ge 20 ] && [ "$nbad" -eq 0 ] && ok "all $npat patterns in the block are refused by the gate" \
+  || bad "patterns in the block refused by the gate ($npat read, $nbad not refused)"
+# Independent of the list: planted data files are ignored by git, code ABOUT a db is not.
+for f in app.db cache.sqlite-wal x.db-journal prod.db.bak dump.sqlite3.1 x.dump x.bak .env.bak .env.prod.bak .mcp.json.bak; do
+  : > "$f"; git check-ignore -q "$f" && ok "git ignores $f" || bad "git ignores $f"
+done
+for f in chat.db.test.ts user.db.ts schema.sqlite.py store.sqlite3.spec.js; do
+  : > "$f"; git check-ignore -q "$f" && bad "git must NOT ignore $f (code about a db)" || ok "git keeps $f (code about a db)"
+done
+grep -qxE '!\*\.(ts|js|py)' .gitignore && bad "no blanket !*.<ext> line" || ok "no blanket !*.<ext> line"
+cd "$dir"
+
 [ "$fail" -eq 0 ] && { echo "PASS"; exit 0; }
 echo "data-file gate self-test FAILED — this gate must not report any repo clean"; exit 1

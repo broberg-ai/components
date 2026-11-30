@@ -46,6 +46,17 @@ gate that nothing depends on stops nothing.
 
 List its exact path, one per line, in `.data-file-allow` at your repo root (`#`
 comments allowed). There are no globs: the allow covers one file, never a folder.
+## The .gitignore block (v2.1, F090.12)
+
+`secret-gate/scan-data-files.sh --gitignore-block` prints the gate's name rules
+as a `.gitignore` block between fixed markers
+(`# >>> broberg data-file gate (generated) >>>` … `# <<< broberg data-file gate <<<`),
+generated from the same list the gate matches, so the two cannot drift. Source
+files ABOUT a database (`chat.db.test.ts`) are re-included with narrow `!` lines.
+Size/content rules (big exports, SQL dumps) stay gate-only. The gate matches
+names case-insensitively; a `.gitignore` is case-sensitive on Linux, so `X.DB`
+slips the ignore line but is still refused at commit and in CI.
+
 Anything else: `git rm --cached -- <path>`, add it to `.gitignore`, and if it
 held a secret, rotate it.
 

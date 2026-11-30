@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// F090.11 — mutation pass for the data-file gate (secret-gate/*.sh).
+// F090.11 + F090.12 — mutation pass for the data-file gate (secret-gate/*.sh).
 //
 // Each mutation is applied to a COPY of secret-gate/ in a temp dir and the
 // self-test is run against that copy. The real scripts are never written to, so
@@ -29,6 +29,14 @@ const MUTATIONS = [
     find: `  changed "$mb..$target"\n`, replace: `  changed "$target..$target"\n` },
   { name: "the CI step swallows 'cannot tell what changed'", file: "data-file-gate.sh",
     find: `"$here/changed-files.sh" "$@" > "$list" || exit 2`, replace: `"$here/changed-files.sh" "$@" > "$list" || exit 0` },
+  // F090.12 — the generated .gitignore block
+  { name: "a pattern is dropped from the printed block", file: "scan-data-files.sh",
+    find: `  for r in "\${NAME_RULES[@]}"; do echo "\${r%%|*}"; done\n`,
+    replace: `  for r in "\${NAME_RULES[@]}"; do [ "\${r%%|*}" = "*.db" ] || echo "\${r%%|*}"; done\n` },
+  { name: "the ! lines for code about a db are dropped", file: "scan-data-files.sh",
+    find: `do echo "!*.$s.$e"; echo "!*.$s.*.$e"; done; done`, replace: `do :; done; done` },
+  { name: "the block prints a pattern the gate does not refuse", file: "scan-data-files.sh",
+    find: `  echo "# Source files ABOUT a database`, replace: `  echo "*.log"\n  echo "# Source files ABOUT a database` },
 ];
 
 let uncaught = 0;
