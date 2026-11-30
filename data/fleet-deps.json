@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-11-29T13:30:12.285Z",
+ "scanned_at": "2026-11-30T15:39:48.892Z",
  "repos_scanned": 92,
  "repos_failed": 0,
- "manifests_read": 370,
+ "manifests_read": 372,
  "manifests_unreadable": 0,
- "edges": 516,
+ "edges": 517,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -945,10 +945,10 @@
     ],
     "@broberg/backup": [
      {
-      "range": "0.1.0",
+      "range": "0.4.0",
       "field": "dependencies",
       "at": "apps/core/package.json",
-      "installed": "0.1.0"
+      "installed": "0.4.0"
      }
     ],
     "@broberg/config": [
@@ -1037,10 +1037,10 @@
       "installed": "0.76.0"
      },
      {
-      "range": "0.78.6",
+      "range": "0.80.1",
       "field": "dependencies",
       "at": "apps/server/package.json",
-      "installed": "0.78.6"
+      "installed": "0.80.1"
      },
      {
       "range": "0.66.0",
@@ -1365,7 +1365,7 @@
   },
   "broberg-ai/components": {
    "branch": "main",
-   "manifests": 86,
+   "manifests": 88,
    "unreadable": 0,
    "deps": {
     "@broberg/consent-cookie": [
@@ -1668,10 +1668,10 @@
     ],
     "@broberg/db-sdk": [
      {
-      "range": "0.3.0",
+      "range": "0.5.0",
       "field": "devDependencies",
       "at": "packages/feature-stats/package.json",
-      "installed": "0.3.0"
+      "installed": "0.5.0"
      }
     ],
     "@broberg/ai-sdk": [
@@ -1694,6 +1694,20 @@
       "field": "dependencies",
       "at": "packages/logger/package.json",
       "installed": "0.9.3"
+     }
+    ],
+    "@broberg/seal": [
+     {
+      "range": "workspace:*",
+      "field": "devDependencies",
+      "at": "packages/mail-connect/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
+     },
+     {
+      "range": ">=0.2.0",
+      "field": "peerDependencies",
+      "at": "packages/mail-connect/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
      }
     ],
     "@broberg/mail-core": [
@@ -4289,22 +4303,22 @@
       "installed": "0.46.0"
      },
      {
-      "range": "0.56.1",
+      "range": "0.78.8",
       "field": "dependencies",
       "at": "apps/cairn/package.json",
-      "installed": "0.56.1"
+      "installed": "0.78.8"
      },
      {
-      "range": "0.56.1",
+      "range": "0.78.8",
       "field": "dependencies",
       "at": "apps/server/package.json",
-      "installed": "0.56.1"
+      "installed": "0.78.8"
      },
      {
-      "range": "0.56.1",
+      "range": "0.78.8",
       "field": "dependencies",
       "at": "packages/shared/package.json",
-      "installed": "0.56.1"
+      "installed": "0.78.8"
      }
     ],
     "@broberg/forms-turnstile": [
