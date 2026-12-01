@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-11-30T10:30:59.230Z",
+ "checked_at": "2026-12-01T18:03:15.236Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -101,7 +101,7 @@
     "low": 0
    },
    "outdated": {
-    "total": 7,
+    "total": 9,
     "shipped": 0,
     "deprecated": 0
    },
@@ -1205,7 +1205,7 @@
     "low": 0
    },
    "dev": {
-    "critical": 1,
+    "critical": 2,
     "high": 1,
     "moderate": 3,
     "low": 0
@@ -1671,7 +1671,7 @@
    "verdict": "OK"
   },
   "@broberg/secret-scan": {
-   "version": "0.16.3",
+   "version": "0.16.5",
    "status": "ok",
    "prod": {
     "critical": 0,
