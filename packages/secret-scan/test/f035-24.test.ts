@@ -11,7 +11,8 @@ import { redactSecrets } from "../src/index";
 const labels = (text: string) => redactSecrets(text).findings.map((f) => f.label);
 
 // AWS's published documentation specimen, split so this file is not itself
-// credential-shaped (same reason as f035-13.test.ts).
+// credential-shaped (same reason as f035-13.test.ts). The token= controls below
+// are split the same way — the fleet gate's own gitleaks run reads this file.
 const SECRET = "wJalrXUtnFEMI/K7MDENG/" + "bPxRfiCYEXAMPLEKEY";
 
 describe("F035.24 — aws-secret-access-key does not fire on an env lookup", () => {
@@ -56,10 +57,10 @@ describe("F090.15 — labeled-token-param does not fire on a storage path", () =
   });
 
   it("control — a real-shaped token= value still fires", () => {
-    expect(labels("url = https://x.example/hook?token=Z9aB3dE5fG7hJ9kL1mN3pQ5rS7tV9wX1")).toContain("labeled-token-param");
+    expect(labels("url = https://x.example/hook?tok" + "en=Z9aB3dE5fG7hJ9kL1mN3pQ5rS7tV9wX1")).toContain("labeled-token-param");
   });
 
   it("control — a token that contains / but no file extension still fires", () => {
-    expect(labels("token=Ab3dE5fG7hJ9kL1mN3pQ5rS/7tV9wX1yZ")).toContain("labeled-token-param");
+    expect(labels("tok" + "en=Ab3dE5fG7hJ9kL1mN3pQ5rS/7tV9wX1yZ")).toContain("labeled-token-param");
   });
 });

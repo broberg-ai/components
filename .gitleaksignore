@@ -22,3 +22,9 @@ e5cc266a07bc32ac4b3b373ed6fe552b9e091393:packages/app-shell/test/upmetrics-contr
 c9377fd9000cec3403e2c068bd4aaf4293b314fe:packages/voice/test/server.test.ts:generic-api-key:6
 # 31/10 2026: "rt-SECRET-rotated-0002" — a fake rotated refresh token in the @broberg/sso F084.163 silent-check tests (a fake BID returns it); read and judged a fixture.
 3a775d0b8fe90443f982bbbe5552dffa664915b1:packages/sso/test/sso.test.ts:generic-api-key:2128
+# F035.24 / F090.15 — secret-scan's own test fixtures as first committed in bf1da6e5
+# (AWS's published documentation example key, and two made-up token= controls).
+# Split in the next commit; these lines cover the one commit where they were whole.
+bf1da6e562a731e192858c6c621a25f3436121c2:packages/secret-scan/test/f035-24.test.ts:generic-api-key:15
+bf1da6e562a731e192858c6c621a25f3436121c2:packages/secret-scan/test/f035-24.test.ts:fleet-labeled-token-param:59
+bf1da6e562a731e192858c6c621a25f3436121c2:packages/secret-scan/test/f035-24.test.ts:fleet-labeled-token-param:63

@@ -55,7 +55,7 @@ v0.16.1 also adds `bearer-token` and `labeled-token-param` (`token=`, `key=`,
 now takes 32–64 alphanumerics after `uk_`. The fleet gitleaks config
 (`secret-gate/gitleaks.toml`) carries the same fleet formats (F090.6).
 
-v0.16.4 stops two false positives that blocked real commits at the fleet
+v0.16.5 stops two false positives that blocked real commits at the fleet
 pre-commit: an env READ after an AWS secret label —
 `secretAccessKey = env.X?.trim()`, `process.env.X!`, `import.meta.env.X` — is
 not a key (F035.24), and a storage PATH behind `key=`/`token=` — a value with
