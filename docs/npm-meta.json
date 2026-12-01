@@ -241,8 +241,8 @@
  },
  "@broberg/lens-daemon": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/lens-daemon",
-  "version": "0.1.88",
-  "publishedAt": "2026-12-01T16:43:47.987Z",
+  "version": "0.1.89",
+  "publishedAt": "2026-12-01T18:02:35.593Z",
   "provenance": "yes"
  },
  "@broberg/lens-measure": {
