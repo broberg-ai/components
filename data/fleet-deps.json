@@ -1,8 +1,8 @@
 {
- "scanned_at": "2026-11-30T15:39:48.892Z",
- "repos_scanned": 92,
+ "scanned_at": "2026-12-01T22:47:17.561Z",
+ "repos_scanned": 93,
  "repos_failed": 0,
- "manifests_read": 372,
+ "manifests_read": 373,
  "manifests_unreadable": 0,
  "edges": 517,
  "repos": {
@@ -17,6 +17,13 @@
    "branch": "main",
    "manifests": 1,
    "unreadable": 0,
+   "deps": {}
+  },
+  "broberg-ai/airina": {
+   "branch": "main",
+   "manifests": 0,
+   "unreadable": 0,
+   "no_manifests": true,
    "deps": {}
   },
   "broberg-ai/annaslothart": {
@@ -505,10 +512,10 @@
    "deps": {
     "@broberg/ai-sdk": [
      {
-      "range": "0.74.0",
+      "range": "0.82.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.74.0"
+      "installed": "0.82.0"
      }
     ],
     "@broberg/cms-chat-client": [
@@ -545,18 +552,18 @@
     ],
     "@broberg/mail": [
      {
-      "range": "0.26.0",
+      "range": "0.26.1",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.26.0"
+      "installed": "0.26.1"
      }
     ],
     "@broberg/mail-core": [
      {
-      "range": "0.10.1",
+      "range": "0.10.2",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.10.1"
+      "installed": "0.10.2"
      }
     ],
     "@upmetrics/sdk": [
@@ -569,10 +576,10 @@
     ],
     "@broberg/lens-engine": [
      {
-      "range": "^0.14.1",
+      "range": "^0.14.2",
       "field": "devDependencies",
       "at": "package.json",
-      "installed": "0.14.1"
+      "installed": "0.14.2"
      }
     ]
    }
@@ -1026,7 +1033,7 @@
   },
   "broberg-ai/cardmem": {
    "branch": "main",
-   "manifests": 19,
+   "manifests": 20,
    "unreadable": 0,
    "deps": {
     "@broberg/ai-sdk": [
@@ -1041,6 +1048,12 @@
       "field": "dependencies",
       "at": "apps/server/package.json",
       "installed": "0.80.1"
+     },
+     {
+      "range": "0.82.0",
+      "field": "dependencies",
+      "at": "apps/talk/package.json",
+      "installed": "0.82.0"
      },
      {
       "range": "0.66.0",
@@ -1063,10 +1076,10 @@
     ],
     "@broberg/lens-daemon": [
      {
-      "range": "0.1.86",
+      "range": "0.1.89",
       "field": "dependencies",
       "at": "apps/agent/package.json",
-      "installed": "0.1.86"
+      "installed": "0.1.89"
      }
     ],
     "@broberg/lens-engine": [
@@ -1253,6 +1266,12 @@
      {
       "range": "0.1.3",
       "field": "dependencies",
+      "at": "apps/talk/package.json",
+      "installed": "0.1.3"
+     },
+     {
+      "range": "0.1.3",
+      "field": "dependencies",
       "at": "apps/web/package.json",
       "installed": "0.1.3"
      },
@@ -1268,6 +1287,12 @@
       "range": "0.26.1",
       "field": "dependencies",
       "at": "apps/server/package.json",
+      "installed": "0.26.1"
+     },
+     {
+      "range": "0.26.1",
+      "field": "dependencies",
+      "at": "apps/talk/package.json",
       "installed": "0.26.1"
      },
      {
