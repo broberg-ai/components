@@ -192,15 +192,15 @@ const MUTATIONS = [
     // assumption on top of a name anchor, so a Tigris/R2/MinIO secret under a
     // variable literally named AWS_SECRET_ACCESS_KEY stays in the clear.
     name: 'the field rule demands AWS\'s exact 40 again (an S3-compatible secret survives)',
-    from: "(?=[\\s\"'`,;]|$))[^\\s\"'`,;]{20,}/gi,",
-    to: "(?=[\\s\"'`,;]|$))[A-Za-z0-9/+=]{40}/gi,",
+    from: "(?=[\\s\"'`,;)]|$))[^\\s\"'`,;]{20,}/gi,",
+    to: "(?=[\\s\"'`,;)]|$))[A-Za-z0-9/+=]{40}/gi,",
   },
   {
     // The alphabet guess, restored: base64url only, so a Tigris/R2 secret
     // containing `+` walks straight past a field named aws_secret_access_key.
     name: "the value class goes back to a guessed alphabet (a `+` in the key defeats it)",
-    from: "(?=[\\s\"'`,;]|$))[^\\s\"'`,;]{20,}/gi,",
-    to: "(?=[\\s\"'`,;]|$))[A-Za-z0-9_-]{20,}/gi,",
+    from: "(?=[\\s\"'`,;)]|$))[^\\s\"'`,;]{20,}/gi,",
+    to: "(?=[\\s\"'`,;)]|$))[A-Za-z0-9_-]{20,}/gi,",
   },
   {
     // The pattern removed: HelpDesk keys go back to standing in every log.
@@ -335,6 +335,18 @@ const MUTATIONS = [
     name: 'token=/key= loses its left boundary (monkey= reads as key=)',
     from: String.raw`/(?<![A-Za-z0-9_])(?:access_token|api_key`,
     to: String.raw`/(?:access_token|api_key`,
+  },
+  // F035.24 — the env-chain exclusion narrowed back: `env.X?.trim()` is an AWS secret again.
+  {
+    name: 'aws-secret-access-key: env read with ?./call counts as a key again (F035.24, restored)',
+    from: String.raw`(?:\??\.[A-Za-z_$][A-Za-z0-9_$]*(?:\([^()\s"'${'`'}]*\))?)+!?)(?=[\s"'${'`'},;)]|$))`,
+    to: String.raw`(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+!?)(?=[\s"'${'`'},;]|$))`,
+  },
+  // F090.15 — the storage-path exclusion removed: key=<path>.webm is a token again.
+  {
+    name: 'labeled-token-param: a storage path counts as a token again (F090.15, restored)',
+    from: String.raw`=(?!(?=[A-Za-z0-9._~+-]*\/)[A-Za-z0-9._~+\/-]*?\.[A-Za-z][A-Za-z0-9]{0,7}(?![A-Za-z0-9._~+\/-]))(?=[A-Za-z0-9._~+\/-]*\d)`,
+    to: String.raw`=(?=[A-Za-z0-9._~+\/-]*\d)`,
   },
 ];
 

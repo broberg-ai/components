@@ -167,9 +167,13 @@ const PATTERNS: SecretPattern[] = [
     // credential stayed in the clear with no marker anywhere near it. The field
     // name is the signal in every context-only pattern in this file; that is
     // the whole design, and requiring a second signal quietly undid it.
+    // F035.24 (cardmem #58524): the value may be an env READ written as a chain —
+    // `env.X?.trim()`, `process.env.X!`, `import.meta.env.X` — not only a bare
+    // `a.b` followed by a delimiter. An AWS secret is base64 and has no ".", so a
+    // dotted chain is never one.
     label: 'aws-secret-access-key',
     description: 'AWS/S3-compatible secret access key ((aws-)secret-access-key field + 20+ non-delimiter chars)',
-    regex: /\b(?:aws[_-]?)?secret[_-]?access[_-]?key\b["'`]?\s*[:=]\s*["'`]?(?!(?:\$|\{)|(?:[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)+!?)(?=[\s"'`,;]|$))[^\s"'`,;]{20,}/gi,
+    regex: /\b(?:aws[_-]?)?secret[_-]?access[_-]?key\b["'`]?\s*[:=]\s*["'`]?(?!(?:\$|\{)|(?:[A-Za-z_$][A-Za-z0-9_$]*(?:\??\.[A-Za-z_$][A-Za-z0-9_$]*(?:\([^()\s"'`]*\))?)+!?)(?=[\s"'`,;)]|$))[^\s"'`,;]{20,}/gi,
   },
   {
     // An STS session token is a live credential for as long as it lasts, and it
@@ -583,9 +587,13 @@ const PATTERNS: SecretPattern[] = [
     // F090.6 — the same shape assigned to token=/key=/secret= (a URL query or an
     // env line) with no known prefix. Case-sensitive on purpose: /i would make the
     // [A-Z] requirement match lowercase and let identifiers through.
+    // F090.15: a storage PATH is not a token — a value containing "/" that ends
+    // in ".<ext>" (key=meetings/<id>/video/3.webm) is refused, the same shape
+    // secret-gate/gitleaks.toml refuses since F090.14, so the commit layer and
+    // the CI layer agree. Base64 and hex have no "."; a JWT has no "/".
     label: 'labeled-token-param',
     description: 'A high-entropy value in token=/key=/secret=/api_key=/access_token=',
-    regex: /(?<![A-Za-z0-9_])(?:access_token|api_key|apikey|token|key|secret|ACCESS_TOKEN|API_KEY|APIKEY|TOKEN|KEY|SECRET)=(?=[A-Za-z0-9._~+\/-]*\d)(?=[A-Za-z0-9._~+\/-]*[A-Za-z])(?=[A-Za-z0-9._~+\/-]*[A-Z]|(?:[A-Za-z0-9._~+\/-]*\d){4})[A-Za-z0-9._~+\/-]{24,}={0,2}(?![A-Za-z0-9._~+\/-])/g,
+    regex: /(?<![A-Za-z0-9_])(?:access_token|api_key|apikey|token|key|secret|ACCESS_TOKEN|API_KEY|APIKEY|TOKEN|KEY|SECRET)=(?!(?=[A-Za-z0-9._~+-]*\/)[A-Za-z0-9._~+\/-]*?\.[A-Za-z][A-Za-z0-9]{0,7}(?![A-Za-z0-9._~+\/-]))(?=[A-Za-z0-9._~+\/-]*\d)(?=[A-Za-z0-9._~+\/-]*[A-Za-z])(?=[A-Za-z0-9._~+\/-]*[A-Z]|(?:[A-Za-z0-9._~+\/-]*\d){4})[A-Za-z0-9._~+\/-]{24,}={0,2}(?![A-Za-z0-9._~+\/-])/g,
   },
   {
     // Discord bot token — three base64url segments. Anchored both sides so it

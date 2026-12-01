@@ -55,6 +55,15 @@ v0.16.1 also adds `bearer-token` and `labeled-token-param` (`token=`, `key=`,
 now takes 32–64 alphanumerics after `uk_`. The fleet gitleaks config
 (`secret-gate/gitleaks.toml`) carries the same fleet formats (F090.6).
 
+v0.16.4 stops two false positives that blocked real commits at the fleet
+pre-commit: an env READ after an AWS secret label —
+`secretAccessKey = env.X?.trim()`, `process.env.X!`, `import.meta.env.X` — is
+not a key (F035.24), and a storage PATH behind `key=`/`token=` — a value with
+`/` that ends in `.<ext>`, e.g. `key=meetings/<id>/video/3.webm` — is not a
+token (F090.15, the same rule `secret-gate/gitleaks.toml` has since
+`secret-gate-v2.2`, so the commit layer and CI agree). A real 40-character AWS
+key and a real `token=` value are still caught.
+
 `redactSecrets` is **pure + deterministic**: clean input returns byte-identical
 with `findings: []`. It replaces every detected secret with `[REDACTED:<label>]`
 and never blocks the write — the surrounding knowledge survives.
