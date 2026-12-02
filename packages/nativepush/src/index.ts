@@ -78,6 +78,10 @@ export type NativePushMessage = {
   /** Drop it if it cannot be delivered within this many seconds. */
   ttlSeconds?: number;
   badge?: number;
+  /** APNs only (cardmem F440.56): the notification category, e.g. 'AIRINA_MSG' for a Reply action. FCM ignores it. */
+  category?: string;
+  /** APNs only: groups the notification into a thread (Siri's announce context follows it). FCM ignores it. */
+  threadId?: string;
   android?: {
     /** Send `data` only, no `notification` block — the app decides what to
      *  show (e.g. a full-screen alarm). Title/body are copied into data. */
@@ -164,6 +168,8 @@ export function apnsPayload(m: NativePushMessage): string {
   if (m.badge !== undefined) aps.badge = m.badge;
   if (m.level) aps["interruption-level"] = m.level;
   if (m.mutableContent) aps["mutable-content"] = 1;
+  if (m.category) aps.category = m.category;
+  if (m.threadId) aps["thread-id"] = m.threadId;
   return JSON.stringify({ ...(m.data ?? {}), aps });
 }
 

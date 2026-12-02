@@ -221,3 +221,18 @@ describe("one send, both platforms", () => {
     expect(JSON.parse(apnsPayload({ data: { k: "v" } }))).toEqual({ k: "v", aps: {} });
   });
 });
+
+// cardmem F440.56 (owner: «Lad os komme videre med Siri delen») — Airina's
+// communication notifications need a category (Reply action) and a thread-id.
+describe("APNs category and thread-id", () => {
+  it("writes aps.category and aps['thread-id'] exactly", () => {
+    expect(JSON.parse(apnsPayload({ title: "Airina", body: "Hej", category: "AIRINA_MSG", threadId: "chat-42" }))).toEqual({
+      aps: { alert: { title: "Airina", body: "Hej" }, category: "AIRINA_MSG", "thread-id": "chat-42" },
+    });
+  });
+  it("leaves both out when not given (unchanged payload for existing callers)", () => {
+    const aps = JSON.parse(apnsPayload({ title: "x" })).aps;
+    expect("category" in aps).toBe(false);
+    expect("thread-id" in aps).toBe(false);
+  });
+});
