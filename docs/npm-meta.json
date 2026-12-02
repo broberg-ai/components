@@ -217,8 +217,8 @@
  },
  "@broberg/lens-engine": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/lens-engine",
-  "version": "0.15.0",
-  "publishedAt": "2026-12-01T23:59:20.316Z",
+  "version": "0.15.1",
+  "publishedAt": "2026-12-02T02:42:38.561Z",
   "provenance": "yes"
  },
  "@broberg/lens-client": {
@@ -241,8 +241,8 @@
  },
  "@broberg/lens-daemon": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/lens-daemon",
-  "version": "0.1.91",
-  "publishedAt": "2026-12-02T01:57:42.746Z",
+  "version": "0.1.92",
+  "publishedAt": "2026-12-02T02:43:20.818Z",
   "provenance": "yes"
  },
  "@broberg/lens-measure": {
