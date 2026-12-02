@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-01T18:03:15.236Z",
+ "checked_at": "2026-12-02T23:20:00.731Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -503,7 +503,7 @@
    },
    "dev": {
     "critical": 0,
-    "high": 0,
+    "high": 1,
     "moderate": 0,
     "low": 0
    },
@@ -1285,8 +1285,8 @@
     "low": 0
    },
    "outdated": {
-    "total": 4,
-    "shipped": 0,
+    "total": 5,
+    "shipped": 1,
     "deprecated": 0
    },
    "osv": {
@@ -1338,7 +1338,7 @@
    "verdict": "OK"
   },
   "@broberg/nativepush": {
-   "version": "0.1.1",
+   "version": "0.1.2",
    "status": "ok",
    "prod": {
     "critical": 0,
