@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-01T22:47:17.561Z",
- "repos_scanned": 93,
+ "scanned_at": "2026-12-03T03:56:39.640Z",
+ "repos_scanned": 94,
  "repos_failed": 0,
- "manifests_read": 373,
+ "manifests_read": 375,
  "manifests_unreadable": 0,
- "edges": 517,
+ "edges": 523,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -505,6 +505,13 @@
     ]
    }
   },
+  "broberg-ai/bid-swift": {
+   "branch": "main",
+   "manifests": 0,
+   "unreadable": 0,
+   "no_manifests": true,
+   "deps": {}
+  },
   "broberg-ai/broberg-ai-site": {
    "branch": "main",
    "manifests": 1,
@@ -647,6 +654,14 @@
       "installed": "0.3.0"
      }
     ],
+    "@broberg/forms-turnstile": [
+     {
+      "range": "0.4.0",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.4.0"
+     }
+    ],
     "@broberg/gravatar": [
      {
       "range": "^0.2.1",
@@ -680,6 +695,14 @@
      }
     ],
     "@broberg/media": [
+     {
+      "range": "0.3.1",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.3.1"
+     }
+    ],
+    "@broberg/media-transform": [
      {
       "range": "0.3.1",
       "field": "dependencies",
@@ -1076,18 +1099,18 @@
     ],
     "@broberg/lens-daemon": [
      {
-      "range": "0.1.89",
+      "range": "0.1.96",
       "field": "dependencies",
       "at": "apps/agent/package.json",
-      "installed": "0.1.89"
+      "installed": "0.1.96"
      }
     ],
     "@broberg/lens-engine": [
      {
-      "range": "0.10.0",
+      "range": "0.16.1",
       "field": "dependencies",
       "at": "apps/agent/package.json",
-      "installed": "0.10.0"
+      "installed": "0.16.1"
      }
     ],
     "@broberg/secret-scan": [
@@ -1248,6 +1271,14 @@
       "installed": "0.1.1"
      }
     ],
+    "@broberg/nativepush": [
+     {
+      "range": "0.1.2",
+      "field": "dependencies",
+      "at": "apps/server/package.json",
+      "installed": "0.1.2"
+     }
+    ],
     "@broberg/seti-server": [
      {
       "range": "0.2.3",
@@ -1306,6 +1337,14 @@
       "field": "dependencies",
       "at": "packages/mcp-tools/package.json",
       "installed": "0.14.1"
+     }
+    ],
+    "@broberg/stripe": [
+     {
+      "range": "0.6.0",
+      "field": "dependencies",
+      "at": "apps/server/package.json",
+      "installed": "0.6.0"
      }
     ],
     "@broberg/webpush": [
@@ -3304,30 +3343,30 @@
    "deps": {
     "@broberg/ai-sdk": [
      {
-      "range": "0.56.0",
+      "range": "0.82.0",
       "field": "dependencies",
       "at": "apps/cloud/package.json",
-      "installed": "0.56.0"
+      "installed": "0.82.0"
      },
      {
-      "range": "0.63.0",
+      "range": "0.82.0",
       "field": "dependencies",
       "at": "packages/daemon/package.json",
-      "installed": "0.63.0"
+      "installed": "0.82.0"
      },
      {
-      "range": ">=0.34.0 <1",
+      "range": ">=0.66.0 <1",
       "field": "dependencies",
       "at": "packages/engine/package.json",
-      "installed": "0.63.0"
+      "installed": "0.82.0"
      }
     ],
     "@broberg/lens-engine": [
      {
-      "range": "0.14.2",
+      "range": "workspace:*",
       "field": "dependencies",
       "at": "apps/cloud/package.json",
-      "installed": "0.14.2"
+      "installed_unknown": "local link in pnpm-lock.yaml"
      },
      {
       "range": "workspace:*",
@@ -3336,16 +3375,16 @@
       "installed_unknown": "local link in pnpm-lock.yaml"
      },
      {
-      "range": "0.14.1",
+      "range": "workspace:*",
       "field": "devDependencies",
       "at": "packages/measure/package.json",
-      "installed": "0.14.1"
+      "installed_unknown": "local link in pnpm-lock.yaml"
      },
      {
-      "range": ">=0.14.1 <1",
+      "range": ">=0.15.0 <1",
       "field": "peerDependencies",
       "at": "packages/measure/package.json",
-      "installed": "0.14.1"
+      "installed_unknown": "local link in pnpm-lock.yaml"
      }
     ],
     "@broberg/lens-svg": [
@@ -3395,7 +3434,7 @@
   },
   "broberg-ai/mail": {
    "branch": "main",
-   "manifests": 6,
+   "manifests": 7,
    "unreadable": 0,
    "deps": {
     "@broberg/backup": [
@@ -3404,6 +3443,14 @@
       "field": "dependencies",
       "at": "apps/api/package.json",
       "installed": "0.4.0"
+     }
+    ],
+    "@broberg/mail-connect": [
+     {
+      "range": "0.1.0",
+      "field": "dependencies",
+      "at": "apps/api/package.json",
+      "installed": "0.1.0"
      }
     ],
     "@broberg/db-sdk": [
@@ -4376,6 +4423,14 @@
       "installed": "0.6.1"
      }
     ],
+    "@broberg/mcp": [
+     {
+      "range": "0.10.0",
+      "field": "dependencies",
+      "at": "apps/server/package.json",
+      "installed": "0.10.0"
+     }
+    ],
     "@broberg/web-clipper": [
      {
       "range": "0.18.1",
@@ -4949,7 +5004,7 @@
   },
   "webhousecode/cms": {
    "branch": "main",
-   "manifests": 32,
+   "manifests": 33,
    "unreadable": 0,
    "deps": {
     "@broberg/ai-sdk": [
@@ -5059,7 +5114,7 @@
       "range": ">=0.10.0",
       "field": "peerDependencies",
       "at": "packages/cms-cli/package.json",
-      "installed": "0.11.0"
+      "installed": "0.15.1"
      }
     ]
    }
