@@ -9,6 +9,7 @@ import {
   type LegalDocument,
   type Locale,
   type Placeholder,
+  type ControllerFacts,
   type ProductFacts,
   type ResolvedBlock,
 } from "./types.js";
@@ -62,7 +63,13 @@ const googleLimitedUse = (name: string) =>
   `${name}'s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy (${GOOGLE_USER_DATA_POLICY}), including the Limited Use requirements.`;
 
 /** Fixed per-locale templates that turn a product fact into blocks. The only route from data to text. */
-const FACT_TEMPLATES: Record<Locale, Record<FactKey, (p: ProductFacts, id: string) => ResolvedBlock[]>> = {
+/** The block's own default paragraph — what a product that does not set the fact gets (F110.22). */
+const fallback = (id: string, text: string | undefined): ResolvedBlock[] => (text === undefined ? [] : [{ id, type: "p", text }]);
+const contact = (c: ControllerFacts, phoneWord: string) => `${c.email}${c.phone ? `, ${phoneWord} ${c.phone}` : ""}`;
+const controllerLine = (c: ControllerFacts, runAs: string) =>
+  `${c.legalName && c.legalName !== c.name ? `${c.legalName} (${runAs} ${c.name})` : c.name}, ${c.address}, CVR ${c.cvr}.`;
+
+const FACT_TEMPLATES: Record<Locale, Record<FactKey, (p: ProductFacts, id: string, text?: string) => ResolvedBlock[]>> = {
   da: {
     hosting: (p, id) => [{ id, type: "table", head: ["Hvad", "Hvor"], rows: p.hosting.map((h) => [h.what, h.where]) }],
     dataCategories: (p, id) => [{ id, type: "list", items: p.dataCategories }],
@@ -85,6 +92,28 @@ const FACT_TEMPLATES: Record<Locale, Record<FactKey, (p: ProductFacts, id: strin
             { id: `${id}.statement`, type: "p", text: googleLimitedUse(p.name) },
           ]
         : [],
+    controller: (p, id, text) =>
+      !p.controller
+        ? fallback(id, text)
+        : [
+            { id, type: "p", text: `${controllerLine(p.controller, "drevet som")} Kontakt: ${contact(p.controller, "tlf.")}.` },
+            { id: `${id}.processor`, type: "p", text: `WEB HOUSE ApS, CVR 21221198, driver ${p.name} for ${p.controller.name} og behandler oplysningerne som databehandler — kun efter ${p.controller.name}s instruks. «Vi» i denne politik er ${p.controller.name}.` },
+          ],
+    rightsContact: (p, id, text) =>
+      !p.controller
+        ? fallback(id, text)
+        : [{ id, type: "p", text: `Du har ret til at gøre indsigelse mod behandling, der sker på grundlag af legitim interesse (GDPR art. 21). Skriv til ${p.controller.email} — også hvis du vil bruge en af de andre rettigheder.` }],
+    cookies: (p, id, text) =>
+      !p.cookies?.length
+        ? fallback(id, text)
+        : [
+            { id, type: "p", text: "Nødvendige cookies sættes uden samtykke, fordi siden ikke virker uden dem. Valgfrie cookies sættes først, når du har sagt ja i cookie-boksen, og du kan altid ændre dit valg dér." },
+            { id: `${id}.table`, type: "table", head: ["Cookie", "Formål", "Sættes af", "Varighed", "Type"], rows: p.cookies.map((c) => [c.name, c.purpose, c.provider, c.duration, c.necessary ? "Nødvendig" : "Valgfri"]) },
+          ],
+    healthData: (p, id) =>
+      !p.healthData
+        ? []
+        : [{ id, type: "p", text: `Helbredsoplysninger er en særlig kategori af personoplysninger (GDPR art. 9). Skriver du om dit helbred på ${p.name}, fx om symptomer, behandles det kun for at kunne svare dig, på grundlag af dit udtrykkelige samtykke (art. 9, stk. 2, litra a), som du giver ved selv at skrive det. Skriv ikke mere end nødvendigt, og aldrig dit CPR-nummer. Hvad der gemmes, og hvor længe, står i denne politik.` }],
     moduleTerms: (p, id) => {
       const m = moduleFacts(p);
       return [{
@@ -126,6 +155,28 @@ const FACT_TEMPLATES: Record<Locale, Record<FactKey, (p: ProductFacts, id: strin
             { id: `${id}.statement`, type: "p", text: googleLimitedUse(p.name) },
           ]
         : [],
+    controller: (p, id, text) =>
+      !p.controller
+        ? fallback(id, text)
+        : [
+            { id, type: "p", text: `${controllerLine(p.controller, "operating as")} Contact: ${contact(p.controller, "phone")}.` },
+            { id: `${id}.processor`, type: "p", text: `WEB HOUSE ApS, CVR 21221198, runs ${p.name} for ${p.controller.name} and processes the information as a data processor — only on ${p.controller.name}'s instructions. «We» in this policy means ${p.controller.name}.` },
+          ],
+    rightsContact: (p, id, text) =>
+      !p.controller
+        ? fallback(id, text)
+        : [{ id, type: "p", text: `You have the right to object to processing based on legitimate interest (GDPR art. 21). Write to ${p.controller.email} — also to use any of your other rights.` }],
+    cookies: (p, id, text) =>
+      !p.cookies?.length
+        ? fallback(id, text)
+        : [
+            { id, type: "p", text: "Necessary cookies are set without consent, because the site does not work without them. Optional cookies are set only after you say yes in the cookie box, and you can change your choice there at any time." },
+            { id: `${id}.table`, type: "table", head: ["Cookie", "Purpose", "Set by", "Duration", "Type"], rows: p.cookies.map((c) => [c.name, c.purpose, c.provider, c.duration, c.necessary ? "Necessary" : "Optional"]) },
+          ],
+    healthData: (p, id) =>
+      !p.healthData
+        ? []
+        : [{ id, type: "p", text: `Health information is a special category of personal data (GDPR art. 9). If you write about your health on ${p.name}, for example symptoms, it is processed only to answer you, based on your explicit consent (art. 9(2)(a)), which you give by writing it yourself. Write no more than needed, and never your CPR number. What is stored, and for how long, is stated in this policy.` }],
     moduleTerms: (p, id) => {
       const m = moduleFacts(p);
       return [{
@@ -148,7 +199,7 @@ const FACT_TEMPLATES: Record<Locale, Record<FactKey, (p: ProductFacts, id: strin
 };
 
 function resolveBlock(b: Block, locale: Locale, product: ProductFacts): ResolvedBlock[] {
-  if (b.type === "facts") return FACT_TEMPLATES[locale][b.fact](product, b.id);
+  if (b.type === "facts") return FACT_TEMPLATES[locale][b.fact](product, b.id, b.text);
   return [b];
 }
 

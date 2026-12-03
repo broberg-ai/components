@@ -22,6 +22,28 @@ const originals = { [RENDER]: readFileSync(RENDER, "utf8"), [CORE]: readFileSync
 
 const MUTATIONS = [
   {
+    name: "F110.22 — the controller fact is ignored: WEB HOUSE stays controller on a customer's site",
+    file: CORE,
+    find: "    controller: (p, id, text) =>\n      !p.controller\n        ? fallback(id, text)\n        : [\n            { id, type: \"p\", text: `${controllerLine(p.controller, \"drevet som\")}",
+    replace: "    controller: (p, id, text) =>\n      true\n        ? fallback(id, text)\n        : [\n            { id, type: \"p\", text: `${controllerLine(p.controller!, \"drevet som\")}",
+    expect: ["da: «Dataansvarlig» names the customer"],
+  },
+  {
+    name: "F110.22 — the cookie table is never drawn",
+    file: CORE,
+    find: "    cookies: (p, id, text) =>\n      !p.cookies?.length\n        ? fallback(id, text)\n        : [\n            { id, type: \"p\", text: \"Nødvendige",
+    replace: "    cookies: (p, id, text) =>\n      true\n        ? fallback(id, text)\n        : [\n            { id, type: \"p\", text: \"Nødvendige",
+    expect: ["da: every cookie is a row"],
+  },
+
+  {
+    name: "F110.22 — the health paragraph is rendered for every product, flag or not",
+    file: CORE,
+    find: "    healthData: (p, id) =>\n      !p.healthData\n        ? []\n        : [{ id, type: \"p\", text: `Helbredsoplysninger",
+    replace: "    healthData: (p, id) =>\n      false\n        ? []\n        : [{ id, type: \"p\", text: `Helbredsoplysninger",
+    expect: ["da: privacy contentHash is 0.10.1's"],
+  },
+  {
     name: "F110.20 — the accepted text never reaches BID",
     file: BID,
     find: "    sent.text = a.text;",

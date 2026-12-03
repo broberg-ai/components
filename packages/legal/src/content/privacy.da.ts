@@ -13,14 +13,17 @@ export const PRIVACY_DA: DocumentSource = {
       id: "dataansvarlig",
       heading: "Dataansvarlig",
       blocks: [
-        { id: "dataansvarlig.p1", type: "p", text: "WEB HOUSE ApS, Riberhusvej 9, 9492 Blokhus, CVR 21221198. Kontakt: legal@broberg.ai." },
+        { id: "dataansvarlig.p1", type: "facts", fact: "controller", text: "WEB HOUSE ApS, Riberhusvej 9, 9492 Blokhus, CVR 21221198. Kontakt: legal@broberg.ai." },
         { id: "dataansvarlig.p2", type: "p", text: "Denne politik fortæller, hvilke oplysninger vi gemmer, hvorfor, og hvor længe. Den er information til dig — den er ikke noget, du skal acceptere." },
       ],
     },
     {
       id: "oplysninger",
       heading: "Hvilke oplysninger vi behandler",
-      blocks: [{ id: "oplysninger.facts", type: "facts", fact: "dataCategories" }],
+      blocks: [
+        { id: "oplysninger.facts", type: "facts", fact: "dataCategories" },
+        { id: "oplysninger.health", type: "facts", fact: "healthData" },
+      ],
     },
     {
       id: "formaal",
@@ -99,7 +102,7 @@ export const PRIVACY_DA: DocumentSource = {
       heading: "Dine rettigheder",
       blocks: [
         { id: "rettigheder.p1", type: "p", text: "Du har ret til indsigt, berigtigelse, sletning, begrænsning af behandlingen og dataportabilitet." },
-        { id: "rettigheder.p2", type: "p", text: "Du har ret til at gøre indsigelse mod behandling, der sker på grundlag af legitim interesse, herunder analysen for at forbedre vores produkter (GDPR art. 21). Skriv til legal@broberg.ai." },
+        { id: "rettigheder.p2", type: "facts", fact: "rightsContact", text: "Du har ret til at gøre indsigelse mod behandling, der sker på grundlag af legitim interesse, herunder analysen for at forbedre vores produkter (GDPR art. 21). Skriv til legal@broberg.ai." },
         { id: "rettigheder.p3", type: "p", text: "Har du givet samtykke, kan du altid trække det tilbage — lige så let, som du gav det." },
         { id: "rettigheder.p4", type: "p", text: "Du kan klage til Datatilsynet (datatilsynet.dk)." },
       ],
@@ -108,7 +111,7 @@ export const PRIVACY_DA: DocumentSource = {
       id: "cookies",
       heading: "Cookies",
       blocks: [
-        { id: "cookies.p1", type: "p", text: "Vi sætter ingen cookies til sporing eller annoncering. Dit valg i cookie-boksen gemmes i én nødvendig cookie, broberg-consent, i op til 12 måneder. Logger du ind, sættes en teknisk cookie, der alene holder dig logget ind." },
+        { id: "cookies.p1", type: "facts", fact: "cookies", text: "Vi sætter ingen cookies til sporing eller annoncering. Dit valg i cookie-boksen gemmes i én nødvendig cookie, broberg-consent, i op til 12 måneder. Logger du ind, sættes en teknisk cookie, der alene holder dig logget ind." },
       ],
     },
     {

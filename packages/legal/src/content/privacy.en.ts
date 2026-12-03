@@ -9,20 +9,23 @@ export const PRIVACY_EN: DocumentSource = {
   effectiveFrom: "2026-11-02",
   material: false,
   draft: false,
-  translationOf: { version: "2026-11-02", sourceHash: "c30a33c005888cd3dbbe62c462235fa31487f2b51821450ecb52e462578ddac6" },
+  translationOf: { version: "2026-11-02", sourceHash: "bae4b69bfb5695a3e623a73fad04f03fa7b0f6c51ba54aa6bd49b0b6e1a3a953" },
   sections: [
     {
       id: "dataansvarlig",
       heading: "Controller",
       blocks: [
-        { id: "dataansvarlig.p1", type: "p", text: "WEB HOUSE ApS, Riberhusvej 9, 9492 Blokhus, Denmark, CVR 21221198. Contact: legal@broberg.ai." },
+        { id: "dataansvarlig.p1", type: "facts", fact: "controller", text: "WEB HOUSE ApS, Riberhusvej 9, 9492 Blokhus, Denmark, CVR 21221198. Contact: legal@broberg.ai." },
         { id: "dataansvarlig.p2", type: "p", text: "This policy explains which information we store, why, and for how long. It is information for you — it is not something you have to accept." },
       ],
     },
     {
       id: "oplysninger",
       heading: "Which information we process",
-      blocks: [{ id: "oplysninger.facts", type: "facts", fact: "dataCategories" }],
+      blocks: [
+        { id: "oplysninger.facts", type: "facts", fact: "dataCategories" },
+        { id: "oplysninger.health", type: "facts", fact: "healthData" },
+      ],
     },
     {
       id: "formaal",
@@ -101,7 +104,7 @@ export const PRIVACY_EN: DocumentSource = {
       heading: "Your rights",
       blocks: [
         { id: "rettigheder.p1", type: "p", text: "You have the right of access, rectification, erasure, restriction of processing and data portability." },
-        { id: "rettigheder.p2", type: "p", text: "You have the right to object to processing based on legitimate interest, including the analysis to improve our products (GDPR art. 21). Write to legal@broberg.ai." },
+        { id: "rettigheder.p2", type: "facts", fact: "rightsContact", text: "You have the right to object to processing based on legitimate interest, including the analysis to improve our products (GDPR art. 21). Write to legal@broberg.ai." },
         { id: "rettigheder.p3", type: "p", text: "If you have given consent, you can always withdraw it — as easily as you gave it." },
         { id: "rettigheder.p4", type: "p", text: "You can complain to the Danish Data Protection Agency (Datatilsynet, datatilsynet.dk)." },
       ],
@@ -110,7 +113,7 @@ export const PRIVACY_EN: DocumentSource = {
       id: "cookies",
       heading: "Cookies",
       blocks: [
-        { id: "cookies.p1", type: "p", text: "We set no cookies for tracking or advertising. Your choice in the cookie box is stored in one necessary cookie, broberg-consent, for up to 12 months. If you log in, a technical cookie is set that only keeps you logged in." },
+        { id: "cookies.p1", type: "facts", fact: "cookies", text: "We set no cookies for tracking or advertising. Your choice in the cookie box is stored in one necessary cookie, broberg-consent, for up to 12 months. If you log in, a technical cookie is set that only keeps you logged in." },
       ],
     },
     {

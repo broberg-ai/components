@@ -17,8 +17,12 @@ export type Block =
   | { id: string; type: "note"; text: string }
   | { id: string; type: "list"; items: string[] }
   | { id: string; type: "table"; head: string[]; rows: string[][] }
-  /** Generated from the product registry — the only place product facts enter a document. */
-  | { id: string; type: "facts"; fact: FactKey };
+  /**
+   * Generated from the product's facts — the only place product facts enter a document.
+   * `text` (F110.22) is the paragraph shown when the product does not set that fact, so a new
+   * optional fact leaves every existing product's document byte-identical.
+   */
+  | { id: string; type: "facts"; fact: FactKey; text?: string };
 
 export interface Section {
   id: string;
@@ -63,6 +67,40 @@ export interface ProductFacts {
    * policy; true renders it. Omitted/false: the document is unchanged (same contentHash).
    */
   googleApiLimitedUse?: boolean;
+  /**
+   * F110.22 — a site run FOR a customer, where the customer is the data controller and WEB HOUSE ApS
+   * only processes data on its behalf (e.g. a clinic's website). Omitted: WEB HOUSE ApS is the controller,
+   * and the privacy policy is byte-identical to before (same contentHash).
+   */
+  controller?: ControllerFacts;
+  /** F110.22 — the site's cookies. Omitted: the privacy policy keeps its fixed cookie paragraph. */
+  cookies?: CookieFacts[];
+}
+
+/** F110.22 — who decides over the data on a customer's site. */
+export interface ControllerFacts {
+  /** The name people know, e.g. "FysioDanmark Aalborg". */
+  name: string;
+  /** The company's registered name when it differs, e.g. "Arkadens Fysioterapi & Sundhedscenter ApS". */
+  legalName?: string;
+  cvr: string;
+  /** One line, e.g. "Vesterbro 1, 9000 Aalborg". */
+  address: string;
+  /** Where people send rights requests and questions about their data. */
+  email: string;
+  phone?: string;
+}
+
+/** F110.22 — one cookie the site sets. */
+export interface CookieFacts {
+  name: string;
+  purpose: string;
+  /** In the product's own words, e.g. "12 måneder" / "until the browser closes". */
+  duration: string;
+  /** Necessary cookies are set without consent; optional ones only after a yes in the cookie box. */
+  necessary: boolean;
+  /** Who sets it, e.g. the site itself or an analytics vendor. */
+  provider: string;
 }
 
 /** The numbers and channels in the module-owner terms. The PRODUCT decides them; the text never contains them. */
@@ -83,7 +121,7 @@ export interface ModuleTermsFacts {
   complaintsResponse: string;
   exportDays: number;
 }
-export type FactKey = "hosting" | "dataCategories" | "subprocessors" | "conversationAnalysis" | "moduleTerms" | "googleApiLimitedUse";
+export type FactKey = "hosting" | "dataCategories" | "subprocessors" | "conversationAnalysis" | "moduleTerms" | "googleApiLimitedUse" | "controller" | "rightsContact" | "cookies" | "healthData";
 
 /** The merge fields Contract Manager fills (contract-manager #5608, 31 Oct 2026). */
 export const PLACEHOLDERS = [

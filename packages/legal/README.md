@@ -52,6 +52,38 @@ export const FACTS: ProductFacts = {
   `primary_region` in fly.toml. Then the facts cannot promise a vendor you do not use, and adding a new
   integration fails the test until the facts file says so too.
 
+#### A site you run FOR a customer — the customer is the data controller (0.11.0, F110.22)
+
+On a customer's site (for example a clinic's website) the customer decides over the data and WEB HOUSE ApS
+only processes it. Say so with `controller`; the privacy policy then names the customer as controller, names
+WEB HOUSE ApS as data processor, and sends rights requests to the customer's address. Add `cookies` to list the
+site's cookies in a table. Applies to the privacy policy only.
+
+```ts
+export const FACTS: ProductFacts = {
+  // …the fields above…
+  controller: {
+    name: "Klinikken",                         // the name people know
+    legalName: "Klinikken ApS",                // registered name, when different
+    cvr: "12345678",
+    address: "Vejen 1, 9000 Aalborg",
+    email: "privatliv@klinikken.dk",           // where rights requests go
+    phone: "11 22 33 44",                      // optional
+  },
+  cookies: [
+    { name: "broberg-consent", purpose: "Husker dit cookie-valg", duration: "12 måneder", necessary: true, provider: "klinikken.dk" },
+    { name: "_stats", purpose: "Statistik over besøg", duration: "13 måneder", necessary: false, provider: "Statistik-leverandøren" },
+  ],
+  healthData: true,                            // adds the GDPR art. 9 paragraph (explicit consent by writing it)
+};
+```
+
+- Without `controller` and `cookies`, and with `healthData: false`, the privacy policy is byte-identical to 0.10.1
+  (same contentHash) — nobody else is affected.
+- `healthData: true` adds a paragraph on health information (art. 9) under «Hvilke oplysninger vi behandler».
+  Since 0.11.0 this applies to every product that sets it, not only customer sites.
+- List only cookies the site really sets; optional ones must wait for a yes in `@broberg/consent-cookie`.
+
 ### 2. Get the texts: the npm package (recommended for JS/TS)
 
 ```ts
