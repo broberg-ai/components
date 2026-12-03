@@ -397,8 +397,8 @@
  },
  "@broberg/ai-sdk": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/ai-sdk",
-  "version": "0.83.0",
-  "publishedAt": "2026-12-03T07:56:58.893Z",
+  "version": "0.84.0",
+  "publishedAt": "2026-12-03T09:26:40.213Z",
   "provenance": "yes"
  },
  "@broberg/fleet-client": {
