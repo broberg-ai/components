@@ -385,8 +385,8 @@
  },
  "@broberg/data-table": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/data-table",
-  "version": "0.6.0",
-  "publishedAt": "2026-11-29T12:06:22.567Z",
+  "version": "0.7.0",
+  "publishedAt": "2026-12-04T13:52:40.458Z",
   "provenance": "yes"
  },
  "@broberg/db-sdk": {
@@ -397,8 +397,8 @@
  },
  "@broberg/ai-sdk": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/ai-sdk",
-  "version": "0.85.0",
-  "publishedAt": "2026-12-03T11:06:25.685Z",
+  "version": "0.85.1",
+  "publishedAt": "2026-12-04T13:09:20.857Z",
   "provenance": "yes"
  },
  "@broberg/fleet-client": {
