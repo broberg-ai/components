@@ -21,6 +21,11 @@ export interface Column<T, Node = unknown> {
   align?: "left" | "right";
   /** May the user hide it under «Tilpas kolonner»? Default true. */
   hideable?: boolean;
+  /**
+   * F094.11 — start hidden, offered (unchecked) under «Tilpas kolonner». Applies only while nothing is stored
+   * under columnStorageKey: a stored choice — even «show everything» — always wins. Ignored when hideable is false.
+   */
+  defaultHidden?: boolean;
   /** Does the search box look in this column? Default true for text, badge, status, select. */
   searchable?: boolean;
   /** For cell "select": the choices. */

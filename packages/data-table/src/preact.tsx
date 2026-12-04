@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { makeOutsideClickHandler, selectKeyReducer, type SelectState } from "@broberg/ui-controls-core";
 import {
   filterRows,
-  loadHiddenColumns,
+  readHiddenColumns,
   moveRow,
   nextSort,
   paginate,
@@ -273,7 +273,10 @@ export function DataTable<T>(props: DataTableProps<T>) {
   // a first render that differs from the server's breaks React hydration. Layout effect = before paint.
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   useLayoutEffect(() => {
-    setHidden(new Set(props.columnStorageKey ? loadHiddenColumns(props.columnStorageKey) : []));
+    const stored = props.columnStorageKey ? readHiddenColumns(props.columnStorageKey) : null;
+    // F094.11 — the user's stored choice wins; only when there is none do the defaultHidden columns start hidden.
+    setHidden(new Set(stored ?? props.columns.filter((c) => c.defaultHidden && c.hideable !== false).map((c) => c.id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per storage key; a re-render with new column objects must not reset the user's toggles
   }, [props.columnStorageKey]);
 
   // F094.2 — a row being moved; `from`/`over` are indices within the current page.

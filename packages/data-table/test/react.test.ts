@@ -151,3 +151,22 @@ describe("AC3 — React behaviour: manual mode, remembered columns, phone layout
     expect(tid("who-r1").tagName).toBe("STRONG");
   });
 });
+
+describe("F094.11 — defaultHidden in ./react", () => {
+  const cols: Column<Rev>[] = [...columns.slice(0, 2), { id: "field", header: "Felt", defaultHidden: true }];
+  it("starts hidden with nothing stored, a stored [] wins, and SSR + hydrate stays clean", async () => {
+    const errors: unknown[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...a) => { errors.push(a); });
+    const html = renderToString(el({ columns: cols, columnStorageKey: "d" }));
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    document.body.appendChild(host);
+    await act(async () => { hydrateRoot(host, el({ columns: cols, columnStorageKey: "d" }), { onRecoverableError: (e) => errors.push(e) }); });
+    spy.mockRestore();
+    expect(errors).toEqual([]);
+    expect(host.querySelector("[data-testid='data-table-header-field']")).toBeNull();
+    store.set("d", "[]");
+    render(el({ columns: cols, columnStorageKey: "d" }));
+    expect(screen.getAllByTestId("data-table-header-field").length).toBeGreaterThan(0);
+  });
+});

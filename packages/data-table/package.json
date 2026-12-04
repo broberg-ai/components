@@ -1,6 +1,6 @@
 {
   "name": "@broberg/data-table",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "The fleet's data table for Stack B (Preact) and Stack A (React), no shadcn: sorting, search, pagination, multi-select with an indeterminate select-all, remembered column visibility, a row ⋮-menu and typed cells (badge, status, number, select). Framework-free core + one component for Preact and React, styled on @broberg/theme tokens.",
   "type": "module",
   "license": "MIT",

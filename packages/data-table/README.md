@@ -2,6 +2,8 @@
 
 The fleet's data table for Stack B (Vite + Preact + Tailwind + `@broberg/theme`, no shadcn — D-7598d1) and, since 0.7.0, Stack A (React / Next.js). Built after shadcn's dashboard table, which Christian asked for as the standard way to show tables in Stack B apps.
 
+**0.8.0 — a column can start hidden (F094.11).** `{ id: "ip", header: "IP-hash", defaultHidden: true }` starts hidden and is offered, unchecked, under «Tilpas kolonner». It applies only while nothing is stored under `columnStorageKey`: once the user has chosen — even «show everything» (a stored empty list) — their choice wins. Ignored on a `hideable: false` column. Without `defaultHidden` nothing changes. Core: `readHiddenColumns(key)` returns `null` when nothing is stored, `[]` for a stored empty choice.
+
 **0.7.0 adds React (F094.10).** `@broberg/data-table/react` is the same table for Stack A (React 19 / Next 16) — not a copy: the one component in `src/preact.tsx` is compiled a second time against React, and a test renders both builds with the same props and requires identical markup. Same props, same `data-testid`s, same CSS, same phone layout. The React entry is a client component (`"use client"`), safe under the Next App Router: localStorage and the phone check are read after mount, so the server and the first client render match and hydration is clean. A cell renderer returns a `ReactNode`. React and Preact are both optional peers — install the one you use.
 
 ```tsx

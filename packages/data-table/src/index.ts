@@ -131,6 +131,22 @@ function defaultStorage(): ColumnStorage | null {
 }
 
 /** The hidden column ids saved under `key`; anything unreadable counts as «nothing saved». */
+/**
+ * F094.11 — the stored hidden columns, or null when NOTHING is stored (no storage, no entry, unreadable).
+ * Distinct from [] — a stored empty list is the user's choice «show everything», which defaults must not override.
+ */
+export function readHiddenColumns(key: string, storage: ColumnStorage | null = defaultStorage()): string[] | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(key);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : null;
+  } catch {
+    return null; // unreadable entry (corrupt JSON, blocked storage) counts as nothing stored — defaults apply
+  }
+}
+
 export function loadHiddenColumns(key: string, storage: ColumnStorage | null = defaultStorage()): string[] {
   if (!storage) return [];
   try {
