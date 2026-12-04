@@ -1,12 +1,19 @@
 {
- "scanned_at": "2026-12-03T03:56:39.640Z",
- "repos_scanned": 94,
+ "scanned_at": "2026-12-04T05:21:06.335Z",
+ "repos_scanned": 95,
  "repos_failed": 0,
- "manifests_read": 375,
+ "manifests_read": 377,
  "manifests_unreadable": 0,
- "edges": 523,
+ "edges": 531,
  "repos": {
   "broberg-ai/Testing": {
+   "branch": "main",
+   "manifests": 0,
+   "unreadable": 0,
+   "no_manifests": true,
+   "deps": {}
+  },
+  "broberg-ai/ai-sandbox": {
    "branch": "main",
    "manifests": 0,
    "unreadable": 0,
@@ -2276,6 +2283,14 @@
       "installed": "0.1.0"
      }
     ],
+    "@broberg/sso": [
+     {
+      "range": "0.30.0",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.30.0"
+     }
+    ],
     "@broberg/webpush": [
      {
       "range": "0.9.0",
@@ -2304,9 +2319,58 @@
   },
   "broberg-ai/fdaa": {
    "branch": "main",
-   "manifests": 2,
+   "manifests": 3,
    "unreadable": 0,
-   "deps": {}
+   "deps": {
+    "@broberg/ai-sdk": [
+     {
+      "range": "^0.84.0",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.84.0"
+     }
+    ],
+    "@broberg/legal": [
+     {
+      "range": "0.11.0",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.11.0"
+     }
+    ],
+    "@broberg/media": [
+     {
+      "range": "^0.7.1",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.7.1"
+     }
+    ],
+    "@broberg/media-transform": [
+     {
+      "range": "^0.3.1",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.3.1"
+     }
+    ],
+    "@broberg/sso": [
+     {
+      "range": "^0.30.0",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.30.0"
+     }
+    ],
+    "@upmetrics/sdk": [
+     {
+      "range": "^0.11",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.11.2"
+     }
+    ]
+   }
   },
   "broberg-ai/field": {
    "branch": "main",
@@ -3023,7 +3087,7 @@
   },
   "broberg-ai/house-of-wellness": {
    "branch": "main",
-   "manifests": 1,
+   "manifests": 2,
    "unreadable": 0,
    "deps": {
     "@broberg/mail-core": [
@@ -3032,6 +3096,14 @@
       "field": "dependencies",
       "at": "mail/package.json",
       "installed": "0.7.0"
+     }
+    ],
+    "@broberg/ai-sdk": [
+     {
+      "range": "^0.85.0",
+      "field": "dependencies",
+      "at": "scripts/images/package.json",
+      "installed": "0.85.0"
      }
     ]
    }
