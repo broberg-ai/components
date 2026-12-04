@@ -43,7 +43,7 @@ const MUTATIONS = [
   {
     name: 'F021.14 the stamp line is dropped (every deploy ships the same worker bytes again)',
     file: STAMP,
-    from: '  return `self.BROBERG_PWA_BUILD = ${JSON.stringify(id)};\n${source}`;',
+    from: '  return `self.BROBERG_PWA_BUILD = ${JSON.stringify(id)};\\n${source}`;',
     to: '  return source;',
   },
   {
