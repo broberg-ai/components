@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-04T02:31:10.324Z",
+ "checked_at": "2026-12-04T13:43:19.363Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -413,7 +413,7 @@
    "verdict": "OK"
   },
   "@broberg/data-table": {
-   "version": "0.6.0",
+   "version": "0.7.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -434,7 +434,7 @@
     "low": 0
    },
    "outdated": {
-    "total": 6,
+    "total": 11,
     "shipped": 0,
     "deprecated": 0
    },
