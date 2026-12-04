@@ -66,13 +66,32 @@ writes
 - **Use `pwaMetaTags` for the head**, not only your framework's metadata: it writes `apple-mobile-web-app-capable`,
   which Next 16's `appleWebApp.capable` does not (it writes `mobile-web-app-capable` only).
 
+## 0.10.0 — «Ny version klar» after every deploy: `pwa-sw` stamps the worker (F021.14)
+
+A browser installs a new service worker only when the bytes of `sw.js`, **or of a script it
+`importScripts()`**, change. Copying `pwa-sw.global.js` into `public/` gives the same bytes on every
+deploy, so the browser never sees a new worker and the update banner only appears when this package
+is bumped (measured by vn-leker). Use the `pwa-sw` bin instead of `cp`:
+
+```json
+"prebuild": "pwa-sw --out public/pwa-sw.global.js"
+```
+
+It writes the same worker with one first line, `self.BROBERG_PWA_BUILD = "<build id>";`. Every deploy
+→ new id → new bytes → new worker → «Ny version klar». The build id is the first of: `--build-id`,
+`BUILD_ID`, `GIT_SHA`, `SOURCE_VERSION`, `FLY_IMAGE_REF`, `git rev-parse --short HEAD`, the current time —
+and the CLI prints which one it used. A commit-based id means rebuilding the same commit gives the same
+bytes, so nobody is offered a version that is not new. In a Docker build without `.git`, pass the sha
+(`--build-id $GIT_SHA` or a build arg), or it falls back to the time. Your `public/sw.js` stays as it
+is. `self.BrobergPwa.build` holds the id. The old `cp` route still works, unchanged.
+
 ## 0.6.0 — a classic service worker can use it too: `pwa-sw.global.js` (F021.10)
 
 A service worker in `public/` is a static file and cannot `import` — so
 `@broberg/pwa/sw` (an ES module) was out of reach. Now:
 
 ```sh
-cp node_modules/@broberg/pwa/dist/pwa-sw.global.js public/   # e.g. in "prebuild"
+cp node_modules/@broberg/pwa/dist/pwa-sw.global.js public/   # since 0.10.0: use `pwa-sw` instead (build stamp)
 ```
 ```js
 // public/sw.js

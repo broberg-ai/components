@@ -17,7 +17,7 @@ export default defineConfig([
     // F021.9 — PNG icons: the raster subpath + the `pwa-icons` bin. Kept apart
     // so the core entries stay dependency-free; @resvg/resvg-js is an optional
     // peer, loaded only when this runs.
-    entry: { raster: "src/raster.ts", bin: "src/bin.ts" },
+    entry: { raster: "src/raster.ts", bin: "src/bin.ts", "sw-bin": "src/sw-bin.ts" },
     format: ["esm", "cjs"],
     dts: true,
     sourcemap: true,

@@ -16,5 +16,6 @@ import { listenForSkipWaiting, SKIP_WAITING } from "./sw";
 
 listenForSkipWaiting(self as unknown as Parameters<typeof listenForSkipWaiting>[0]);
 
+// F021.14 — `build` is the id `pwa-sw` stamped on the first line (undefined for an unstamped copy).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-(self as any).BrobergPwa = { listenForSkipWaiting, SKIP_WAITING };
+(self as any).BrobergPwa = { listenForSkipWaiting, SKIP_WAITING, build: (self as any).BROBERG_PWA_BUILD as string | undefined };

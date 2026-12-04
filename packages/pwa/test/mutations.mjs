@@ -29,6 +29,7 @@ const OFFER = join(HERE, 'src/should-offer.ts');
 const MANIFEST = join(HERE, 'src/manifest.ts');
 const NATIVE = join(HERE, 'src/native.ts');
 const STALE = join(HERE, 'src/stale-shell.ts');
+const STAMP = join(HERE, 'src/sw-stamp.ts');
 
 /** The 0.2.2 shape, verbatim: four names, and the two that mattered missing. */
 const OLD_LIST = `    const updater = createPwaUpdater({
@@ -39,6 +40,12 @@ const OLD_LIST = `    const updater = createPwaUpdater({
     });`;
 
 const MUTATIONS = [
+  {
+    name: 'F021.14 the stamp line is dropped (every deploy ships the same worker bytes again)',
+    file: STAMP,
+    from: '  return `self.BROBERG_PWA_BUILD = ${JSON.stringify(id)};\n${source}`;',
+    to: '  return source;',
+  },
   {
     name: 'F021.13 the origin check is dropped (a failing CDN script reloads the page)',
     file: STALE,
