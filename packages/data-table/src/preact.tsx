@@ -24,183 +24,24 @@ import {
   type SortState,
 } from "./index";
 
-export type StatusTone = "done" | "progress" | "pending" | "error";
+import {
+  DEFAULT_LABELS,
+  LABELS_DA,
+  LABELS_EN,
+  LOCALE_LABELS,
+  LOCALE_NUMBERS,
+  type Column as ColumnOf,
+  type DataTableLabels,
+  type DataTableLocale,
+  type DataTableProps as DataTablePropsOf,
+  type RowAction,
+  type SelectOption,
+  type StatusTone,
+} from "./model";
 
-export interface SelectOption {
-  value: string;
-  label: string;
-}
-
-export interface Column<T> {
-  id: string;
-  header: string;
-  /** Defaults to `row[id]`. */
-  accessor?: (row: T) => unknown;
-  /** How the value is drawn. A function renders whatever it returns. Default "text". */
-  cell?: "text" | "badge" | "status" | "number" | "select" | ((row: T) => ComponentChild);
-  sortable?: boolean;
-  /** Numbers default to "right". */
-  align?: "left" | "right";
-  /** May the user hide it under «Tilpas kolonner»? Default true. */
-  hideable?: boolean;
-  /** Does the search box look in this column? Default true for text, badge, status, select. */
-  searchable?: boolean;
-  /** For cell "select": the choices. */
-  options?: SelectOption[];
-  /** For cell "status": which icon a value gets. Default "pending". */
-  statusTone?: (value: unknown) => StatusTone;
-}
-
-export type RowAction<T> =
-  | { label: string; onSelect: (row: T) => void; destructive?: boolean }
-  | "separator";
-
-export interface DataTableLabels {
-  search: string;
-  columns: string;
-  /** e.g. «3 af 12 rækker valgt». */
-  selected: (selected: number, total: number) => string;
-  rowsPerPage: string;
-  /** e.g. «Side 2 af 5». */
-  page: (page: number, pageCount: number) => string;
-  first: string;
-  previous: string;
-  next: string;
-  last: string;
-  selectAll: string;
-  selectRow: string;
-  rowActions: string;
-  empty: string;
-  /** F094.8 — spoken while a page is being fetched (manual mode). */
-  loading: string;
-  /** F094.2 — the drag handle's name when it can be used. */
-  dragHandle: string;
-  /** …and when it cannot: says WHY (sorted or filtered). */
-  dragDisabled: string;
-  /** Spoken in the live region. Positions are 1-based within the page. */
-  dragLifted: (position: number, total: number) => string;
-  dragMoved: (position: number, total: number) => string;
-  dragDropped: (position: number, total: number) => string;
-  dragCancelled: string;
-}
-
-export const LABELS_DA: DataTableLabels = {
-  search: "Søg…",
-  columns: "Tilpas kolonner",
-  selected: (s, t) => `${s} af ${t} rækker valgt`,
-  rowsPerPage: "Rækker pr. side",
-  page: (p, c) => `Side ${p} af ${c}`,
-  first: "Første side",
-  previous: "Forrige side",
-  next: "Næste side",
-  last: "Sidste side",
-  selectAll: "Vælg alle",
-  selectRow: "Vælg række",
-  rowActions: "Handlinger",
-  empty: "Ingen resultater.",
-  loading: "Henter …",
-  dragHandle: "Flyt række — mellemrum løfter, pilene flytter",
-  dragDisabled: "Kan ikke flyttes mens tabellen er sorteret eller filtreret",
-  dragLifted: (p, t) => `Række løftet, position ${p} af ${t}. Pil op og ned flytter, mellemrum slipper, Escape fortryder.`,
-  dragMoved: (p, t) => `Position ${p} af ${t}.`,
-  dragDropped: (p, t) => `Række sluppet på position ${p} af ${t}.`,
-  dragCancelled: "Flytning fortrudt.",
-};
-
-/** F094.7 — the same table in English. */
-export const LABELS_EN: DataTableLabels = {
-  search: "Search…",
-  columns: "Columns",
-  selected: (s, t) => `${s} of ${t} rows selected`,
-  rowsPerPage: "Rows per page",
-  page: (p, c) => `Page ${p} of ${c}`,
-  first: "First page",
-  previous: "Previous page",
-  next: "Next page",
-  last: "Last page",
-  selectAll: "Select all",
-  selectRow: "Select row",
-  rowActions: "Actions",
-  empty: "No results.",
-  loading: "Loading …",
-  dragHandle: "Move row — space lifts, arrows move",
-  dragDisabled: "Cannot be moved while the table is sorted or filtered",
-  dragLifted: (p, t) => `Row lifted, position ${p} of ${t}. Up and down arrows move, space drops, Escape cancels.`,
-  dragMoved: (p, t) => `Position ${p} of ${t}.`,
-  dragDropped: (p, t) => `Row dropped at position ${p} of ${t}.`,
-  dragCancelled: "Move cancelled.",
-};
-
-/** Kept so existing imports do not break — the Danish set, the default when no locale is given. */
-export const DEFAULT_LABELS: DataTableLabels = LABELS_DA;
-
-/** F094.7 — the built-in text set. "da" is the default, so an upgrade never changes a consumer's language. */
-export type DataTableLocale = "da" | "en";
-const LOCALE_LABELS: Record<DataTableLocale, DataTableLabels> = { da: LABELS_DA, en: LABELS_EN };
-const LOCALE_NUMBERS: Record<DataTableLocale, string> = { da: "da-DK", en: "en-GB" };
-
-export interface DataTableProps<T> {
-  columns: Column<T>[];
-  rows: T[];
-  getRowId: (row: T) => string;
-  /** Prefix for every data-testid. Default "data-table". */
-  testId?: string;
-  searchable?: boolean;
-  selectable?: boolean;
-  onSelectionChange?: (ids: string[]) => void;
-  rowActions?: RowAction<T>[];
-  onCellChange?: (rowId: string, columnId: string, value: string) => void;
-  /**
-   * F094.2 — gives every row a drag handle. Called with ALL row ids in their new
-   * order after a drop. Off while the table is sorted or filtered: then the order
-   * on screen is not the stored one, and a drop would save an order nobody saw.
-   */
-  onReorder?: (ids: string[]) => void;
-  /** Remember hidden columns in localStorage under this key. Without it, nothing is stored. */
-  columnStorageKey?: string;
-  pageSizes?: number[];
-  initialPageSize?: number;
-  labels?: Partial<DataTableLabels>;
-  /** F094.7 — built-in text set; default "da". `labels` still wins, field by field. */
-  locale?: DataTableLocale;
-  /** F094.7 — number format (BCP-47, e.g. "da-DK"). Defaults from `locale`; a user's Format may differ from the language. */
-  numberLocale?: string;
-  /**
-   * F094.8 — SERVER-DRIVEN mode, for lists fetched page by page (BID: 20 000 users).
-   * The table does no searching, sorting or paging of its own: `rows` IS the current
-   * page, shown as given. Every change is reported through the callbacks below and
-   * the app fetches the next page. Drag-to-reorder is off (the server owns the order).
-   * Without `manual` nothing changes.
-   */
-  manual?: boolean;
-  /** manual: rows in total on the server — drives «Side x af y». */
-  total?: number;
-  /** manual: the current sort, or null. */
-  sort?: SortState | null;
-  onSortChange?: (sort: SortState | null) => void;
-  /** manual: the current page, 0-BASED (page 0 is «Side 1»). */
-  page?: number;
-  onPageChange?: (page: number) => void;
-  /** manual: rows per page. */
-  pageSize?: number;
-  onPageSizeChange?: (pageSize: number) => void;
-  /** manual: the current search text. */
-  search?: string;
-  /** manual: called after the user stops typing for `searchDebounceMs` (default 300). */
-  onSearchChange?: (q: string) => void;
-  searchDebounceMs?: number;
-  /** manual: a page is being fetched — a spinner covers the rows, which stay visible. */
-  loading?: boolean;
-  /**
-   * F094.9 — the whole row (or card, on a phone) opens the record. A click on
-   * anything interactive inside the row — a link, button, checkbox, the row
-   * menu, the drag handle, an editable cell, or an element marked
-   * `data-row-click-ignore` — keeps its own behaviour and does NOT call this.
-   * The row becomes focusable: Enter/Space open it, ArrowUp/ArrowDown move
-   * between rows. Without it, rows are exactly as before.
-   */
-  onRowClick?: (row: T) => void;
-}
+export { DEFAULT_LABELS, LABELS_DA, LABELS_EN, type DataTableLabels, type DataTableLocale, type RowAction, type SelectOption, type StatusTone };
+export type Column<T> = ColumnOf<T, ComponentChild>;
+export type DataTableProps<T> = DataTablePropsOf<T, ComponentChild>;
 
 // F094.9 — what counts as "a control of its own" inside a clickable row.
 const ROW_CLICK_IGNORE =
@@ -252,12 +93,15 @@ const STATUS_ICON: Record<StatusTone, string> = {
 // ── F094.3: below 768px every row is a card (same breakpoint as @broberg/app-shell) ──
 const MOBILE_QUERY = "(max-width: 767px)";
 function useIsMobile(): boolean {
-  const get = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(MOBILE_QUERY).matches;
-  const [mobile, setMobile] = useState(get);
-  useEffect(() => {
+  // F094.10 — read AFTER mount, never during render: a server (Next.js) has no window, so the first render
+  // must be the same on server and client or React hydration fails on every phone. A layout effect runs
+  // before the browser paints, so the phone still never sees the desktop table.
+  const [mobile, setMobile] = useState(false);
+  useLayoutEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
     const mq = window.matchMedia(MOBILE_QUERY);
     const on = () => setMobile(mq.matches);
+    on();
     mq.addEventListener?.("change", on);
     return () => mq.removeEventListener?.("change", on);
   }, []);
@@ -352,8 +196,9 @@ function Dropdown(props: {
       </button>
       {state.open && (
         <div class={`bdt-panel bdt-panel-${props.align ?? "start"}`} style={pos} role={props.role} data-testid={`${base}-panel`}>
-          {props.items.map((item, i) => [
-            item.separatorBefore ? <div class="bdt-separator" role="separator" key={`sep-${item.key}`} /> : null,
+          {/* One flat list, every element keyed — a nested array of unkeyed pairs makes React warn (F094.10). */}
+          {props.items.flatMap((item, i) => [
+            ...(item.separatorBefore ? [<div class="bdt-separator" role="separator" key={`sep-${item.key}`} />] : []),
             <div
               key={item.key}
               id={`${base}-opt-${i}`}
@@ -424,9 +269,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
     searchTimer.current = setTimeout(() => { props.onSearchChange?.(q); props.onPageChange?.(0); }, props.searchDebounceMs ?? 300);
   };
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [hidden, setHidden] = useState<Set<string>>(
-    () => new Set(props.columnStorageKey ? loadHiddenColumns(props.columnStorageKey) : []),
-  );
+  // F094.10 — the saved choice is read after mount, not during render: the server has no localStorage, and
+  // a first render that differs from the server's breaks React hydration. Layout effect = before paint.
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  useLayoutEffect(() => {
+    setHidden(new Set(props.columnStorageKey ? loadHiddenColumns(props.columnStorageKey) : []));
+  }, [props.columnStorageKey]);
 
   // F094.2 — a row being moved; `from`/`over` are indices within the current page.
   type Drag = { id: string; from: number; over: number; via: "pointer" | "keyboard" };
@@ -615,7 +463,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <Dropdown
             triggerTestId={`${p}-cell-${rowId}-${col.id}`}
             triggerClass="bdt-cell-select"
-            triggerLabel={[<span>{current?.label ?? (v === null || v === undefined ? "" : String(v))}</span>, <Icon d={ICON.chevron} />]}
+            triggerLabel={[<span key="label">{current?.label ?? (v === null || v === undefined ? "" : String(v))}</span>, <Icon key="chevron" d={ICON.chevron} />]}
             ariaLabel={col.header}
             role="listbox"
             items={options.map((o) => ({ key: o.value, label: o.label, testId: `${p}-cell-${rowId}-${col.id}-option-${o.value}`, checked: o.value === v }))}
@@ -706,7 +554,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         )}
         <Dropdown
           triggerTestId={`${p}-columns`}
-          triggerLabel={[<Icon d={ICON.columns} />, <span>{L.columns}</span>, <Icon d={ICON.chevron} />]}
+          triggerLabel={[<Icon key="icon" d={ICON.columns} />, <span key="label">{L.columns}</span>, <Icon key="chevron" d={ICON.chevron} />]}
           ariaLabel={L.columns}
           role="menu"
           stayOpen
@@ -846,7 +694,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
           <span class="bdt-label">{L.rowsPerPage}</span>
           <Dropdown
             triggerTestId={`${p}-page-size`}
-            triggerLabel={[<span>{String(pageSize)}</span>, <Icon d={ICON.chevron} />]}
+            triggerLabel={[<span key="label">{String(pageSize)}</span>, <Icon key="chevron" d={ICON.chevron} />]}
             ariaLabel={L.rowsPerPage}
             role="listbox"
             align="end"

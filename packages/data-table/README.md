@@ -1,6 +1,25 @@
 # @broberg/data-table
 
-The fleet's data table for Stack B (Vite + Preact + Tailwind + `@broberg/theme`, no shadcn — D-7598d1). Built after shadcn's dashboard table, which Christian asked for as the standard way to show tables in Stack B apps.
+The fleet's data table for Stack B (Vite + Preact + Tailwind + `@broberg/theme`, no shadcn — D-7598d1) and, since 0.7.0, Stack A (React / Next.js). Built after shadcn's dashboard table, which Christian asked for as the standard way to show tables in Stack B apps.
+
+**0.7.0 adds React (F094.10).** `@broberg/data-table/react` is the same table for Stack A (React 19 / Next 16) — not a copy: the one component in `src/preact.tsx` is compiled a second time against React, and a test renders both builds with the same props and requires identical markup. Same props, same `data-testid`s, same CSS, same phone layout. The React entry is a client component (`"use client"`), safe under the Next App Router: localStorage and the phone check are read after mount, so the server and the first client render match and hydration is clean. A cell renderer returns a `ReactNode`. React and Preact are both optional peers — install the one you use.
+
+```tsx
+"use client";
+import { DataTable, type Column } from "@broberg/data-table/react";
+import "@broberg/theme/css/palettes.css";
+import "@broberg/data-table/css/data-table.css";
+
+const columns: Column<Revision>[] = [
+  { id: "when", header: "Tidspunkt", sortable: true, hideable: false },
+  { id: "who", header: "Hvem", cell: "badge" },
+  { id: "field", header: "Felt" },
+];
+
+<DataTable columns={columns} rows={revisions} getRowId={(r) => r.id} searchable columnStorageKey="revision-log-columns" />
+```
+
+Also in 0.7.0, for both entries: the saved column choice and the phone layout are applied in a layout effect right after mount instead of during the first render. The result before the first paint is the same; a Preact app sees no difference.
 
 **0.3.0 adds drag handles (F094.2).** Pass `onReorder` and every row gets a handle (`data-testid="row-drag-<id>"`) in its own first column, or in the card's top on a phone. Drag with a mouse or a finger, or from the keyboard: Space/Enter lifts, ↑/↓ moves, Space/Enter drops, Escape puts it back, and a live region says each step aloud. `onReorder(ids)` gets **all** row ids in the new order — the table keeps nothing; you save it and pass the rows back. The handles are switched off while the table is sorted or searched (the order on screen is then not the stored one), and say so. Without `onReorder` nothing changes: no column, no handle, same output as 0.2.0. No drag-and-drop library.
 
