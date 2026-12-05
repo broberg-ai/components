@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-04T05:21:06.335Z",
+ "scanned_at": "2026-12-05T13:28:16.925Z",
  "repos_scanned": 95,
  "repos_failed": 0,
  "manifests_read": 377,
  "manifests_unreadable": 0,
- "edges": 531,
+ "edges": 532,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -3855,10 +3855,10 @@
    "deps": {
     "@broberg/ai-sdk": [
      {
-      "range": "0.61.1",
+      "range": "0.85.1",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.61.1"
+      "installed": "0.85.1"
      }
     ],
     "@broberg/app-shell": [
@@ -5530,6 +5530,14 @@
       "field": "dependencies",
       "at": "package.json",
       "installed": "0.7.1"
+     }
+    ],
+    "@broberg/data-table": [
+     {
+      "range": "^0.8.0",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.8.0"
      }
     ],
     "@broberg/db-sdk": [
