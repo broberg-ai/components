@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-05T13:28:16.925Z",
+ "scanned_at": "2026-12-07T15:34:25.343Z",
  "repos_scanned": 95,
  "repos_failed": 0,
  "manifests_read": 377,
  "manifests_unreadable": 0,
- "edges": 532,
+ "edges": 533,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -205,10 +205,10 @@
    "deps": {
     "@broberg/ai-sdk": [
      {
-      "range": "0.74.0",
+      "range": "0.86.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.74.0"
+      "installed": "0.86.0"
      }
     ],
     "@broberg/local-guard": [
@@ -3517,14 +3517,6 @@
       "installed": "0.4.0"
      }
     ],
-    "@broberg/mail-connect": [
-     {
-      "range": "0.1.0",
-      "field": "dependencies",
-      "at": "apps/api/package.json",
-      "installed": "0.1.0"
-     }
-    ],
     "@broberg/db-sdk": [
      {
       "range": "0.2.0",
@@ -3547,6 +3539,22 @@
       "field": "dependencies",
       "at": "apps/api/package.json",
       "installed": "0.3.0"
+     }
+    ],
+    "@broberg/mail": [
+     {
+      "range": "0.26.1",
+      "field": "dependencies",
+      "at": "apps/api/package.json",
+      "installed": "0.26.1"
+     }
+    ],
+    "@broberg/mail-connect": [
+     {
+      "range": "0.1.0",
+      "field": "dependencies",
+      "at": "apps/api/package.json",
+      "installed": "0.1.0"
      }
     ],
     "@broberg/media": [
@@ -4380,6 +4388,12 @@
       "range": "0.25.0",
       "field": "dependencies",
       "at": "apps/server/package.json",
+      "installed": "0.25.0"
+     },
+     {
+      "range": "0.25.0",
+      "field": "devDependencies",
+      "at": "apps/web-clipper/package.json",
       "installed": "0.25.0"
      }
     ],
@@ -5622,10 +5636,10 @@
     ],
     "@broberg/pwa": [
      {
-      "range": "0.9.0",
+      "range": "^0.10.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.9.0"
+      "installed": "0.10.0"
      }
     ],
     "@broberg/s3": [
