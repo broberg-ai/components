@@ -889,6 +889,15 @@ export function createSms(config: SmsConfig): SmsClient {
 export { gatewayapi, type GatewayApiConfig } from './providers/gatewayapi';
 export { smsdk, type SmsDkConfig } from './providers/smsdk';
 export { inmobile, type InMobileConfig } from './providers/inmobile';
+export {
+  simpelsms,
+  parseSimpelSmsMessage,
+  parseSimpelSmsWebhook,
+  fetchSimpelSmsMessage,
+  SIMPELSMS_STATES,
+  SIMPELSMS_SENDER_MAX,
+  type SimpelSmsConfig,
+} from './providers/simpelsms';
 export * from './delivery';
 export * from './idempotency';
 export * from './lock';

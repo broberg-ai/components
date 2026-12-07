@@ -27,6 +27,31 @@ await sms.send({ to: "12345678", text: "Din kode er 1234" });
 
 Zero runtime dependencies, `fetch` only — it loads on Node, Bun and edge alike.
 
+## SimpelSMS — about half the price, three things it does not do (0.13.0, F076.15)
+
+```ts
+import { createSms, simpelsms } from "@broberg/sms";
+
+const sms = createSms({
+  provider: simpelsms({ apiKey: process.env.SIMPEL_SMS_KEY!, licenseId: process.env.SIMPEL_SMS_LICENSE }),
+  from: "WebHouse",   // keep equal to the license's approved sender name — it is NOT sent (see below)
+  live: process.env.SMS_LIVE === "true",
+});
+```
+
+| Per SMS, ex VAT (public prices, 7 Dec 2026) | |
+|---|---|
+| SimpelSMS | ~13,3 øre (3,000 for DKK 500 incl. VAT) |
+| GatewayAPI | 29,9 øre |
+
+What you give up, from their own API reference — decide per use case:
+
+- **No delivery receipt today.** `sent` means handed to the network, *«ikke en kvittering for levering til telefonen»*. It maps to `pending`, never `delivered`. For one-time codes that matters: you cannot see that a code did not arrive.
+- **Danish +45 numbers only.** Anything else is refused locally, before an HTTP call.
+- **The sender is the license.** Each license has one approved sender name (≤ 9 characters); the request has no sender field, so `from` is not sent. Choose the sender with `licenseId`.
+
+Also: a `402 insufficient_credits` means the message was **saved** as `waiting_credits` and goes out only if the license is topped up and the message resumed in their app — the error says so, and it is never retried. Their webhook is **not signed**: use an unguessable URL, treat `parseSimpelSmsWebhook()` as a hint and confirm with `fetchSimpelSmsMessage({ apiKey, id })`. No `sendMany` yet (their bulk reply shape is not documented) — the client fans out. Restrict the API key to your servers' IPs in their app; that is their stated security boundary.
+
 ## `estimate()` — what a message costs, before you pay for it
 
 **The most useful function in this package.** A message is billed per *segment*, and the segment count is not a property of how long the text looks. It is a property of **which characters are in it**.
@@ -363,13 +388,14 @@ const reports = await fetchSmsDkLog({ apiKey, limit: 50 });
 
 `pending` vs `unknown` matters because the gateways themselves distinguish them: inMobile's state 0 is literally named *Unknown*, while sms.dk's 0 is *"No status yet"*. Collapsing them throws away a fact they went to the trouble of reporting.
 
-### Three providers, three mechanisms
+### Four providers, four mechanisms
 
 | | webhook | polling |
 |---|---|---|
 | **GatewayAPI** | POST, **HMAC-SHA-256 signed** | **none, by design** — "the Mobile Message API does not include APIs for polling message states" |
 | **inMobile** | `statusCallbackUrl` | `GET /v4/sms/outgoing/reports` — **read-once** |
 | **sms.dk** | `dlrUrl`, delivered by **GET** | `POST /v1/sms/listlog` — repeatable |
+| **SimpelSMS** | one per license, **unsigned**, retried once | `GET /v1/messages/{id}` — repeatable; reports `sent`, not delivery |
 
 **inMobile's poll is destructive.** Their words: *"Each report will only be returned once. Once called, the status has been removed from our side and cannot be retrieved again."* Measured: a second read of the same report returns `[]`. So **persist before you filter**, and never run two pollers — they do not each see everything, they split the reports and both believe they saw it all.
 
