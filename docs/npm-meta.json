@@ -13,8 +13,8 @@
  },
  "@broberg/mail": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/mail",
-  "version": "0.26.1",
-  "publishedAt": "2026-11-21T12:49:11.623Z",
+  "version": "0.26.2",
+  "publishedAt": "2026-12-08T15:24:19.678Z",
   "provenance": "yes"
  },
  "@broberg/media": {
