@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-08T12:20:35.338Z",
+ "checked_at": "2026-12-08T15:35:15.873Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -503,7 +503,7 @@
    },
    "dev": {
     "critical": 0,
-    "high": 1,
+    "high": 0,
     "moderate": 0,
     "low": 0
    },
@@ -968,7 +968,7 @@
    "verdict": "OK"
   },
   "@broberg/mail": {
-   "version": "0.26.1",
+   "version": "0.26.2",
    "status": "ok",
    "prod": {
     "critical": 0,
