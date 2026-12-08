@@ -124,3 +124,21 @@ describe("the token never leaves", () => {
     expect(decode(g.calls[0]!.body.raw)).not.toContain(TOKEN);
   });
 });
+
+describe("a mail without a recipient (F114.1 — the old MailProvider R12 send rule, moved here)", () => {
+  for (const to of ["", "   ", [] as string[], ["", " "]]) {
+    it(`is refused and nothing is sent: to=${JSON.stringify(to)}`, async () => {
+      const g = fakeGmail();
+      const r = await createMailer({ transport: gmail(g), live: true, from: "a@x.dk" }).send({ to: to as never, subject: "Re: Møde", text: "svar", inReplyTo: "<abc@y.dk>" });
+      expect(r.ok).toBe(false);
+      expect(r.error).toBe("no recipient");
+      expect(g.calls).toHaveLength(0);
+    });
+  }
+  it("a mailer that is not live refuses it too, instead of reporting a skip", async () => {
+    const g = fakeGmail();
+    const r = await createMailer({ transport: gmail(g), from: "a@x.dk" }).send({ to: [], subject: "s", text: "t" });
+    expect(r.ok).toBe(false);
+    expect(g.calls).toHaveLength(0);
+  });
+});

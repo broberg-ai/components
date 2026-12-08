@@ -657,6 +657,16 @@ export function createMailer(config: MailerConfig = {}): Mailer {
         // enforcement where it matters.
         return { ok: true, skipped: true, reason, integrity: integrityReport };
       }
+      // F114.1 — a mail with no recipient is a caller bug, never a send. It used
+      // to go out and answer `ok: true`. Checked before the allowlist gate so a
+      // staging mailer refuses it too, instead of reporting a harmless skip.
+      const recipients = (Array.isArray(message.to) ? message.to : [message.to]).filter(
+        (x) => typeof x === "string" && x.trim() !== "",
+      );
+      if (recipients.length === 0) {
+        log("send REFUSED (no recipient)", { subject: message.subject });
+        return { ok: false, error: "no recipient", integrity: integrityReport };
+      }
       // Dev/staging allowlist gate — keep test mail off real users.
       // `mailAllowed` returns true outright when `live`, so reaching here means
       // live is false: the reason is never "this recipient", it is "not live".

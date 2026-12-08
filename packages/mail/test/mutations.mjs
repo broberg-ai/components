@@ -624,6 +624,20 @@ const MUTATIONS = [
     to: "domain: String(rawFrom ?? ''), reason: 'could_not_ask'",
     expect: ["checkResendDomain: a string that IS a key"],
   },
+  {
+    name: "a mail with no recipient is sent again (F114.1)",
+    file: "index",
+    from: "      if (recipients.length === 0) {",
+    to: "      if (false) {",
+    expect: ["is refused and nothing is sent: to=[]", "a mailer that is not live refuses it too"],
+  },
+  {
+    name: "a whitespace-only recipient counts as a recipient (F114.1)",
+    file: "index",
+    from: "typeof x === \"string\" && x.trim() !== \"\"",
+    to: "typeof x === \"string\" && x !== \"\"",
+    expect: ["is refused and nothing is sent: to=\"   \""],
+  },
 ];
 
 
