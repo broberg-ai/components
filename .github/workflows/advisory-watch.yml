@@ -9,8 +9,8 @@
 #   permissions: { contents: read, issues: write, id-token: write }
 #   jobs:
 #     watch:
-#       uses: broberg-ai/components/.github/workflows/advisory-watch.yml@advisory-watch-v1.3.0
-#       with: { engine-ref: advisory-watch-v1.3.0 }
+#       uses: broberg-ai/components/.github/workflows/advisory-watch.yml@advisory-watch-v1.4.0
+#       with: { engine-ref: advisory-watch-v1.4.0 }
 #
 # and, as its deploy gate, the same workflow with `mode: gate` from test.yml —
 # one decision for both, so they never measure differently.
@@ -36,17 +36,18 @@ on:
   workflow_call:
     inputs:
       mode: { type: string, required: false, default: "watch", description: "watch (daily, opens/closes issues) or gate (deploy gate, exit code only)" }
+      runs-on: { type: string, required: false, default: "ubuntu-latest", description: "Runner label the job runs on (F115.12, CIrkus rollout). Default ubuntu-latest keeps every caller working; set broberg-runner to leave GitHub's machines." }
       ack-file: { type: string, required: false, default: ".github/advisory-ack.json", description: "The caller's acknowledgement list" }
       label: { type: string, required: false, default: "advisory-watch" }
       label-color: { type: string, required: false, default: "B60205" }
       working-directory: { type: string, required: false, default: "." }
       track-latest: { type: string, required: false, default: "", description: "Comma-separated packages that must be on the newest patch of their minor line (F082.12)" }
       ack-max-age-days: { type: string, required: false, default: "90", description: "F082.14 — an acknowledgement whose acked_at is older than this is red; a missing acked_at only warns until 2027-01-31" }
-      engine-ref: { type: string, required: false, default: "advisory-watch-v1.3.0", description: "Ref of broberg-ai/components the engine is read from — pin it to the same tag as uses:" }
+      engine-ref: { type: string, required: false, default: "advisory-watch-v1.4.0", description: "Ref of broberg-ai/components the engine is read from — pin it to the same tag as uses:" }
 
 jobs:
   advisory:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 15
     defaults:
       run:

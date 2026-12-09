@@ -101,6 +101,11 @@ name: fly-server-deploy
 on:
   workflow_call:
     inputs:
+      runs-on:
+        description: "Runner label the job runs on (F115.12, CIrkus rollout). Default ubuntu-latest keeps every caller working; set broberg-runner to leave GitHub's machines."
+        required: false
+        type: string
+        default: ubuntu-latest
       app:
         description: Fly app name (overrides the fly.toml app when set).
         required: false
@@ -239,7 +244,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: ${{ inputs.timeout_minutes }}
     defaults:
       run:

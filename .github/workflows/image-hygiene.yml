@@ -30,6 +30,7 @@ on:
   workflow_call:
     inputs:
       app: { type: string, required: true, description: "Fly app name" }
+      runs-on: { type: string, required: false, default: "ubuntu-latest", description: "Runner label the job runs on (F115.12, CIrkus rollout). Default ubuntu-latest keeps every caller working; set broberg-runner to leave GitHub's machines. Needs Docker (docker pull/run/create + Trivy on the image): a Docker-less runner cannot run this job." }
       config: { type: string, required: false, default: "fly.toml", description: "Path to fly.toml in the calling repo" }
       dockerfile: { type: string, required: false, default: "", description: "Dockerfile path (empty = fly.toml decides)" }
       context: { type: string, required: false, default: ".", description: "Build context" }
@@ -53,7 +54,7 @@ permissions:
 
 jobs:
   hygiene:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 45
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
