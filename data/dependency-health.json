@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-08T15:35:15.873Z",
+ "checked_at": "2026-12-09T23:27:58.806Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -2026,6 +2026,43 @@
    },
    "outdated": {
     "total": 5,
+    "shipped": 0,
+    "deprecated": 0
+   },
+   "osv": {
+    "status": "ok",
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0,
+    "unrated": 0,
+    "findings": []
+   },
+   "verdict": "OK"
+  },
+  "@broberg/test-waits": {
+   "version": "0.1.0",
+   "status": "ok",
+   "prod": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "peer": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "dev": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "outdated": {
+    "total": 4,
     "shipped": 0,
     "deprecated": 0
    },
