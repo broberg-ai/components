@@ -1,0 +1,95 @@
+# F485.7 — the fleet's own Semgrep rule: request input that reaches code or command execution is RED.
+#
+# Measured 9 Dec 2026 (runner found it, components confirmed): the public packs (p/security-audit, p/owasp-top-ten,
+# p/javascript, p/typescript, p/nodejs) know Express `req.*` but not Hono/Bun — a Hono handler doing
+# exec(c.req.query("cmd")) or eval(await c.req.json()) gave ZERO findings, not even a WARNING. Most of the fleet is
+# Hono/Bun (Stack B), so the gate let the worst pattern through on exactly the stack it guards most.
+#
+# Taint mode: only a value that FLOWS from a request reaches the sinks below, so exec("ls") or eval of a literal
+# stays green. The fixture is security-gate/fixtures/rce (the selftest requires every line marked RCE to go red).
+rules:
+  - id: request-to-code-or-command-execution
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Request input reaches code or command execution (remote code execution). Never pass request data to
+      eval / new Function / vm / a shell; map it to a fixed set of allowed values first.
+    metadata:
+      category: security
+      subcategory: [vuln]
+      cwe: ["CWE-94: Improper Control of Generation of Code ('Code Injection')", "CWE-78: OS Command Injection"]
+      confidence: HIGH
+    pattern-sources:
+      # Hono (c.req) — Stack B
+      - pattern: $C.req.query(...)
+      - pattern: $C.req.queries(...)
+      - pattern: $C.req.param(...)
+      - pattern: $C.req.header(...)
+      - pattern: $C.req.json()
+      - pattern: $C.req.text()
+      - pattern: $C.req.formData()
+      - pattern: $C.req.parseBody(...)
+      - pattern: $C.req.valid(...)
+      # Fetch-style Request (Next route handlers, Bun.serve)
+      - pattern: "($R: Request).json()"
+      - pattern: "($R: Request).text()"
+      - pattern: "($R: Request).formData()"
+      - pattern: "($R: Request).url"
+      - pattern: "($R: Request).headers"
+      # Express / Node http
+      - pattern: $REQ.query
+      - pattern: $REQ.body
+      - pattern: $REQ.params
+      - pattern: $REQ.headers
+      - pattern: $REQ.cookies
+    pattern-sinks:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $VM.runInNewContext($CODE, ...)
+              - pattern: $VM.runInThisContext($CODE, ...)
+              - pattern: $VM.runInContext($CODE, ...)
+              - pattern: new $VM.Script($CODE, ...)
+          - focus-metavariable: $CODE
+      # Bare calls: a named import from child_process (a RegExp's .exec is always a member call, never bare).
+      - patterns:
+          - pattern-either:
+              - pattern: exec($CMD, ...)
+              - pattern: execSync($CMD, ...)
+              - pattern: spawn($CMD, ...)
+              - pattern: spawnSync($CMD, ...)
+              - pattern: execFile($CMD, ...)
+              - pattern: execFileSync($CMD, ...)
+              - pattern: Bun.spawn($CMD, ...)
+              - pattern: Bun.spawnSync($CMD, ...)
+          - focus-metavariable: $CMD
+      # Member calls ONLY on the child_process module. Measured 9 Dec 2026: an unrestricted $X.exec(...) matched
+      # /regex/.exec(request header) 22 times across the fleet — every one a false alarm.
+      - patterns:
+          - pattern: $CP.$FN($CMD, ...)
+          - metavariable-regex:
+              metavariable: $FN
+              regex: ^(exec|execSync|spawn|spawnSync|execFile|execFileSync)$
+          - pattern-either:
+              - pattern-inside: |
+                  import * as $CP from "child_process";
+                  ...
+              - pattern-inside: |
+                  import * as $CP from "node:child_process";
+                  ...
+              - pattern-inside: |
+                  import $CP from "child_process";
+                  ...
+              - pattern-inside: |
+                  import $CP from "node:child_process";
+                  ...
+              - pattern-inside: |
+                  const $CP = require("child_process");
+                  ...
+              - pattern-inside: |
+                  const $CP = require("node:child_process");
+                  ...
+          - focus-metavariable: $CMD

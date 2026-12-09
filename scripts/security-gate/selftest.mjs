@@ -8,7 +8,7 @@
 // the reusable workflow runs, with the real tools — must go red and name that check. The clean fixture must be green.
 // Then the ack rules, end to end: a valid ack silences exactly its id, an expired one does not.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, mkdirSync, cpSync } from "node:fs";
+import { mkdtempSync, writeFileSync, mkdirSync, cpSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,6 +38,22 @@ const CASES = [
   { name: "deps-vuln: a shipped HIGH dependency goes red", go: () => run("deps", join(FIX, "vuln-dep")), red: "deps-vuln" },
   { name: "deps-malicious: a malicious package goes red", go: () => run("deps", join(FIX, "mal-dep")), red: "deps-malicious" },
   { name: "sast: a Semgrep ERROR goes red", go: () => run("sast", join(FIX, "sast-error")), red: "sast" },
+  // F485.7 — request input reaching eval / new Function / vm / a shell is RED on Hono, Bun and fetch-style handlers too
+  // (the public packs found NOTHING in this fixture). Every line marked «// RCE» must be named; no line marked «// SAFE» may be.
+  {
+    name: "sast: request input reaching code/command execution is RED on every line marked RCE, and no SAFE line is named",
+    go: () => {
+      const r = run("sast", join(FIX, "rce"));
+      const src = readFileSync(join(FIX, "rce", "server.ts"), "utf8").split("\n");
+      const marked = (tag) => src.flatMap((l, i) => (l.trimEnd().endsWith(`// ${tag}`) ? [i + 1] : []));
+      const named = new Set([...r.out.matchAll(/\[sast\] fleet\.request-to-code-or-command-execution server\.ts:(\d+)/g)].map((m) => Number(m[1])));
+      const missed = marked("RCE").filter((n) => !named.has(n));
+      const wrong = marked("SAFE").filter((n) => named.has(n));
+      if (marked("RCE").length < 8 || missed.length || wrong.length) return { code: 0, out: `RCE lines not named: ${missed.join(",") || "-"} · SAFE lines named: ${wrong.join(",") || "-"}\n${r.out}` };
+      return r;
+    },
+    red: "sast",
+  },
   { name: "workflows: a zizmor High goes red", go: () => run("workflows", join(FIX, "workflow-high")), red: "workflows" },
   { name: "workflows: a gate piped into tee without pipefail goes red", go: () => run("workflows", join(FIX, "workflow-pipe")), red: "workflows", also: /pipe-swallows-failure/ },
   { name: "install: a drifted lockfile goes red", go: () => run("install", join(FIX, "lockfile-drift")), red: "install" },

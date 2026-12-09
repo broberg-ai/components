@@ -13,8 +13,8 @@ name: security-gate
 #   jobs:
 #     security:
 #       permissions: { contents: read }
-#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.1.0
-#       with: { engine-ref: security-gate-v1.1.0 }
+#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.2.0
+#       with: { engine-ref: security-gate-v1.2.0 }
 #
 # Make your deploy job `needs: security` (or require the checks in branch protection): a finding must BLOCK.
 #
@@ -39,7 +39,7 @@ on:
       engine-ref:
         description: Ref of broberg-ai/components the engine is read from. Keep it equal to the tag you pinned `uses:` to.
         type: string
-        default: security-gate-v1.1.0
+        default: security-gate-v1.2.0
       directory:
         description: Directory the checks run in, relative to the repo root. Default is the whole repo; the selftest points it at a fixture.
         type: string
@@ -100,6 +100,7 @@ jobs:
             scripts/security-gate/
             scripts/dependency-health.mjs
             security-gate/requirements/
+            security-gate/rules/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
@@ -242,6 +243,7 @@ jobs:
             scripts/security-gate/
             scripts/dependency-health.mjs
             security-gate/requirements/
+            security-gate/rules/
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }

@@ -13,6 +13,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, dirname, sep, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { measureDeps } from "./deps.mjs";
 import { SUPPORTED } from "./lockfiles.mjs";
 import { swallowing } from "./pipes.mjs";
@@ -22,6 +23,10 @@ import { decideDeps, decideSast, decideWorkflows, decideInstall, validateAcks, o
 // ONE source for the rule packs — change a pack here and every repo in the fleet follows at the next engine tag.
 export const RULE_PACKS = ["p/security-audit", "p/owasp-top-ten", "p/javascript", "p/typescript", "p/nodejs"];
 // SECURITY_GATE_PACKS (comma list) replaces them — for the selftest, which must prove that an unreachable pack goes RED.
+// F485.7 — the fleet's own rules (security-gate/rules) are ALWAYS added: the public packs know Express but not Hono/Bun,
+// and found nothing in a Hono handler doing exec(c.req.query(...)). A missing rules directory makes Semgrep exit
+// non-zero = «could not check» = RED, never a quiet scan without them.
+export const FLEET_RULES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "security-gate", "rules");
 const ALWAYS_EXCLUDE = ["node_modules", ".git", "dist", "build", ".next", ".turbo", ".claude", "coverage"];
 
 const arg = (name, d) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -40,6 +45,7 @@ export function runSemgrep(dir, extraExclude, baseline = "") {
   const packs = process.env.SECURITY_GATE_PACKS ? process.env.SECURITY_GATE_PACKS.split(",").map((x) => x.trim()).filter(Boolean) : RULE_PACKS;
   const args = ["scan", "--json", "--metrics=off", "--quiet", "--disable-version-check", "--timeout", "30"];
   for (const p of packs) args.push("--config", p);
+  args.push("--config", FLEET_RULES);
   // Semgrep matches --exclude against the ABSOLUTE path, so a prefix that merely appears in a parent directory of the checkout
   // (`security-gate/fixtures` in the selftest's own target) excluded the WHOLE scan — a scan of nothing that read as clean. Only
   // two bare names, which cost real time to descend into, are handed to Semgrep; every path-style exclusion (and dist, build …)
@@ -56,6 +62,9 @@ export function runSemgrep(dir, extraExclude, baseline = "") {
   const prefixes = extraExclude.filter(Boolean).map((x) => x.replace(/\/+$/, ""));
   const keep = (path) => { if (!path) return true; const p = String(path).replace(/^\.\//, ""); return !hasComponent(p, names) && !underPrefix(p, prefixes); };
   if (Array.isArray(json.results)) json.results = json.results.filter((x) => keep(x.path));
+  // Semgrep names a LOCAL rule after the path of its file (`Users.cb…security-gate.rules.<id>` here,
+  // `home.runner…` in CI). An ack is keyed on the id, so it must not depend on where the engine is checked out.
+  if (Array.isArray(json.results)) for (const x of json.results) if (typeof x.check_id === "string") x.check_id = x.check_id.replace(/^.*?security-gate\.rules\./, "fleet.");
   if (Array.isArray(json.errors)) json.errors = json.errors.filter((e) => keep(e.path ?? e.spans?.[0]?.file));
   return { json, status: r.status };
 }
