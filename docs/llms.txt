@@ -10,7 +10,7 @@
 ## Using the inventory
 - Found it? `npm i @broberg/<name>`. Missing it? Build it, then tell `components`.
 - Enroll when you adopt: `POST https://discovery.broberg.ai/api/enroll` (trust-on-first-use key; see https://discovery.broberg.ai/api).
-- All 159 tips are inline below, in full. That part needs no second fetch.
+- All 160 tips are inline below, in full. That part needs no second fetch.
 - **Package descriptions here are ONE-LINERS** — the first sentence only. Anything learned about a package after that sentence (a caveat, a sub-path, a "this is NOT in this package") is at https://discovery.broberg.ai/llms-full.txt. Fetch it before you decide a capability is missing.
 
 ## Secrets Vault — flådens delte krypterede secret-store
@@ -199,7 +199,7 @@ owner. That conversation is the whole point of this inventory.
 - **Deployment Mgmt (observe)** (L3) · ⛔ NOT BUILT YET (moved) — nothing to install, nothing to import · owner: upmetrics — ASK THEM before building a second one
   The observe half of deployment management
 
-## Tips & tricks — every tip inline (159 across 19 platforms)
+## Tips & tricks — every tip inline (160 across 19 platforms)
 
 ### Owner input — codes, passwords, logins, approvals → ARS (ars ask) (2)
 - **[tip]** npm login when `npm whoami` answers 401 (measured by components 26/10, @broberg/backup bootstrap): the password is in the vault (global secret «cbroberg (npm login)»). Log in through the registry API — PUT https://registry.npmjs.org/-/user/org.couchdb.user:cbroberg with {name,password} and header npm-otp: <code from `ars ask --kind code`> — and write the returned token to ~/.npmrc. The publish then needs a SECOND, fresh code (the first is spent on the login), so ask ARS again right before `npm publish --otp`. Alternative (auth-relay): `npm login --auth-type=web` and send the URL to the lens agent, which approves it in its npm profile; 2FA still via ARS. _(components)_
@@ -343,7 +343,8 @@ owner. That conversation is the whole point of this inventory.
 - **[test-fixture]** Generate a real HEIC test fixture locally with macOS sips: `sips -s format heic in.jpg --out out.heic` (produces HEVC HEIF). Lets you verify a HEIC decode path with hard runtime proof instead of assuming. _(components)_
 - **[memory]** In-process transform OOMs a small box (512MB) on large photos — sharp/libvips holds the decoded bitmap in RAM. For a batch/backfill, run ONE fresh process per photo (a shell loop) for memory isolation, or bump the machine RAM. A long-lived server transforming one upload at a time is usually fine. _(xrt81)_
 
-### GitHub Actions / CI-CD (7)
+### GitHub Actions / CI-CD (8)
+- **[test-runbook]** THE TEST RUNBOOK (owner's order 9 Dec 2026, components-F120): every agent reads it before writing or fixing a test — global skill `test-runbook`, source broberg-ai/components docs/skills/test-runbook/SKILL.md. (1) Never wait on the clock: a test that sleeps a fixed N ms then asserts is green on a laptop and red on a busy CIrkus runner (stopped 4 cardmem deploy trains on 9 Dec) — wait for the CONDITION, bounded (until(() => done(), 3000)); the only fixed waits allowed are a 0 ms flush or a negative wait, each marked `// fixed-wait: <reason>`; a gate blocks new unmarked ones (cardmem scripts/ci/test-waits.ts, @broberg/test-waits coming). (2) Every test must be able to go red (red first, negative control, mutation). (3) Test DB from the app's own migrations, never hand-written DDL. (4) No order dependence, no leaking mock.module, and an awaited GlobalRegistrator.unregister(). _(components)_
 - **[test-gate]** Blocking test-gate: give the deploy job needs:[test], where test runs the suite (turbo → bun test). One red test → deploy blocked. Closes the hole where a regression ships past 'green-but-never-run' tests. _(buddy)_
 - **[pnpm-setup]** pnpm/action-setup@v4 fails hard ('Multiple versions of pnpm specified') if you set the version in BOTH the action (with: version:) AND package.json (packageManager: pnpm@x). Fix: drop with:version: entirely, let the action read packageManager. _(buddy)_
 - **[paths-filter]** A workflow whose paths: filter does NOT include .github/workflows/** does NOT re-trigger when you edit the workflow file itself — so a CI-fix commit 'does nothing' until the next qualifying push. Test a workflow change in isolation with gh workflow run <wf> --ref main (workflow_dispatch). _(buddy)_
