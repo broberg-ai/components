@@ -13,12 +13,15 @@ name: security-gate
 #   jobs:
 #     security:
 #       permissions: { contents: read }
-#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.0.4
-#       with: { engine-ref: security-gate-v1.0.4 }
+#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.0.5
+#       with: { engine-ref: security-gate-v1.0.5 }
 #
 # Make your deploy job `needs: security` (or require the checks in branch protection): a finding must BLOCK.
 #
-# FIVE CHECKS, each its own job so a red run names which one — and each deterministic, no LLM in the decision:
+# FIVE CHECKS in TWO jobs (F485.5, CI cost): `sast` alone (~8 min, runs in parallel) and `checks` — deps,
+# workflows, install and sbom as steps of ONE job: one runner, one checkout, one setup. Each check is its own step,
+# so a red run still names which one, and every check step runs `if: !cancelled()` so one red never hides the next
+# (`always()` would keep running after a cancel-in-progress). Each deterministic, no LLM in the decision:
 #   deps       known-vulnerable (HIGH/CRITICAL, in what you SHIP) and malicious packages (anywhere), from OSV.dev
 #              over pnpm-lock.yaml / package-lock.json / bun.lock.
 #   sast       Semgrep OSS rule packs (scripts/security-gate/run-check.mjs RULE_PACKS) — blocks on ERROR.
@@ -36,7 +39,7 @@ on:
       engine-ref:
         description: Ref of broberg-ai/components the engine is read from. Keep it equal to the tag you pinned `uses:` to.
         type: string
-        default: security-gate-v1.0.4
+        default: security-gate-v1.0.5
       directory:
         description: Directory the checks run in, relative to the repo root. Default is the whole repo; the selftest points it at a fixture.
         type: string
@@ -63,9 +66,9 @@ defaults:
   run:
     shell: bash
 jobs:
-  deps:
+  checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -83,15 +86,58 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.4.3" }
+      - name: pnpm (pinned, no install scripts)
+        run: npm install -g pnpm@10.30.3 --ignore-scripts --no-audit --no-fund
+      - name: zizmor 1.32.0 (hash-locked)
+        run: pip install --no-cache-dir --require-hashes --no-deps -r .security-gate-engine/security-gate/requirements/zizmor.txt
       - name: The engine's one dependency (yaml, pinned, no install scripts)
         run: npm install --prefix .security-gate-engine yaml@2.8.1 --ignore-scripts --no-audit --no-fund --no-save
+      - name: syft v1.57.0 (checksum-verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o syft.tar.gz https://github.com/anchore/syft/releases/download/v1.57.0/syft_1.57.0_linux_amd64.tar.gz
+          echo "9c077a7d43029b3b13e98a8db720661e700c4d58db6352153a06395ae4a2a704  syft.tar.gz" | sha256sum -c -
+          tar -xzf syft.tar.gz syft
+
       - name: Vulnerable and malicious dependencies
+        if: ${{ !cancelled() }}
         env:
           DIR: ${{ inputs.directory }}
           ACK: ${{ inputs.ack-file }}
           EXCLUDE: ${{ inputs.exclude }}
           SKIP: ${{ inputs.skip-importers }}
         run: node .security-gate-engine/scripts/security-gate/run-check.mjs deps --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" --skip-importers "$SKIP" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Workflow hardening
+        if: ${{ !cancelled() }}
+        env:
+          DIR: ${{ inputs.directory }}
+          ACK: ${{ inputs.ack-file }}
+          EXCLUDE: ${{ inputs.exclude }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .security-gate-engine/scripts/security-gate/run-check.mjs workflows --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Lockfile present and frozen
+        if: ${{ !cancelled() }}
+        env:
+          DIR: ${{ inputs.directory }}
+          ACK: ${{ inputs.ack-file }}
+          EXCLUDE: ${{ inputs.exclude }}
+        run: node .security-gate-engine/scripts/security-gate/run-check.mjs install --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The SBOM is a record, never a gate. The engine and syft now share this workspace, so they are excluded too.
+      - name: CycloneDX SBOM
+        if: ${{ !cancelled() }}
+        env:
+          DIR: ${{ inputs.directory }}
+        run: ./syft "dir:$DIR" --exclude "./syft" --exclude "./syft.tar.gz" --exclude "./.security-gate-engine" -o cyclonedx-json=sbom.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+          if-no-files-found: error
 
   sast:
     runs-on: ubuntu-latest
@@ -126,92 +172,3 @@ jobs:
           EXCLUDE: ${{ inputs.exclude }}
           SAST_EXCLUDE: ${{ inputs.sast-exclude }}
         run: node .security-gate-engine/scripts/security-gate/run-check.mjs sast --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" --sast-exclude "$SAST_EXCLUDE" | tee -a "$GITHUB_STEP_SUMMARY"
-
-  workflows:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - name: The engine
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: broberg-ai/components
-          ref: ${{ inputs.engine-ref }}
-          path: .security-gate-engine
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/security-gate/
-            scripts/dependency-health.mjs
-            security-gate/requirements/
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: 22 }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.12" }
-      - name: zizmor 1.32.0 (hash-locked)
-        run: pip install --no-cache-dir --require-hashes --no-deps -r .security-gate-engine/security-gate/requirements/zizmor.txt
-      - name: The engine's one dependency
-        run: npm install --prefix .security-gate-engine yaml@2.8.1 --ignore-scripts --no-audit --no-fund --no-save
-      - name: Workflow hardening
-        env:
-          DIR: ${{ inputs.directory }}
-          ACK: ${{ inputs.ack-file }}
-          EXCLUDE: ${{ inputs.exclude }}
-          GH_TOKEN: ${{ github.token }}
-        run: node .security-gate-engine/scripts/security-gate/run-check.mjs workflows --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" | tee -a "$GITHUB_STEP_SUMMARY"
-
-  install:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - name: The engine
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: broberg-ai/components
-          ref: ${{ inputs.engine-ref }}
-          path: .security-gate-engine
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/security-gate/
-            scripts/dependency-health.mjs
-            security-gate/requirements/
-          sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with: { node-version: 22 }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with: { bun-version: "1.4.3" }
-      - name: pnpm (pinned, no install scripts)
-        run: npm install -g pnpm@10.30.3 --ignore-scripts --no-audit --no-fund
-      - name: The engine's one dependency
-        run: npm install --prefix .security-gate-engine yaml@2.8.1 --ignore-scripts --no-audit --no-fund --no-save
-      - name: Lockfile present and frozen
-        env:
-          DIR: ${{ inputs.directory }}
-          ACK: ${{ inputs.ack-file }}
-          EXCLUDE: ${{ inputs.exclude }}
-        run: node .security-gate-engine/scripts/security-gate/run-check.mjs install --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" | tee -a "$GITHUB_STEP_SUMMARY"
-
-  sbom:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - name: syft v1.57.0 (checksum-verified)
-        run: |
-          set -euo pipefail
-          curl -fsSL -o syft.tar.gz https://github.com/anchore/syft/releases/download/v1.57.0/syft_1.57.0_linux_amd64.tar.gz
-          echo "9c077a7d43029b3b13e98a8db720661e700c4d58db6352153a06395ae4a2a704  syft.tar.gz" | sha256sum -c -
-          tar -xzf syft.tar.gz syft
-      - name: CycloneDX SBOM
-        env:
-          DIR: ${{ inputs.directory }}
-        run: ./syft "dir:$DIR" --exclude "./syft" --exclude "./syft.tar.gz" -o cyclonedx-json=sbom.cdx.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sbom-cyclonedx
-          path: sbom.cdx.json
-          if-no-files-found: error
