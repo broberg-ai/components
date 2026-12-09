@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-08T15:39:50.125Z",
- "repos_scanned": 95,
+ "scanned_at": "2026-12-09T18:01:38.810Z",
+ "repos_scanned": 97,
  "repos_failed": 0,
- "manifests_read": 378,
+ "manifests_read": 379,
  "manifests_unreadable": 0,
- "edges": 534,
+ "edges": 536,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -1106,10 +1106,10 @@
     ],
     "@broberg/lens-daemon": [
      {
-      "range": "0.1.96",
+      "range": "0.1.100",
       "field": "dependencies",
       "at": "apps/agent/package.json",
-      "installed": "0.1.96"
+      "installed": "0.1.100"
      }
     ],
     "@broberg/lens-engine": [
@@ -3870,6 +3870,19 @@
    "unreadable": 0,
    "deps": {}
   },
+  "broberg-ai/runner": {
+   "branch": "main",
+   "manifests": 1,
+   "unreadable": 0,
+   "deps": {}
+  },
+  "broberg-ai/runner-probe": {
+   "branch": "main",
+   "manifests": 0,
+   "unreadable": 0,
+   "no_manifests": true,
+   "deps": {}
+  },
   "broberg-ai/sales": {
    "branch": "main",
    "manifests": 1,
@@ -5725,6 +5738,22 @@
       "field": "dependencies",
       "at": "package.json",
       "installed": "0.3.0"
+     }
+    ],
+    "@broberg/legal": [
+     {
+      "range": "0.11.0",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.11.0"
+     }
+    ],
+    "@upmetrics/sdk": [
+     {
+      "range": "0.11.3",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.11.3"
      }
     ]
    }
