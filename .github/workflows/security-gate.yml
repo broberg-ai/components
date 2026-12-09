@@ -13,8 +13,8 @@ name: security-gate
 #   jobs:
 #     security:
 #       permissions: { contents: read }
-#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.2.0
-#       with: { engine-ref: security-gate-v1.2.0 }
+#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.2.1
+#       with: { engine-ref: security-gate-v1.2.1 }
 #
 # Make your deploy job `needs: security` (or require the checks in branch protection): a finding must BLOCK.
 #
@@ -39,7 +39,7 @@ on:
       engine-ref:
         description: Ref of broberg-ai/components the engine is read from. Keep it equal to the tag you pinned `uses:` to.
         type: string
-        default: security-gate-v1.2.0
+        default: security-gate-v1.2.1
       directory:
         description: Directory the checks run in, relative to the repo root. Default is the whole repo; the selftest points it at a fixture.
         type: string

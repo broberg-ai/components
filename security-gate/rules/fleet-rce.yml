@@ -21,16 +21,16 @@ rules:
       cwe: ["CWE-94: Improper Control of Generation of Code ('Code Injection')", "CWE-78: OS Command Injection"]
       confidence: HIGH
     pattern-sources:
-      # Hono (c.req) — Stack B
-      - pattern: $C.req.query(...)
-      - pattern: $C.req.queries(...)
-      - pattern: $C.req.param(...)
-      - pattern: $C.req.header(...)
-      - pattern: $C.req.json()
-      - pattern: $C.req.text()
-      - pattern: $C.req.formData()
-      - pattern: $C.req.parseBody(...)
-      - pattern: $C.req.valid(...)
+      # Hono (c.req) — Stack B. With AND without type arguments: runner measured (9 Dec) that
+      # `await c.req.json<{ cmd: string }>()` was not a source while `c.req.json()` was.
+      - patterns:
+          - pattern-either:
+              - pattern: $C.req.$M(...)
+              # Semgrep 1.182 matches a call WITH type arguments only together with its `await` (measured).
+              - pattern: await $C.req.$M<$T>(...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(query|queries|param|header|json|text|formData|parseBody|valid|arrayBuffer|blob)$
       # Fetch-style Request (Next route handlers, Bun.serve)
       - pattern: "($R: Request).json()"
       - pattern: "($R: Request).text()"
@@ -43,6 +43,16 @@ rules:
       - pattern: $REQ.params
       - pattern: $REQ.headers
       - pattern: $REQ.cookies
+    # An ALLOWLIST replace — .replace(/[^A-Za-z0-9_.-]/g, …), only safe characters kept — makes a value safe for a
+    # shell (buddy's terminal restart, measured 9 Dec). A replace that removes some characters (/;/g) is NOT a sanitizer.
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern: $S.replace($RE, $R)
+              - pattern: $S.replaceAll($RE, $R)
+          - metavariable-regex:
+              metavariable: $RE
+              regex: ^/\[\^[A-Za-z0-9_.\\-]+\]/g$
     pattern-sinks:
       - pattern: eval(...)
       - pattern: new Function(...)
@@ -66,6 +76,42 @@ rules:
               - pattern: Bun.spawn($CMD, ...)
               - pattern: Bun.spawnSync($CMD, ...)
           - focus-metavariable: $CMD
+      # A SHELL started with request input in its argument list — spawn("sh", ["-c", input]) — is the same RCE as
+      # exec(input) (runner, 9 Dec). Argv to a non-shell binary (spawn("git", [... input])) is not this rule.
+      - patterns:
+          - pattern-either:
+              - pattern: spawn($SH, $ARGS, ...)
+              - pattern: spawnSync($SH, $ARGS, ...)
+              - pattern: execFile($SH, $ARGS, ...)
+              - pattern: execFileSync($SH, $ARGS, ...)
+              - patterns:
+                  - pattern: $CP.$FN($SH, $ARGS, ...)
+                  - metavariable-regex:
+                      metavariable: $FN
+                      regex: ^(spawn|spawnSync|execFile|execFileSync)$
+                  - pattern-either:
+                      - pattern-inside: |
+                          import * as $CP from "child_process";
+                          ...
+                      - pattern-inside: |
+                          import * as $CP from "node:child_process";
+                          ...
+                      - pattern-inside: |
+                          import $CP from "child_process";
+                          ...
+                      - pattern-inside: |
+                          import $CP from "node:child_process";
+                          ...
+                      - pattern-inside: |
+                          const $CP = require("child_process");
+                          ...
+                      - pattern-inside: |
+                          const $CP = require("node:child_process");
+                          ...
+          - metavariable-regex:
+              metavariable: $SH
+              regex: ^["'`](/(usr/)?(local/)?bin/)?(sh|bash|zsh|dash|ksh|fish|cmd(\.exe)?|powershell(\.exe)?|pwsh)["'`]$
+          - focus-metavariable: $ARGS
       # Member calls ONLY on the child_process module. Measured 9 Dec 2026: an unrestricted $X.exec(...) matched
       # /regex/.exec(request header) 22 times across the fleet — every one a false alarm.
       - patterns:

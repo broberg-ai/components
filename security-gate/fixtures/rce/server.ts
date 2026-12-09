@@ -13,9 +13,16 @@ app.post("/d", async (c) => { const body = await c.req.json(); return c.json({ v
 app.post("/e", async (c) => { const { cmd } = await c.req.json(); Bun.spawn(["sh", "-c", cmd]); return c.text("ok"); }); // RCE
 app.get("/f", (c) => { cp.spawn(c.req.param("bin"), [], { shell: true }); return c.text("ok"); }); // RCE
 app.post("/g", async (c) => { const code = await c.req.text(); return c.json({ v: vm.runInNewContext(code) }); }); // RCE
+app.get("/l", (c) => { spawn("sh", ["-c", c.req.query("s") ?? ""]); return c.text("ok"); }); // RCE
+app.post("/m", async (c) => { const b = await c.req.json<{ cmd: string }>(); execSync(b.cmd); return c.text("ok"); }); // RCE
+app.post("/n", async (c) => { const f = await c.req.parseBody<{ cmd: string }>(); exec(String(f.cmd)); return c.text("ok"); }); // RCE
+app.post("/o", async (c) => { const t = await c.req.text(); cp.execFile("/bin/bash", ["-c", t]); return c.text("ok"); }); // RCE
+app.get("/q", (c) => { const n = (c.req.query("n") ?? "").replace(/;/g, ""); exec(`tmux kill-session -t ${n}`); return c.text("ok"); }); // RCE
 app.get("/h", (c) => { exec("ls -la"); return c.text("ok"); }); // SAFE
 app.get("/i", (c) => { const n = Number(c.req.query("n")); return c.json({ v: eval("1 + 1") + n }); }); // SAFE
 app.get("/j", (c) => { spawn("git", ["status"]); return c.text(c.req.query("x") ?? ""); }); // SAFE
+app.get("/p", (c) => { spawn("git", ["log", "--", c.req.query("path") ?? ""]); return c.text("ok"); }); // SAFE
+app.get("/r", (c) => { const n = (c.req.query("n") ?? "").replace(/[^A-Za-z0-9_.-]/g, "-"); exec(`tmux kill-session -t ${n}`); return c.text("ok"); }); // SAFE
 app.get("/k", (c) => { const m = /^Bearer (.+)$/.exec(c.req.header("authorization") ?? ""); return c.text(m?.[1] ? "y" : "n"); }); // SAFE
 
 // Next.js route handler / Bun.serve — the fetch-style Request
