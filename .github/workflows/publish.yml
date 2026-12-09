@@ -4362,11 +4362,11 @@ jobs:
         working-directory: packages/chat
         run: |
           PKG=$(node -p "require('./package.json').version")
-          if npm view "@broberg/http@$PKG" version >/dev/null 2>&1; then
-            echo "::error::@broberg/http@$PKG already published — bump the version first."
+          if npm view "@broberg/chat@$PKG" version >/dev/null 2>&1; then
+            echo "::error::@broberg/chat@$PKG already published — bump the version first."
             exit 1
           fi
-          echo "Publishing @broberg/http@$PKG"
+          echo "Publishing @broberg/chat@$PKG"
 
       # F115.4 / F115.8 — what is about to leave the house: the packed tarball is
       # audited for files that must never ship, and an SBOM of exactly what this

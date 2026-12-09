@@ -20,6 +20,12 @@ for (const j of jobs) {
     if (!(at(`node scripts/check-tarball-contents.mjs ${dir}`) > -1 && at(`node scripts/check-tarball-contents.mjs ${dir}`) < pub)) problems.push("tarball audit missing or after publish");
     if (!(at(`node scripts/gen-sbom.mjs ${dir}`) > -1 && at(`node scripts/gen-sbom.mjs ${dir}`) < pub)) problems.push("SBOM missing or after publish");
     if (!(at("node scripts/verify-provenance.mjs") > pub)) problems.push("registry provenance check missing or before publish");
+    // F115.14 — the «already on npm» guard must ask about THIS job's package. publish-chat's guard was
+    // copied from publish-http and asked @broberg/http, so a chat re-publish was never stopped by it.
+    const own = JSON.parse(readFileSync(`${dir}/package.json`, "utf8")).name;
+    const asked = [...j.matchAll(/npm view "(@[a-z0-9-]+\/[a-z0-9.-]+)@\$PKG"/g)].map((m) => m[1]);
+    if (asked.length === 0) problems.push("no «version not already on npm» guard");
+    for (const a of new Set(asked)) if (a !== own) problems.push(`«already on npm» guard asks ${a}, but this job publishes ${own}`);
   }
   if (problems.length) { bad++; console.log(`::error::${name}: ${problems.join("; ")}`); }
 }
