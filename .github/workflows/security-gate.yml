@@ -13,8 +13,8 @@ name: security-gate
 #   jobs:
 #     security:
 #       permissions: { contents: read }
-#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.0.5
-#       with: { engine-ref: security-gate-v1.0.5 }
+#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.0.6
+#       with: { engine-ref: security-gate-v1.0.6 }
 #
 # Make your deploy job `needs: security` (or require the checks in branch protection): a finding must BLOCK.
 #
@@ -39,7 +39,7 @@ on:
       engine-ref:
         description: Ref of broberg-ai/components the engine is read from. Keep it equal to the tag you pinned `uses:` to.
         type: string
-        default: security-gate-v1.0.5
+        default: security-gate-v1.0.6
       directory:
         description: Directory the checks run in, relative to the repo root. Default is the whole repo; the selftest points it at a fixture.
         type: string
@@ -59,6 +59,10 @@ on:
         description: Comma-separated extra path prefixes Semgrep skips (generated code, test fixtures).
         type: string
         default: ""
+      runs-on:
+        description: Runner label both jobs run on (runner-F001). A self-hosted image may bake the pinned tools in; a tool on PATH is used ONLY when its version is exactly the pinned one, otherwise it is installed as on ubuntu-latest.
+        type: string
+        default: ubuntu-latest
 permissions:
   contents: read
 # `bash` (not the default `bash -e`) runs with -o pipefail: `check | tee summary` must FAIL when the check fails.
@@ -67,8 +71,13 @@ defaults:
     shell: bash
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 30
+    env:
+      PNPM_VERSION: 10.30.3
+      BUN_VERSION: 1.4.3
+      SYFT_VERSION: 1.57.0
+      SYFT_SHA256: 9c077a7d43029b3b13e98a8db720661e700c4d58db6352153a06395ae4a2a704
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -86,22 +95,49 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with: { python-version: "3.12" }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with: { bun-version: "1.4.3" }
-      - name: pnpm (pinned, no install scripts)
-        run: npm install -g pnpm@10.30.3 --ignore-scripts --no-audit --no-fund
-      - name: zizmor 1.32.0 (hash-locked)
-        run: pip install --no-cache-dir --require-hashes --no-deps -r .security-gate-engine/security-gate/requirements/zizmor.txt
-      - name: The engine's one dependency (yaml, pinned, no install scripts)
-        run: npm install --prefix .security-gate-engine yaml@2.8.1 --ignore-scripts --no-audit --no-fund --no-save
-      - name: syft v1.57.0 (checksum-verified)
+      # A self-hosted image (runner-F001) bakes the tools in. One on PATH is used only at EXACTLY the pinned version —
+      # a stale or swapped binary would silently change what the gate finds — otherwise it is installed below.
+      - name: Pinned tools already on PATH
+        id: tools
+        env:
+          REQ: .security-gate-engine/security-gate/requirements
         run: |
           set -euo pipefail
-          curl -fsSL -o syft.tar.gz https://github.com/anchore/syft/releases/download/v1.57.0/syft_1.57.0_linux_amd64.tar.gz
-          echo "9c077a7d43029b3b13e98a8db720661e700c4d58db6352153a06395ae4a2a704  syft.tar.gz" | sha256sum -c -
-          tar -xzf syft.tar.gz syft
+          pinned() { # <want> <cmd...>: true when <cmd> is on PATH and reports exactly <want>
+            local want=$1; shift
+            command -v "$1" >/dev/null 2>&1 || { echo false; return; }
+            local got; got=$("$@" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
+            if [ "$got" = "$want" ]; then echo true; else echo false; fi
+          }
+          req() { grep -oE "^$1==[0-9.]+" "$REQ/$1.txt" | cut -d= -f3; }
+          for t in "zizmor:$(pinned "$(req zizmor)" zizmor --version)" "pnpm:$(pinned "$PNPM_VERSION" pnpm --version)" \
+                   "bun:$(pinned "$BUN_VERSION" bun --version)" "syft:$(pinned "$SYFT_VERSION" syft --version)"; do
+            echo "${t%%:*}=${t#*:}" >> "$GITHUB_OUTPUT"
+            echo "${t%%:*} pinned version on PATH: ${t#*:}"
+          done
+      - if: steps.tools.outputs.zizmor != 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.12" }
+      - name: zizmor (hash-locked)
+        if: steps.tools.outputs.zizmor != 'true'
+        run: pip install --no-cache-dir --require-hashes --no-deps -r .security-gate-engine/security-gate/requirements/zizmor.txt
+      - if: steps.tools.outputs.bun != 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "${{ env.BUN_VERSION }}" }
+      - name: pnpm (pinned, no install scripts)
+        if: steps.tools.outputs.pnpm != 'true'
+        run: npm install -g "pnpm@$PNPM_VERSION" --ignore-scripts --no-audit --no-fund
+      - name: syft (checksum-verified)
+        if: steps.tools.outputs.syft != 'true'
+        run: |
+          set -euo pipefail
+          tgz="$RUNNER_TEMP/syft.tar.gz"
+          curl -fsSL -o "$tgz" "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz"
+          echo "${SYFT_SHA256}  $tgz" | sha256sum -c -
+          tar -xzf "$tgz" -C "$RUNNER_TEMP" syft
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: The engine's one dependency (yaml, pinned, no install scripts)
+        run: npm install --prefix .security-gate-engine yaml@2.8.1 --ignore-scripts --no-audit --no-fund --no-save
 
       - name: Vulnerable and malicious dependencies
         if: ${{ !cancelled() }}
@@ -126,12 +162,12 @@ jobs:
           ACK: ${{ inputs.ack-file }}
           EXCLUDE: ${{ inputs.exclude }}
         run: node .security-gate-engine/scripts/security-gate/run-check.mjs install --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" | tee -a "$GITHUB_STEP_SUMMARY"
-      # The SBOM is a record, never a gate. The engine and syft now share this workspace, so they are excluded too.
+      # The SBOM is a record, never a gate. The engine shares this workspace, so it is excluded.
       - name: CycloneDX SBOM
         if: ${{ !cancelled() }}
         env:
           DIR: ${{ inputs.directory }}
-        run: ./syft "dir:$DIR" --exclude "./syft" --exclude "./syft.tar.gz" --exclude "./.security-gate-engine" -o cyclonedx-json=sbom.cdx.json
+        run: syft "dir:$DIR" --exclude "./.security-gate-engine" -o cyclonedx-json=sbom.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -140,7 +176,7 @@ jobs:
           if-no-files-found: error
 
   sast:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -159,9 +195,27 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22 }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      # A self-hosted image (runner-F001) bakes the tools in. One on PATH is used only at EXACTLY the pinned version —
+      # a stale or swapped binary would silently change what the gate finds — otherwise it is installed below.
+      - name: Pinned tools already on PATH
+        id: tools
+        env:
+          REQ: .security-gate-engine/security-gate/requirements
+        run: |
+          set -euo pipefail
+          pinned() { # <want> <cmd...>: true when <cmd> is on PATH and reports exactly <want>
+            local want=$1; shift
+            command -v "$1" >/dev/null 2>&1 || { echo false; return; }
+            local got; got=$("$@" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
+            if [ "$got" = "$want" ]; then echo true; else echo false; fi
+          }
+          req() { grep -oE "^$1==[0-9.]+" "$REQ/$1.txt" | cut -d= -f3; }
+          echo "semgrep=$(pinned "$(req semgrep)" semgrep --version)" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.tools.outputs.semgrep != 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.12" }
-      - name: Semgrep 1.182.0 (every dependency hash-locked)
+      - name: Semgrep (every dependency hash-locked)
+        if: steps.tools.outputs.semgrep != 'true'
         run: pip install --no-cache-dir --require-hashes --no-deps -r .security-gate-engine/security-gate/requirements/semgrep.txt
       - name: The engine's one dependency
         run: npm install --prefix .security-gate-engine yaml@2.8.1 --ignore-scripts --no-audit --no-fund --no-save
