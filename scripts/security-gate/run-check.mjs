@@ -2,7 +2,11 @@
 // F427.1 — run one (or all) of the fleet security checks on a directory and decide.
 //
 //   node scripts/security-gate/run-check.mjs <deps|sast|workflows|install|all> [--dir .] [--ack .github/security-ack.json]
-//        [--exclude a/,b/] [--skip-importers examples/] [--sast-exclude x/,y/] [--today YYYY-MM-DD] [--out result.json]
+//        [--exclude a/,b/] [--skip-importers examples/] [--sast-exclude x/,y/] [--sast-baseline <sha>] [--today YYYY-MM-DD] [--out result.json]
+//
+// --sast-baseline (F485.6): Semgrep reports only findings that are NEW since that commit (its --baseline-commit) — the
+// daytime, diff-aware scan. Without it the whole tree is scanned (the nightly run). A baseline Semgrep cannot use (the
+// commit is not in the checkout) gives no JSON, which is «could not check» = RED, never a silent fall back to clean.
 //
 // The reusable workflow's jobs call this, and so does the selftest — so the selftest exercises the real path, not
 // a copy of it. Exit: 0 every requested check green · 1 any check red or could-not-check · 2 bad usage.
@@ -31,7 +35,7 @@ function runTool(bin, args, opts = {}) {
 // ------------------------------------------------------------------ sast
 const underPrefix = (path, prefixes) => prefixes.some((e) => path === e || path.startsWith(e + "/"));
 const hasComponent = (path, names) => path.split("/").some((c) => names.includes(c));
-export function runSemgrep(dir, extraExclude) {
+export function runSemgrep(dir, extraExclude, baseline = "") {
   const bin = process.env.SEMGREP_BIN ?? "semgrep";
   const packs = process.env.SECURITY_GATE_PACKS ? process.env.SECURITY_GATE_PACKS.split(",").map((x) => x.trim()).filter(Boolean) : RULE_PACKS;
   const args = ["scan", "--json", "--metrics=off", "--quiet", "--disable-version-check", "--timeout", "30"];
@@ -41,6 +45,7 @@ export function runSemgrep(dir, extraExclude) {
   // two bare names, which cost real time to descend into, are handed to Semgrep; every path-style exclusion (and dist, build …)
   // is applied to the FINDINGS by their path relative to the scanned directory, which cannot be fooled by where it is checked out.
   for (const e of ["node_modules", ".git"]) args.push("--exclude", e);
+  if (baseline) args.push("--baseline-commit", baseline);
   args.push(".");
   const r = runTool(bin, args, { cwd: resolve(dir) });
   if (r.error) return null; // it could not even be started
@@ -177,7 +182,7 @@ async function main() {
     const yamlParse = (text) => parseAllDocuments(text).map((d) => { if (d.errors.length) throw new Error(d.errors[0].message); return d.toJS(); });
     verdicts.push(...decideDeps(await measureDeps(dir, { exclude, skipImporters: [...list(arg("skip-importers")), ...cfg.skipImporters], yamlParse }), acks));
   }
-  if (want("sast")) verdicts.push(decideSast(runSemgrep(dir, [...exclude, ...list(arg("sast-exclude")), ...cfg.sastExclude]), acks));
+  if (want("sast")) verdicts.push(decideSast(runSemgrep(dir, [...exclude, ...list(arg("sast-exclude")), ...cfg.sastExclude], arg("sast-baseline", "")), acks));
   if (want("workflows")) verdicts.push(decideWorkflows(runZizmor(dir, exclude), acks, await runPipes(dir, exclude)));
   if (want("install")) verdicts.push(decideInstall(runInstallCheck(dir, exclude), acks));
   const text = render(verdicts, rejected);

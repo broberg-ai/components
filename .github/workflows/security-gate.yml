@@ -13,8 +13,8 @@ name: security-gate
 #   jobs:
 #     security:
 #       permissions: { contents: read }
-#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.0.6
-#       with: { engine-ref: security-gate-v1.0.6 }
+#       uses: broberg-ai/components/.github/workflows/security-gate.yml@security-gate-v1.1.0
+#       with: { engine-ref: security-gate-v1.1.0 }
 #
 # Make your deploy job `needs: security` (or require the checks in branch protection): a finding must BLOCK.
 #
@@ -39,7 +39,7 @@ on:
       engine-ref:
         description: Ref of broberg-ai/components the engine is read from. Keep it equal to the tag you pinned `uses:` to.
         type: string
-        default: security-gate-v1.0.6
+        default: security-gate-v1.1.0
       directory:
         description: Directory the checks run in, relative to the repo root. Default is the whole repo; the selftest points it at a fixture.
         type: string
@@ -57,6 +57,14 @@ on:
         default: ""
       sast-exclude:
         description: Comma-separated extra path prefixes Semgrep skips (generated code, test fixtures).
+        type: string
+        default: ""
+      scan-scope:
+        description: "sast: auto (default) = only the CHANGES on push/pull_request (Semgrep --baseline-commit against the PR base or the commit before the push) and the WHOLE repo on schedule/workflow_dispatch — so one caller file is diff-aware by day and full at night. diff / full force one. No base found, or the base is not in the checkout (a force-push) = the whole repo: the fallback is the bigger scan, never the smaller."
+        type: string
+        default: auto
+      base-sha:
+        description: "sast: commit to diff against, overriding the PR base / push before."
         type: string
         default: ""
       runs-on:
@@ -179,8 +187,50 @@ jobs:
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 30
     steps:
+      # F485.6 — by day only the changes, at night the whole repo. Decided BEFORE the checkout: a diff needs the history.
+      - name: Scope — the changes by day, the whole repo at night
+        id: scope
+        env:
+          SCOPE: ${{ inputs.scan-scope }}
+          EVENT: ${{ github.event_name }}
+          BASE_IN: ${{ inputs.base-sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base=""
+          case "$SCOPE" in
+            full) ;;
+            auto|diff)
+              if [ "$SCOPE" = diff ] || { [ "$EVENT" != schedule ] && [ "$EVENT" != workflow_dispatch ]; }; then
+                base="$BASE_IN"; [ -n "$base" ] || base="$PR_BASE"; [ -n "$base" ] || base="$PUSH_BEFORE"
+                # A new branch pushes before=000…0; anything that is not a commit id means: no base.
+                if ! [[ "$base" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || [[ "$base" =~ ^0+$ ]]; then base=""; fi
+              fi ;;
+            *) echo "::error::scan-scope must be auto, diff or full (got '$SCOPE')"; exit 1 ;;
+          esac
+          if [ -n "$base" ]; then
+            printf 'scope=diff\nbase=%s\ndepth=0\n' "$base" >> "$GITHUB_OUTPUT"
+          else
+            printf 'scope=full\nbase=\ndepth=1\n' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ steps.scope.outputs.depth }}
+      - name: The base commit is in the checkout
+        id: base
+        if: steps.scope.outputs.scope == 'diff'
+        env:
+          BASE: ${{ steps.scope.outputs.base }}
+        run: |
+          set -euo pipefail
+          if git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::base ${BASE} is not in the checkout (force-push?) — scanning the WHOLE repo instead"
+            echo "base=" >> "$GITHUB_OUTPUT"
+          fi
       - name: The engine
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -212,11 +262,34 @@ jobs:
           req() { grep -oE "^$1==[0-9.]+" "$REQ/$1.txt" | cut -d= -f3; }
           echo "semgrep=$(pinned "$(req semgrep)" semgrep --version)" | tee -a "$GITHUB_OUTPUT"
       - if: steps.tools.outputs.semgrep != 'true'
+        id: py
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.12" }
-      - name: Semgrep (every dependency hash-locked)
+      # The hash-locked install is cached as a venv, keyed on the requirements file: a pin that moves is a new key.
+      # The cache is this repo's own; the version check below refuses a restored Semgrep that is not the pinned one.
+      - name: Cached Semgrep
+        id: semgrep-cache
         if: steps.tools.outputs.semgrep != 'true'
-        run: pip install --no-cache-dir --require-hashes --no-deps -r .security-gate-engine/security-gate/requirements/semgrep.txt
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.security-gate-semgrep
+          key: security-gate-semgrep-${{ runner.os }}-${{ runner.arch }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('.security-gate-engine/security-gate/requirements/semgrep.txt') }}
+      - name: Semgrep (every dependency hash-locked)
+        if: steps.tools.outputs.semgrep != 'true' && steps.semgrep-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          python -m venv "$HOME/.security-gate-semgrep"
+          "$HOME/.security-gate-semgrep/bin/pip" install --no-cache-dir --require-hashes --no-deps -r .security-gate-engine/security-gate/requirements/semgrep.txt
+      - name: Semgrep on PATH, at the pinned version
+        if: steps.tools.outputs.semgrep != 'true'
+        env:
+          REQ: .security-gate-engine/security-gate/requirements/semgrep.txt
+        run: |
+          set -euo pipefail
+          want=$(grep -oE '^semgrep==[0-9.]+' "$REQ" | cut -d= -f3)
+          got=$("$HOME/.security-gate-semgrep/bin/semgrep" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)
+          if [ "$got" != "$want" ]; then echo "::error::cached Semgrep reports '$got', pinned is $want"; exit 1; fi
+          echo "$HOME/.security-gate-semgrep/bin" >> "$GITHUB_PATH"
       - name: The engine's one dependency
         run: npm install --prefix .security-gate-engine yaml@2.8.1 --ignore-scripts --no-audit --no-fund --no-save
       - name: Static analysis
@@ -225,4 +298,7 @@ jobs:
           ACK: ${{ inputs.ack-file }}
           EXCLUDE: ${{ inputs.exclude }}
           SAST_EXCLUDE: ${{ inputs.sast-exclude }}
-        run: node .security-gate-engine/scripts/security-gate/run-check.mjs sast --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" --sast-exclude "$SAST_EXCLUDE" | tee -a "$GITHUB_STEP_SUMMARY"
+          SAST_BASE: ${{ steps.base.outputs.base }}
+        run: |
+          if [ -n "$SAST_BASE" ]; then echo "scope: the changes since ${SAST_BASE}" | tee -a "$GITHUB_STEP_SUMMARY"; else echo "scope: the whole repo" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          node .security-gate-engine/scripts/security-gate/run-check.mjs sast --dir "$DIR" --ack "$ACK" --exclude ".security-gate-engine,$EXCLUDE" --sast-exclude "$SAST_EXCLUDE" --sast-baseline "$SAST_BASE" | tee -a "$GITHUB_STEP_SUMMARY"
