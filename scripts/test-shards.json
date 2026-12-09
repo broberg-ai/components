@@ -170,7 +170,8 @@
         "@broberg/legal",
         "@broberg/s3",
         "@broberg/mollie",
-        "@broberg/mail-connect"
+        "@broberg/mail-connect",
+        "@broberg/test-waits"
       ],
       "min_tests": {
         "@broberg/bodymap": 67,
@@ -189,7 +190,8 @@
         "@broberg/legal": 7,
         "@broberg/s3": 8,
         "@broberg/mollie": 14,
-        "@broberg/mail-connect": 12
+        "@broberg/mail-connect": 12,
+        "@broberg/test-waits": 10
       }
     }
   ]
