@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-09T18:01:38.810Z",
- "repos_scanned": 97,
+ "scanned_at": "2026-12-10T19:49:31.629Z",
+ "repos_scanned": 98,
  "repos_failed": 0,
- "manifests_read": 379,
+ "manifests_read": 380,
  "manifests_unreadable": 0,
- "edges": 536,
+ "edges": 537,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -1436,7 +1436,7 @@
   },
   "broberg-ai/components": {
    "branch": "main",
-   "manifests": 88,
+   "manifests": 89,
    "unreadable": 0,
    "deps": {
     "@broberg/consent-cookie": [
@@ -1931,6 +1931,13 @@
    "unreadable": 0,
    "deps": {}
   },
+  "broberg-ai/dearbaby": {
+   "branch": "main",
+   "manifests": 0,
+   "unreadable": 0,
+   "no_manifests": true,
+   "deps": {}
+  },
   "broberg-ai/drive": {
    "branch": "main",
    "manifests": 10,
@@ -2393,10 +2400,10 @@
    "deps": {
     "@broberg/ai-sdk": [
      {
-      "range": "0.63.0",
+      "range": "0.87.1",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.63.0"
+      "installed": "0.87.1"
      }
     ],
     "@broberg/apikey": [
@@ -2497,10 +2504,10 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.18.3",
+      "range": "0.27.1",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.18.3"
+      "installed": "0.27.1"
      }
     ],
     "@broberg/theme": [
@@ -3874,7 +3881,16 @@
    "branch": "main",
    "manifests": 1,
    "unreadable": 0,
-   "deps": {}
+   "deps": {
+    "@upmetrics/sdk": [
+     {
+      "range": "^0.11.3",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.11.3"
+     }
+    ]
+   }
   },
   "broberg-ai/runner-probe": {
    "branch": "main",
