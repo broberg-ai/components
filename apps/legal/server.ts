@@ -28,7 +28,7 @@ export function route(req: Request, redirectUrl: string | undefined = process.en
   if (p === "/health") return json({ ok: true }, { headers: { "cache-control": "no-store" } });
   if (p === "/v1/documents") return json({ documents: listDocuments() });
 
-  const api = /^\/v1\/([a-z]+)\.(da|en)\.json$/.exec(p);
+  const api = /^\/v1\/([a-z]+)\.(da|en|nb|sv)\.json$/.exec(p);
   if (api) {
     const [, doc, locale] = api;
     if (!DOC_IDS.includes(doc as DocId)) return json({ error: "unknown_doc", docs: DOC_IDS }, { status: 404 });
@@ -37,7 +37,7 @@ export function route(req: Request, redirectUrl: string | undefined = process.en
     if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: { etag, "cache-control": CACHE } });
     return json(t, { headers: { etag } });
   }
-  if (p.startsWith("/v1/")) return json({ error: "not_found", api: ["/v1/documents", "/v1/{doc}.{da|en}.json"] }, { status: 404 });
+  if (p.startsWith("/v1/")) return json({ error: "not_found", api: ["/v1/documents", "/v1/{doc}.{da|en|nb|sv}.json"] }, { status: 404 });
 
   // Not the API: this is not a website. Send people to broberg.ai.
   if (!redirectUrl) return json({ error: "not_found" }, { status: 404 });

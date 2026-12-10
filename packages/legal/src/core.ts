@@ -69,7 +69,9 @@ const contact = (c: ControllerFacts, phoneWord: string) => `${c.email}${c.phone 
 const controllerLine = (c: ControllerFacts, runAs: string) =>
   `${c.legalName && c.legalName !== c.name ? `${c.legalName} (${runAs} ${c.name})` : c.name}, ${c.address}, CVR ${c.cvr}.`;
 
-const FACT_TEMPLATES: Record<Locale, Record<FactKey, (p: ProductFacts, id: string, text?: string) => ResolvedBlock[]>> = {
+type FactTemplate = (p: ProductFacts, id: string, text?: string) => ResolvedBlock[];
+/** da and en carry every fact; nb and sv (F110.23) only the facts their documents use — a missing one throws, never renders Danish as Norwegian. */
+const FACT_TEMPLATES: Record<"da" | "en", Record<FactKey, FactTemplate>> & Record<"nb" | "sv", Partial<Record<FactKey, FactTemplate>>> = {
   da: {
     hosting: (p, id) => [{ id, type: "table", head: ["Hvad", "Hvor"], rows: p.hosting.map((h) => [h.what, h.where]) }],
     dataCategories: (p, id) => [{ id, type: "list", items: p.dataCategories }],
@@ -196,10 +198,24 @@ const FACT_TEMPLATES: Record<Locale, Record<FactKey, (p: ProductFacts, id: strin
       }];
     },
   },
+  nb: {
+    subprocessors: (p, id) => [
+      { id, type: "table", head: ["Leverandør", "Brukes til", "Hvor", "Overføring"], rows: p.subprocessors.map((s) => [s.name, s.purpose, s.location, s.transfer]) },
+    ],
+  },
+  sv: {
+    subprocessors: (p, id) => [
+      { id, type: "table", head: ["Leverantör", "Används till", "Var", "Överföring"], rows: p.subprocessors.map((s) => [s.name, s.purpose, s.location, s.transfer]) },
+    ],
+  },
 };
 
 function resolveBlock(b: Block, locale: Locale, product: ProductFacts): ResolvedBlock[] {
-  if (b.type === "facts") return FACT_TEMPLATES[locale][b.fact](product, b.id, b.text);
+  if (b.type === "facts") {
+    const t = FACT_TEMPLATES[locale][b.fact];
+    if (!t) throw new Error(`@broberg/legal: no «${b.fact}» template for locale ${locale} — add it before a ${locale} document uses that fact`);
+    return t(product, b.id, b.text);
+  }
   return [b];
 }
 

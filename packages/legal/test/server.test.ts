@@ -25,7 +25,7 @@ it("serves the TEMPLATE (facts slots open) with ETag, a day of cache and 304", a
 
 it("/v1/documents lists every template with version and hash", async () => {
   const body = await get("/v1/documents").json();
-  expect(body.documents.map((d: any) => `${d.doc}.${d.locale}`).sort()).toEqual(DOC_IDS.flatMap((d) => [`${d}.da`, `${d}.en`]).sort());
+  expect(body.documents.map((d: any) => `${d.doc}.${d.locale}`).sort()).toEqual([...DOC_IDS.flatMap((d) => [`${d}.da`, `${d}.en`]), "dpa.nb", "dpa.sv"].sort());
 });
 
 it("has NO per-product routes any more — components keeps no product versions", () => {
@@ -50,4 +50,18 @@ it("/health is never cached; fly.toml is cold and names the redirect target once
   const toml = readFileSync(new URL("../../../apps/legal/fly.toml", import.meta.url), "utf8");
   expect(/^\s*min_machines_running\s*=\s*0\s*$/m.test(toml)).toBe(true);
   expect(/REDIRECT_URL\s*=\s*"https:\/\/broberg\.ai"/.test(toml)).toBe(true);
+});
+
+// F110.23 — the DPA in Norwegian and Swedish is served; a doc without that translation falls back to Danish, as documented.
+it("/v1/dpa.nb.json and /v1/dpa.sv.json serve the translations", async () => {
+  for (const locale of ["nb", "sv"]) {
+    const r = get(`/v1/dpa.${locale}.json`);
+    expect(r.status).toBe(200);
+    const t = await r.json();
+    expect([t.doc, t.locale, t.stale]).toEqual(["dpa", locale, false]);
+  }
+});
+it("/v1/terms.nb.json falls back to the Danish master (no Norwegian terms exist)", async () => {
+  const t = await get("/v1/terms.nb.json").json();
+  expect([t.doc, t.locale]).toEqual(["terms", "da"]);
 });

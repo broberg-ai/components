@@ -34,7 +34,7 @@ describe("F110.14 — templates from the API, facts from the product", () => {
   });
   it("listDocuments names every template with version and hash", () => {
     const l = listDocuments();
-    expect(l.map((x) => `${x.doc}.${x.locale}`).sort()).toEqual(DOC_IDS.flatMap((d) => [`${d}.da`, `${d}.en`]).sort());
+    expect(l.map((x) => `${x.doc}.${x.locale}`).sort()).toEqual([...DOC_IDS.flatMap((d) => [`${d}.da`, `${d}.en`]), "dpa.nb", "dpa.sv"].sort());
     expect(l.every((x) => /^[0-9a-f]{64}$/.test(x.hash))).toBe(true);
   });
   it("resolveTemplate(fetched template, own facts) gives the SAME document as getDocument with the same facts", () => {

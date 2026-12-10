@@ -3,7 +3,8 @@ export type DocId = "terms" | "privacy" | "trust" | "dpa" | "support" | "modules
 export const DOC_IDS: readonly DocId[] = ["terms", "privacy", "trust", "dpa", "support", "modules"];
 
 /** Danish is the master and prevails (owner, 31 Oct 2026: «Danish wins we are a danish company»). */
-export type Locale = "da" | "en";
+/** F110.23 — nb (Norwegian bokmål) and sv (Swedish) exist for the DPA only; a doc not translated falls back to the Danish master. */
+export type Locale = "da" | "en" | "nb" | "sv";
 export const MASTER_LOCALE: Locale = "da";
 
 /**

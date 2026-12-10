@@ -139,6 +139,12 @@ in both languages. `stale: true` means the English text is older than the Danish
 Danish one or a notice. The Danish version prevails if the two differ (stated in the documents
 themselves). `parityProblems(sources)` is the check that keeps every translation in step.
 
+**Norwegian and Swedish (0.12.0, F110.23): the data processing agreement only.** `getDocument({ doc: "dpa", locale: "nb" | "sv" })`
+and `GET /v1/dpa.nb.json` / `/v1/dpa.sv.json` return «Databehandleravtale» / «Personuppgiftsbiträdesavtal» — same version
+id as the Danish master, block for block, the same placeholders (`{customer.cvr}` reads «org.nr.» in the prose), and their own
+`contentHash`. Any other document requested in `nb` or `sv` falls back to the Danish master (`locale: "da"` in the answer) —
+show it as Danish, never label it Norwegian or Swedish.
+
 ### 4. Cache: keep your own copy, and only fetch a new edition when there is one (HTTP route)
 
 Your terms page must never go down because legal.broberg.ai is down or being updated.
