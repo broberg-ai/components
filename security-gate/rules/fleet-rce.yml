@@ -45,6 +45,9 @@ rules:
       - pattern: $REQ.cookies
     # An ALLOWLIST replace — .replace(/[^A-Za-z0-9_.-]/g, …), only safe characters kept — makes a value safe for a
     # shell (buddy's terminal restart, measured 9 Dec). A replace that removes some characters (/;/g) is NOT a sanitizer.
+    # The class is read TOKEN by token (11 Dec review): only A-Z, a-z, 0-9, \w, \d, _, . and an escaped or trailing «-».
+    # A free character list let /[^A-z]/ (the range holds ` [ \ ] ^), /[^.-_]/ (holds ; < > ?) and /[^\S]/ (strips only
+    # whitespace) pass as sanitizers; so did a replacement that writes a shell character back (.replace(/[^a-z]/g, ";")).
     pattern-sanitizers:
       - patterns:
           - pattern-either:
@@ -52,7 +55,10 @@ rules:
               - pattern: $S.replaceAll($RE, $R)
           - metavariable-regex:
               metavariable: $RE
-              regex: ^/\[\^[A-Za-z0-9_.\\-]+\]/g$
+              regex: ^/\[\^(A-Z|a-z|0-9|\\w|\\d|_|\\?\.|\\-)+-?\]/(g|gi|ig)$
+          - metavariable-regex:
+              metavariable: $R
+              regex: ^("[A-Za-z0-9_.-]*"|'[A-Za-z0-9_.-]*')$
     pattern-sinks:
       - pattern: eval(...)
       - pattern: new Function(...)

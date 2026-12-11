@@ -49,7 +49,7 @@ const CASES = [
       const named = new Set([...r.out.matchAll(/\[sast\] fleet\.request-to-code-or-command-execution server\.ts:(\d+)/g)].map((m) => Number(m[1])));
       const missed = marked("RCE").filter((n) => !named.has(n));
       const wrong = marked("SAFE").filter((n) => named.has(n));
-      if (marked("RCE").length < 13 || missed.length || wrong.length) return { code: 0, out: `RCE lines not named: ${missed.join(",") || "-"} · SAFE lines named: ${wrong.join(",") || "-"}\n${r.out}` };
+      if (marked("RCE").length < 17 || missed.length || wrong.length) return { code: 0, out: `RCE lines not named: ${missed.join(",") || "-"} · SAFE lines named: ${wrong.join(",") || "-"}\n${r.out}` };
       return r;
     },
     red: "sast",

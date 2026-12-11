@@ -18,7 +18,12 @@ app.post("/m", async (c) => { const b = await c.req.json<{ cmd: string }>(); exe
 app.post("/n", async (c) => { const f = await c.req.parseBody<{ cmd: string }>(); exec(String(f.cmd)); return c.text("ok"); }); // RCE
 app.post("/o", async (c) => { const t = await c.req.text(); cp.execFile("/bin/bash", ["-c", t]); return c.text("ok"); }); // RCE
 app.get("/q", (c) => { const n = (c.req.query("n") ?? "").replace(/;/g, ""); exec(`tmux kill-session -t ${n}`); return c.text("ok"); }); // RCE
+app.get("/s", (c) => { const n = (c.req.query("n") ?? "").replace(/[^A-z]/g, ""); exec(`x ${n}`); return c.text("ok"); }); // RCE
+app.get("/t", (c) => { const n = (c.req.query("n") ?? "").replace(/[^.-_]/g, ""); exec(`x ${n}`); return c.text("ok"); }); // RCE
+app.get("/u", (c) => { const n = (c.req.query("n") ?? "").replace(/[^\S]/g, ""); exec(`x ${n}`); return c.text("ok"); }); // RCE
+app.get("/v", (c) => { const n = (c.req.query("n") ?? "").replace(/[^a-z]/g, ";"); exec(`x ${n}`); return c.text("ok"); }); // RCE
 app.get("/h", (c) => { exec("ls -la"); return c.text("ok"); }); // SAFE
+app.get("/w", (c) => { const n = (c.req.query("n") ?? "").replace(/[^\w.-]/g, ""); exec(`x ${n}`); return c.text("ok"); }); // SAFE
 app.get("/i", (c) => { const n = Number(c.req.query("n")); return c.json({ v: eval("1 + 1") + n }); }); // SAFE
 app.get("/j", (c) => { spawn("git", ["status"]); return c.text(c.req.query("x") ?? ""); }); // SAFE
 app.get("/p", (c) => { spawn("git", ["log", "--", c.req.query("path") ?? ""]); return c.text("ok"); }); // SAFE
