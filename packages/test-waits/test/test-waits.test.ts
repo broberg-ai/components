@@ -132,3 +132,14 @@ describe("until()", () => {
     await expect(until(() => true, 0)).rejects.toThrow(/positive number/);
   });
 });
+
+describe("the baseline file", () => {
+  test("no baseline file = nothing grandfathered (a new wait is red)", () => {
+    const d = repo({ "a.test.ts": "await sleep(5);\n" });
+    expect(checkTestWaits({ root: d }).ok).toBe(false);
+  });
+  test("a baseline that is not valid JSON is an error, never an empty baseline", () => {
+    const d = repo({ "a.test.ts": "ok();\n", "test-waits-baseline.json": "{ not json" });
+    expect(() => checkTestWaits({ root: d })).toThrow();
+  });
+});

@@ -12,7 +12,7 @@
 // Existing sites live in a baseline (file -> count) that may only SHRINK: a file may not gain an unmarked
 // wait, and a file that drops below its baseline must lower it in the same change.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** A fixed wait: a timer or sleep given a literal number of milliseconds. */
@@ -99,12 +99,24 @@ function testFiles(root: string, patterns: string[]): string[] {
   return out.split("\n").filter(Boolean);
 }
 
+/** No baseline file = nothing grandfathered. Read directly (no existsSync first — a check-then-use race, CodeQL js/file-system-race); any error other than «not there» is thrown. */
+function readBaseline(path: string): Record<string, number> {
+  let raw: string;
+  try {
+    raw = readFileSync(path, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw e;
+  }
+  return JSON.parse(raw) as Record<string, number>;
+}
+
 export function checkTestWaits(opts: CheckOptions): CheckResult {
   const root = opts.root;
   const baselinePath = join(root, opts.baseline ?? "test-waits-baseline.json");
   const exclude = new Set(opts.exclude ?? []);
   const minFiles = opts.minFiles ?? 1;
-  const baseline: Record<string, number> = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, "utf8")) : {};
+  const baseline = readBaseline(baselinePath);
   const files = testFiles(root, opts.patterns ?? DEFAULT_PATTERNS).filter((f) => !exclude.has(f));
   const report: string[] = [];
   if (files.length < minFiles) {
