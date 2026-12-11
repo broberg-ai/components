@@ -102,7 +102,7 @@ jobs:
             security-gate/requirements/
             security-gate/rules/
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       # A self-hosted image (runner-F001) bakes the tools in. One on PATH is used only at EXACTLY the pinned version —
       # a stale or swapped binary would silently change what the gate finds — otherwise it is installed below.
@@ -245,7 +245,7 @@ jobs:
             security-gate/requirements/
             security-gate/rules/
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       # A self-hosted image (runner-F001) bakes the tools in. One on PATH is used only at EXACTLY the pinned version —
       # a stale or swapped binary would silently change what the gate finds — otherwise it is installed below.

@@ -86,10 +86,10 @@ jobs:
           sparse-checkout-cone-mode: false
       # F033.21 — pinned; must equal fly-server-deploy.yml's flyctl_version default
       # (scripts/test-fly-deploy-workflow.mjs checks they agree).
-      - uses: superfly/flyctl-actions/setup-flyctl@98172f70657cb3e15db199af139be99bd3e61200 # master
+      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa # master
         with:
           version: "0.5.1"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
 
       - name: Rebuild with no cache — build and push, do NOT deploy yet
