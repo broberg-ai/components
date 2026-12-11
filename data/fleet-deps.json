@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-10T19:49:31.629Z",
+ "scanned_at": "2026-12-11T19:47:04.298Z",
  "repos_scanned": 98,
  "repos_failed": 0,
- "manifests_read": 380,
+ "manifests_read": 382,
  "manifests_unreadable": 0,
- "edges": 537,
+ "edges": 540,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -771,6 +771,14 @@
       "field": "devDependencies",
       "at": "package.json",
       "installed": "0.9.3"
+     }
+    ],
+    "@broberg/test-waits": [
+     {
+      "range": "^0.1.0",
+      "field": "devDependencies",
+      "at": "package.json",
+      "installed": "0.1.0"
      }
     ]
    }
@@ -3108,9 +3116,31 @@
   },
   "broberg-ai/house-of-wellness": {
    "branch": "main",
-   "manifests": 2,
+   "manifests": 4,
    "unreadable": 0,
    "deps": {
+    "@broberg/consent-cookie": [
+     {
+      "range": "0.7.1",
+      "field": "dependencies",
+      "at": "docs/mockups/src/how-legal/package.json",
+      "installed": "0.7.1"
+     },
+     {
+      "range": "0.7.1",
+      "field": "dependencies",
+      "at": "wordpress/how-consent/package.json",
+      "installed": "0.7.1"
+     }
+    ],
+    "@broberg/legal": [
+     {
+      "range": "0.12.0",
+      "field": "dependencies",
+      "at": "docs/mockups/src/how-legal/package.json",
+      "installed": "0.12.0"
+     }
+    ],
     "@broberg/mail-core": [
      {
       "range": "0.7.0",
@@ -5639,10 +5669,10 @@
     ],
     "@broberg/legal": [
      {
-      "range": "0.10.1",
+      "range": "0.12.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.10.1"
+      "installed": "0.12.0"
      }
     ],
     "@broberg/mail": [
