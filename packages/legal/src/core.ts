@@ -62,6 +62,21 @@ const GOOGLE_USER_DATA_POLICY = "https://developers.google.com/terms/api-service
 const googleLimitedUse = (name: string) =>
   `${name}'s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy (${GOOGLE_USER_DATA_POLICY}), including the Limited Use requirements.`;
 
+/** F110.24 — Danish genitive of a name: an apostrophe after s, x or z («House of Wellness'»), otherwise -s («Jams»). */
+export const daGenitive = (name: string): string => (/[sxz]$/i.test(name.trim()) ? `${name.trim()}'` : `${name.trim()}s`);
+
+/** F110.24 — one sentence instead of a header-only table when a product lists no subprocessors (yet). */
+const NO_SUBPROCESSORS: Record<Locale, string> = {
+  da: "Der er ingen databehandlere tilknyttet i øjeblikket.",
+  en: "There are no data processors at the moment.",
+  nb: "Det er ingen underleverandører knyttet til for øyeblikket.",
+  sv: "Det finns inga underbiträden för närvarande.",
+};
+const subprocessorTable = (locale: Locale, head: string[]) => (p: ProductFacts, id: string): ResolvedBlock[] =>
+  p.subprocessors.length === 0
+    ? [{ id, type: "p", text: NO_SUBPROCESSORS[locale] }]
+    : [{ id, type: "table", head, rows: p.subprocessors.map((s) => [s.name, s.purpose, s.location, s.transfer]) }];
+
 /** Fixed per-locale templates that turn a product fact into blocks. The only route from data to text. */
 /** The block's own default paragraph — what a product that does not set the fact gets (F110.22). */
 const fallback = (id: string, text: string | undefined): ResolvedBlock[] => (text === undefined ? [] : [{ id, type: "p", text }]);
@@ -75,9 +90,7 @@ const FACT_TEMPLATES: Record<"da" | "en", Record<FactKey, FactTemplate>> & Recor
   da: {
     hosting: (p, id) => [{ id, type: "table", head: ["Hvad", "Hvor"], rows: p.hosting.map((h) => [h.what, h.where]) }],
     dataCategories: (p, id) => [{ id, type: "list", items: p.dataCategories }],
-    subprocessors: (p, id) => [
-      { id, type: "table", head: ["Leverandør", "Bruges til", "Hvor", "Overførsel"], rows: p.subprocessors.map((s) => [s.name, s.purpose, s.location, s.transfer]) },
-    ],
+    subprocessors: subprocessorTable("da", ["Leverandør", "Bruges til", "Hvor", "Overførsel"]),
     conversationAnalysis: (p, id) => [
       {
         id,
@@ -99,7 +112,7 @@ const FACT_TEMPLATES: Record<"da" | "en", Record<FactKey, FactTemplate>> & Recor
         ? fallback(id, text)
         : [
             { id, type: "p", text: `${controllerLine(p.controller, "drevet som")} Kontakt: ${contact(p.controller, "tlf.")}.` },
-            { id: `${id}.processor`, type: "p", text: `WEB HOUSE ApS, CVR 21221198, driver ${p.name} for ${p.controller.name} og behandler oplysningerne som databehandler — kun efter ${p.controller.name}s instruks. «Vi» i denne politik er ${p.controller.name}.` },
+            { id: `${id}.processor`, type: "p", text: `WEB HOUSE ApS, CVR 21221198, driver ${p.name} for ${p.controller.name} og behandler oplysningerne som databehandler — kun efter ${daGenitive(p.controller.name)} instruks. «Vi» i denne politik er ${p.controller.name}.` },
           ],
     rightsContact: (p, id, text) =>
       !p.controller
@@ -138,9 +151,7 @@ const FACT_TEMPLATES: Record<"da" | "en", Record<FactKey, FactTemplate>> & Recor
   en: {
     hosting: (p, id) => [{ id, type: "table", head: ["What", "Where"], rows: p.hosting.map((h) => [h.what, h.where]) }],
     dataCategories: (p, id) => [{ id, type: "list", items: p.dataCategories }],
-    subprocessors: (p, id) => [
-      { id, type: "table", head: ["Vendor", "Used for", "Where", "Transfer"], rows: p.subprocessors.map((s) => [s.name, s.purpose, s.location, s.transfer]) },
-    ],
+    subprocessors: subprocessorTable("en", ["Vendor", "Used for", "Where", "Transfer"]),
     conversationAnalysis: (p, id) => [
       {
         id,
@@ -199,14 +210,10 @@ const FACT_TEMPLATES: Record<"da" | "en", Record<FactKey, FactTemplate>> & Recor
     },
   },
   nb: {
-    subprocessors: (p, id) => [
-      { id, type: "table", head: ["Leverandør", "Brukes til", "Hvor", "Overføring"], rows: p.subprocessors.map((s) => [s.name, s.purpose, s.location, s.transfer]) },
-    ],
+    subprocessors: subprocessorTable("nb", ["Leverandør", "Brukes til", "Hvor", "Overføring"]),
   },
   sv: {
-    subprocessors: (p, id) => [
-      { id, type: "table", head: ["Leverantör", "Används till", "Var", "Överföring"], rows: p.subprocessors.map((s) => [s.name, s.purpose, s.location, s.transfer]) },
-    ],
+    subprocessors: subprocessorTable("sv", ["Leverantör", "Används till", "Var", "Överföring"]),
   },
 };
 
