@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-11T19:47:04.298Z",
+ "scanned_at": "2026-12-16T00:30:32.905Z",
  "repos_scanned": 98,
  "repos_failed": 0,
- "manifests_read": 382,
+ "manifests_read": 387,
  "manifests_unreadable": 0,
- "edges": 540,
+ "edges": 542,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -1292,14 +1292,6 @@
       "field": "dependencies",
       "at": "apps/server/package.json",
       "installed": "0.1.2"
-     }
-    ],
-    "@broberg/seti-server": [
-     {
-      "range": "0.2.3",
-      "field": "dependencies",
-      "at": "apps/server/package.json",
-      "installed": "0.2.3"
      }
     ],
     "@broberg/speech-dictionary": [
@@ -3872,7 +3864,7 @@
   },
   "broberg-ai/odeum-dev": {
    "branch": "main",
-   "manifests": 10,
+   "manifests": 15,
    "unreadable": 0,
    "deps": {
     "@broberg/realtime": [
@@ -3889,6 +3881,12 @@
       "field": "dependencies",
       "at": "packages/records/package.json",
       "installed": "0.16.3"
+     },
+     {
+      "range": "0.16.3",
+      "field": "dependencies",
+      "at": "packages/router/package.json",
+      "installed": "0.16.3"
      }
     ],
     "@broberg/ai-sdk": [
@@ -3897,6 +3895,30 @@
       "field": "dependencies",
       "at": "packages/router/package.json",
       "installed": "0.75.1"
+     }
+    ],
+    "@broberg/sso": [
+     {
+      "range": "0.30.0",
+      "field": "dependencies",
+      "at": "packages/web/package.json",
+      "installed": "0.30.0"
+     }
+    ],
+    "@broberg/tenant": [
+     {
+      "range": "0.2.2",
+      "field": "dependencies",
+      "at": "packages/web/package.json",
+      "installed": "0.2.2"
+     }
+    ],
+    "@broberg/seal": [
+     {
+      "range": "0.2.0",
+      "field": "dependencies",
+      "at": "packages/web/package.json",
+      "installed": "0.2.0"
      }
     ]
    }
