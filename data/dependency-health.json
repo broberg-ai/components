@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-15T20:51:55.398Z",
+ "checked_at": "2026-12-16T12:51:13.831Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -504,7 +504,7 @@
    "dev": {
     "critical": 0,
     "high": 0,
-    "moderate": 0,
+    "moderate": 1,
     "low": 0
    },
    "outdated": {
@@ -1269,7 +1269,7 @@
    "prod": {
     "critical": 0,
     "high": 0,
-    "moderate": 0,
+    "moderate": 1,
     "low": 0
    },
    "peer": {
@@ -1293,12 +1293,26 @@
     "status": "ok",
     "critical": 0,
     "high": 0,
-    "moderate": 0,
+    "moderate": 1,
     "low": 0,
     "unrated": 0,
-    "findings": []
+    "findings": [
+     {
+      "id": "GHSA-rfgr-cjwv-66j6",
+      "dep": "semver@7.8.5",
+      "severity": "moderate",
+      "summary": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing",
+      "fixed": [
+       "5.7.3",
+       "6.3.2",
+       "7.8.6"
+      ],
+      "malicious": false,
+      "kev": false
+     }
+    ]
    },
-   "verdict": "OK"
+   "verdict": "mindre fund"
   },
   "@broberg/mollie": {
    "version": "0.1.1",
