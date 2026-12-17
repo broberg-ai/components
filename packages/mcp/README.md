@@ -356,6 +356,35 @@ default list since 0.12.3 (F007.22). If you pass your own `allowedRedirectHosts`
 then falls back to asking the user for a Client ID and secret, and no value typed there works.
 `chat.mistral.ai` is not the callback host.
 
+**Every server must connect from Claude, ChatGPT and Mistral Le Chat (0.13.0, F007.23).** The three
+providers live in ONE table, `MCP_CLIENT_PROVIDERS` (callback hosts, CIMD hosts, pinned documents,
+each measured with a date). `DEFAULT_REDIRECT_HOSTS`, `DEFAULT_CLIENT_METADATA_HOSTS` and
+`PINNED_CLIENT_METADATA` are derived from it, so a provider added there is allowed by default.
+0.13.0 also:
+
+- accepts ChatGPT's Client ID Metadata Document (`chatgpt.com` on the CIMD host list; its document
+  `https://chatgpt.com/oauth/client.json` is pinned like claude.ai's, used only if the fetch fails —
+  from Fly it answers 200 today, measured 17 Dec 2026);
+- returns `iss` on every authorization response and advertises
+  `authorization_response_iss_parameter_supported: true` (RFC 9207). ChatGPT then uses its stable
+  client_id and redirect (`https://chatgpt.com/connector_platform_oauth_redirect`) instead of a
+  per-connector one. Clients that do not know `iss` ignore it.
+
+**Prove it before you say it works — the provider probe.**
+
+```sh
+npx -p @broberg/mcp broberg-mcp probe https://your-app.example/mcp          # exit 0 = all three pass
+npx -p @broberg/mcp broberg-mcp probe https://your-app.example/mcp --json   # for CI
+```
+
+For each provider the probe walks its real connect path up to the login: 401 + discovery documents,
+its CIMD client_id (when the server advertises CIMD and the provider uses it), Dynamic Client
+Registration with its own callback, and `/authorize` with that callback. It needs no secret and
+works against any MCP server, on this kit or not. In code: `probeMcpProviders(url)` +
+`formatProbeReport(report)`. **What it does not prove:** a finished login and a tool call — that
+needs a real account per provider. **Side effect:** each DCR check registers one client named
+`broberg-mcp-probe (<provider>)`.
+
 **Your own consent page with the signed-in member (0.10.0, F007.18).**
 `renderConsent(info, { request, sub })` may be async: `sub` is exactly what your
 `authorize` callback returned and `request` is the incoming /authorize request

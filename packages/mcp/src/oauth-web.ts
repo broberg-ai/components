@@ -56,6 +56,11 @@
 // carrying a signed, short-lived, request-bound token; (3) a code can be
 // redeemed once.
 
+import {
+  PROVIDER_CLIENT_METADATA_HOSTS,
+  PROVIDER_PINNED_CLIENT_METADATA,
+  PROVIDER_REDIRECT_HOSTS,
+} from "./providers";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createOAuthCore, type OAuthCoreConfig, type OAuthCore } from "./oauth-core";
 import type { OAuthClientInformationFull } from "@modelcontextprotocol/sdk/shared/auth.js";
@@ -163,21 +168,22 @@ export interface ConsentInfo {
   lang: "da" | "en";
 }
 
-/** Connector hosts allowed by default (F007.14). Loopback is always allowed in addition. */
-export const DEFAULT_REDIRECT_HOSTS: readonly string[] = ["claude.ai", "claude.com", "chatgpt.com", "chat.openai.com", "callback.mistral.ai"];
-/** Hosts a CIMD client_id may point at by default (F007.16). */
-export const DEFAULT_CLIENT_METADATA_HOSTS: readonly string[] = ["claude.ai", "claude.com"];
 /**
- * F007.21 — claude.ai's published CIMD document as fetched from cb-2 on 17 Dec 2026 (HTTP 200). From
- * Fly the same URL answers 403 (Cloudflare), so without this pin no Fly-hosted MCP server could be
- * connected from claude.ai. Only claude.ai's own callback on claude.ai's own host.
+ * Connector hosts allowed by default (F007.14): every provider in {@link MCP_CLIENT_PROVIDERS}
+ * (claude.ai, claude.com, chatgpt.com, chat.openai.com, callback.mistral.ai — F007.22/F007.23).
+ * Loopback is always allowed in addition.
  */
-export const PINNED_CLIENT_METADATA: Readonly<Record<string, { client_name?: string; redirect_uris: string[] }>> = {
-  "https://claude.ai/oauth/mcp-oauth-client-metadata": {
-    client_name: "Claude",
-    redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
-  },
-};
+export const DEFAULT_REDIRECT_HOSTS: readonly string[] = PROVIDER_REDIRECT_HOSTS;
+/** Hosts a CIMD client_id may point at by default (F007.16; chatgpt.com since F007.23). */
+export const DEFAULT_CLIENT_METADATA_HOSTS: readonly string[] = PROVIDER_CLIENT_METADATA_HOSTS;
+/**
+ * F007.21 — the providers' CIMD documents as measured (see {@link MCP_CLIENT_PROVIDERS}), used ONLY
+ * when the fetch fails. From Fly claude.ai's answers 403 (Cloudflare), so without its pin no
+ * Fly-hosted MCP server could be connected from claude.ai. Each pin holds only that provider's own
+ * callback on its own host.
+ */
+export const PINNED_CLIENT_METADATA: Readonly<Record<string, { client_name?: string; redirect_uris: string[] }>> =
+  PROVIDER_PINNED_CLIENT_METADATA;
 const CIMD_MAX_BYTES = 64 * 1024;
 const CIMD_TIMEOUT_MS = 5000;
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -363,6 +369,9 @@ export function createOAuthRoutes(config: OAuthWebConfig): OAuthRoutes {
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
     client_id_metadata_document_supported: cimdHosts.length > 0,
+    // F007.23 — RFC 9207: every authorization response carries iss. ChatGPT then uses its stable
+    // client_id and redirect (https://chatgpt.com/oauth/client.json), which can be pinned.
+    authorization_response_iss_parameter_supported: true,
     ...(config.scopesSupported ? { scopes_supported: config.scopesSupported } : {}),
   });
 
@@ -426,11 +435,11 @@ export function createOAuthRoutes(config: OAuthWebConfig): OAuthRoutes {
     const back = new URL(redirectUri);
 
     if (q.get("response_type") !== "code") {
-      return redirectErr(back, "unsupported_response_type", state);
+      return redirectErr(back, "unsupported_response_type", state, issuer);
     }
     const codeChallenge = q.get("code_challenge") ?? "";
     if (q.get("code_challenge_method") !== "S256" || !codeChallenge) {
-      return redirectErr(back, "invalid_request", state); // PKCE S256 mandatory
+      return redirectErr(back, "invalid_request", state, issuer); // PKCE S256 mandatory
     }
 
     const params: AuthorizeParams = {
@@ -445,7 +454,7 @@ export function createOAuthRoutes(config: OAuthWebConfig): OAuthRoutes {
 
     const decision = await config.authorize(req, params);
     if ("response" in decision) return decision.response; // host took over (login page, etc.)
-    if ("deny" in decision) return redirectErr(back, "access_denied", state);
+    if ("deny" in decision) return redirectErr(back, "access_denied", state, issuer);
 
     if (!isPost) {
       // F007.14 — approval by the callback is NOT consent. Show what is being
@@ -494,7 +503,7 @@ export function createOAuthRoutes(config: OAuthWebConfig): OAuthRoutes {
     ) {
       return json(400, { error: "invalid_request", error_description: "consent token missing, expired or not for this request" });
     }
-    if (q.get("decision") !== "approve") return redirectErr(back, "access_denied", state);
+    if (q.get("decision") !== "approve") return redirectErr(back, "access_denied", state, issuer);
 
     const code = await core.signCode({
       clientId,
@@ -505,6 +514,7 @@ export function createOAuthRoutes(config: OAuthWebConfig): OAuthRoutes {
     });
     back.searchParams.set("code", code);
     if (state) back.searchParams.set("state", state);
+    back.searchParams.set("iss", issuer);
     return redirect(back.toString());
   }
 
@@ -636,9 +646,10 @@ function redirect(location: string): Response {
   return new Response(null, { status: 302, headers: { location } });
 }
 
-function redirectErr(base: URL, error: string, state?: string): Response {
+function redirectErr(base: URL, error: string, state: string | undefined, iss: string): Response {
   base.searchParams.set("error", error);
   if (state) base.searchParams.set("state", state);
+  base.searchParams.set("iss", iss); // F007.23 — RFC 9207, on errors too
   return redirect(base.toString());
 }
 
@@ -658,3 +669,4 @@ function errorMessage(err: unknown): string {
 }
 
 export { createInMemoryClientStore } from "./oauth-core";
+export { MCP_CLIENT_PROVIDERS, type McpClientProvider } from "./providers";

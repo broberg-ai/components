@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// broberg-mcp — scaffold a .mcp.json entry + a starter server on @broberg/mcp.
+// broberg-mcp — scaffold a .mcp.json entry + a starter server on @broberg/mcp,
+// or `broberg-mcp probe <url>` to check a server against Claude, ChatGPT and Mistral (F007.23).
 // Thin fs shim over scaffoldMcpJson / starterServerSource (the tested core).
 //
 //   npx broberg-mcp <name> --transport stdio|http|sse [--command ...] [--url ...] [--out server.ts]
@@ -7,7 +8,21 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { scaffoldMcpJson, starterServerSource } from "../dist/index.js";
+import { formatProbeReport, probeMcpProviders, scaffoldMcpJson, starterServerSource } from "../dist/index.js";
+
+// F007.23 — `broberg-mcp probe <mcp-url> [--json]`: does this server connect from Claude, ChatGPT
+// and Mistral Le Chat? Exit 0 only when every provider passes, so it can gate a CI job.
+if (process.argv[2] === "probe") {
+  const args = process.argv.slice(3);
+  const url = args.find((a) => !a.startsWith("--"));
+  if (!url) {
+    console.error("Usage: broberg-mcp probe <mcp-url> [--json]");
+    process.exit(1);
+  }
+  const report = await probeMcpProviders(url);
+  console.log(args.includes("--json") ? JSON.stringify(report, null, 2) : formatProbeReport(report));
+  process.exit(report.ok ? 0 : 2);
+}
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

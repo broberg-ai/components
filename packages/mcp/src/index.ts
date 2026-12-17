@@ -63,3 +63,9 @@ export type { ScaffoldOptions, McpTransport } from "./scaffold";
 export { createWebSseMcpHandler } from "./web-sse";
 export type { WebSseMcpOptions, WebSseMcpHandler } from "./web-sse";
 export { toSseRoutes, mountNodeSse } from "./adapters";
+
+// F007.23 — does an MCP server connect from Claude, ChatGPT and Mistral Le Chat?
+export { MCP_CLIENT_PROVIDERS } from "./providers";
+export type { McpClientProvider } from "./providers";
+export { probeMcpProviders, formatProbeReport } from "./probe";
+export type { ProbeReport, ProbeOptions, ProviderProbe, ProbeCheck, ProbeStatus } from "./probe";
