@@ -251,7 +251,7 @@ does not help: the attacker owns the verifier. Measured at xrt81 (4 Oct 2026).
 What 0.7.0 does, and what it changes for you:
 
 - **Redirect allowlist.** `allowedRedirectHosts` (default `claude.ai`, `claude.com`,
-  `chatgpt.com`, `chat.openai.com`; loopback always allowed; other hosts must be
+  `chatgpt.com`, `chat.openai.com`, and since 0.12.3 `callback.mistral.ai`; loopback always allowed; other hosts must be
   https), checked at `/register` **and** `/authorize` (clients registered before
   0.7.0 included). A connector on another host must be added.
 - **Consent page.** When your callback approves, the member now sees which
@@ -332,6 +332,29 @@ successful fetch wins, a fetched document that mismatches is still refused, and 
 `redirect_uri` must still be exactly the pinned one and on `allowedRedirectHosts`.
 `pinnedClientMetadata: {}` turns the fallback off. **If you set `allowedClientMetadataHosts: []`
 as a workaround, remove it** — claude.ai connects again with the default.
+
+**Runbook — claude.ai will not connect to a Fly-hosted server.**
+
+1. *Symptom:* the connector fails, and the server's answer to `/authorize` names
+   `client_metadata_fetch_failed`.
+2. *Check from the Fly machine itself* (not from your laptop — from there it answers 200):
+   ```sh
+   flyctl ssh console -C "bun -e \"console.log((await fetch('https://claude.ai/oauth/mcp-oauth-client-metadata')).status)\""
+   ```
+   `403` means Cloudflare blocks Fly and the pinned document is what lets claude.ai in.
+3. *Pitfall:* do **not** turn CIMD off with `allowedClientMetadataHosts: []`. claude.ai keeps
+   sending its URL `client_id`, so the connect still fails.
+4. *Fix:* upgrade to `@broberg/mcp` ≥ 0.12.2, remove any `allowedClientMetadataHosts: []`
+   workaround, and deploy. Then **remove the connector in claude.ai completely and add it
+   again**. A connector that is only reconnected keeps its old, failed registration.
+
+**Other chat clients register with DCR — their callback host must be on `allowedRedirectHosts`.**
+Mistral Le Chat registers with the redirect URI
+`https://callback.mistral.ai/v1/integrations_auth/oauth2_callback` (measured 17 Dec 2026). It is on the
+default list since 0.12.3 (F007.22). If you pass your own `allowedRedirectHosts` and
+`callback.mistral.ai` is not on it, `/register` answers `invalid_redirect_uri`. Le Chat
+then falls back to asking the user for a Client ID and secret, and no value typed there works.
+`chat.mistral.ai` is not the callback host.
 
 **Your own consent page with the signed-in member (0.10.0, F007.18).**
 `renderConsent(info, { request, sub })` may be async: `sub` is exactly what your

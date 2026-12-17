@@ -59,6 +59,10 @@ describe("redirect allowlist", () => {
     expect((await register(r, ["http://claude.ai/cb"]))!.status).toBe(400); // non-loopback must be https
     expect((await register(r, [CLAUDE]))!.status).toBe(201);
     expect((await register(r, ["https://chatgpt.com/connector/oauth/x"]))!.status).toBe(201);
+    // F007.22 — Mistral Le Chat's measured DCR callback (17 Dec 2026); chat.mistral.ai is NOT its callback host.
+    expect((await register(r, ["https://callback.mistral.ai/v1/integrations_auth/oauth2_callback"]))!.status).toBe(201);
+    expect((await register(r, ["http://callback.mistral.ai/v1/integrations_auth/oauth2_callback"]))!.status).toBe(400);
+    expect((await register(r, ["https://evil.mistral.ai.example/cb"]))!.status).toBe(400);
     expect((await register(r, ["http://localhost:6274/cb", "http://127.0.0.1:9/cb"]))!.status).toBe(201);
     expect((await register(r, [CLAUDE, EVIL]))!.status).toBe(400); // one bad uri refuses the lot
   });

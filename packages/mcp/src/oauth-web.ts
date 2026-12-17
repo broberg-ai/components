@@ -102,7 +102,7 @@ export interface OAuthWebConfig extends OAuthCoreConfig {
   /**
    * F007.14 — hosts a redirect_uri may point at. Checked at /register AND at
    * /authorize. Default {@link DEFAULT_REDIRECT_HOSTS} (claude.ai, claude.com,
-   * chatgpt.com, chat.openai.com). Loopback (localhost, 127.0.0.1, [::1]) is
+   * chatgpt.com, chat.openai.com, callback.mistral.ai — F007.22, Le Chat's DCR callback). Loopback (localhost, 127.0.0.1, [::1]) is
    * always allowed; every other host must be https.
    */
   allowedRedirectHosts?: string[];
@@ -164,7 +164,7 @@ export interface ConsentInfo {
 }
 
 /** Connector hosts allowed by default (F007.14). Loopback is always allowed in addition. */
-export const DEFAULT_REDIRECT_HOSTS: readonly string[] = ["claude.ai", "claude.com", "chatgpt.com", "chat.openai.com"];
+export const DEFAULT_REDIRECT_HOSTS: readonly string[] = ["claude.ai", "claude.com", "chatgpt.com", "chat.openai.com", "callback.mistral.ai"];
 /** Hosts a CIMD client_id may point at by default (F007.16). */
 export const DEFAULT_CLIENT_METADATA_HOSTS: readonly string[] = ["claude.ai", "claude.com"];
 /**
