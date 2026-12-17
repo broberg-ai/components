@@ -15,7 +15,7 @@ npm i @broberg/mcp @modelcontextprotocol/sdk zod
 ```
 
 - **Transports** *(separate composable factories)*: `createStdioMcpServer` · `createHttpMcpHandler` (Streamable-HTTP, **stateless** per-request) · `createSseMcpHandler` (Node SSE) · `createWebSseMcpHandler` (Web-Streams SSE for Next App Router / Bun / Deno). SSE is session-stateful with a **TTL-swept registry** (no leak); Streamable-HTTP needs no session state at all.
-- **Auth** *(composable, all resolve to one `Principal`)*: `validateBearerKey` + `hasScope` (static, timing-safe) · `resolve3TierAuth` (API-key → session → bootstrap cascade, host callbacks) · `@broberg/mcp/oauth` (OAuth 2.1 PKCE via the SDK's `mcpAuthRouter`).
+- **Auth** *(composable, all resolve to one `Principal`)*: `validateBearerKey` + `hasScope` (static, timing-safe) · `resolve3TierAuth` (API-key → session → bootstrap cascade, host callbacks) · `@broberg/mcp/oauth` (OAuth 2.1 PKCE via the SDK's `mcpAuthRouter`). · **`@broberg/mcp/bid` — BID login, recommended for a new server (0.12.0)**, see [BID login](#bid-login--recommended-for-a-new-server-0120).
 - **One typed `defineTool` registry** drives BOTH the low-level `Server` and the high-level `McpServer` from a single definition — with a `kind` write-guard, optional per-tool `scopes` (AND), a uniform `{ content, isError }` envelope, arg-validation, and an audit hook. Kills the per-repo switch / JSON-schema / coercion boilerplate.
 
 > **Peers you must install yourself.** `@modelcontextprotocol/sdk` (`>=1.12`) is a
@@ -151,6 +151,46 @@ createHttpMcpHandler({
 Without them `serverInfo` is exactly `{ name, version }`, as before. **Not
 measured:** whether claude.ai shows `serverInfo.icons` or the favicon of the
 registrable domain.
+
+## BID login — recommended for a new server (0.12.0)
+
+The fleet has ONE login (BID, id.broberg.ai). `@broberg/mcp/bid` composes `./oauth-web`
+with `@broberg/sso`: your server stays its own OAuth server (DCR, PKCE, consent, tokens
+for claude.ai / ChatGPT / Claude Code), and the person behind `/authorize` is whoever
+the app's BID session says. Opt-in: every other auth model below is unchanged, and an
+app that wired BID by hand keeps working as it is.
+
+```bash
+npm i @broberg/mcp @broberg/sso @modelcontextprotocol/sdk zod hono
+```
+
+```ts
+import { Hono } from "hono";
+import { ssoRoutes } from "@broberg/sso/hono";
+import { createHttpMcpHandler } from "@broberg/mcp";
+import { createBidMcpAuth } from "@broberg/mcp/bid";
+
+const ALLOWED = new Set(process.env.MCP_ALLOWED_SUBS!.split(","));   // BID subs
+const bid = createBidMcpAuth({
+  publicUrl: "https://x.example",
+  oauthSecret: process.env.OAUTH_SECRET!,          // openssl rand -hex 32, from the vault
+  scopes: ["x:read"],
+  allow: (sub) => ALLOWED.has(sub),                // REQUIRED; asked again on every call
+});
+const mcp = createHttpMcpHandler({ name: "x", version: "1.0.0", tools, authenticate: bid.authenticate({ db }) });
+
+const app = new Hono();
+app.route("/auth", ssoRoutes({ loginPath: "/auth" }).app);        // BID login (@broberg/sso)
+app.use("*", async (c, next) => (await bid.oauth.handle(c.req.raw)) ?? next());
+app.all("/mcp", async (c) => (await bid.guard(c.req.raw)) ?? mcp(c.req.raw));
+```
+
+- **No BID session** at `/authorize` → 302 to `${publicUrl}/auth/login?returnTo=…` (`loginPath` if you mounted sso elsewhere).
+- **`allow(sub)` false** → `access_denied`. There is no «anyone with a BID account» default: construction throws without `allow`.
+- **Every `/mcp` call** verifies the bearer AND asks `allow(sub)` again, so removing someone takes effect at their next call.
+- **The session is read as `@broberg/sso` reads it** (F084.188): every same-named cookie is tried and only one carrying your signature counts. A hand-written `readCookie` (first one wins) can be shadowed by a planted sibling.
+- Cookie name/secret come from the app's sso env (`loadSsoConfig()`); pass `sso: { cookieName, cookieSecret }` to override. Several replicas → pass a persistent `clients` store and `oauth.consumeCode`.
+- Not in scope: BID as the OAuth server itself (BID's plan F15). When it lands, this sub-entry is where the switch happens.
 
 ## Pick an auth model
 

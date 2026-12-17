@@ -54,10 +54,13 @@ function packagesWithWorkspaceDeps() {
     const manifest = join(PKG_DIR, dir, "package.json");
     if (!existsSync(manifest)) continue;
     const pkg = JSON.parse(readFileSync(manifest, "utf8"));
-    const all = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
-    const deps = Object.entries(all)
+    // Each field on its own: spreading them into one object let a peer range
+    // (">=0.27.0") overwrite the same name's devDependency "workspace:*", and the
+    // package was never checked (F007.20: @broberg/mcp's optional peer @broberg/sso).
+    const fields = [pkg.dependencies, pkg.devDependencies, pkg.peerDependencies];
+    const deps = [...new Set(fields.flatMap((f) => Object.entries(f ?? {}))
       .filter(([, range]) => String(range).startsWith("workspace:"))
-      .map(([name]) => name);
+      .map(([name]) => name))];
     if (deps.length) out.push({ name: pkg.name, dir, deps });
   }
   return out;

@@ -849,6 +849,9 @@ importers:
 
   packages/mcp:
     devDependencies:
+      '@broberg/sso':
+        specifier: workspace:*
+        version: link:../sso
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.0
         version: 1.32.0(zod@4.6.7)

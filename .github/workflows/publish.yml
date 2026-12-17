@@ -719,6 +719,10 @@ jobs:
       - name: Install (workspace)
         run: pnpm install --frozen-lockfile
 
+      # Its workspace dependencies must be built first: the typecheck and tests import them (F007.20).
+      - name: Build workspace dependencies
+        run: pnpm turbo run build --filter="@broberg/mail-connect^..."
+
       - name: Typecheck
         working-directory: packages/mail-connect
         run: pnpm typecheck
@@ -2203,6 +2207,10 @@ jobs:
       # and @broberg/notifications, so they are built first (turbo ^build).
       - name: Build (with workspace deps)
         run: pnpm turbo run build --filter=@broberg/app-shell...
+
+      # Its workspace dependencies must be built first: the typecheck and tests import them (F007.20).
+      - name: Build workspace dependencies
+        run: pnpm turbo run build --filter="@broberg/app-shell^..."
 
       - name: Typecheck
         working-directory: packages/app-shell
@@ -4508,6 +4516,10 @@ jobs:
       - name: Install (workspace)
         run: pnpm install --frozen-lockfile
 
+      # Its workspace dependencies must be built first: the typecheck and tests import them (F007.20).
+      - name: Build workspace dependencies
+        run: pnpm turbo run build --filter="@broberg/mcp^..."
+
       - name: Typecheck
         working-directory: packages/mcp
         run: pnpm typecheck
@@ -5055,6 +5067,10 @@ jobs:
       - name: Install (workspace)
         run: pnpm install --frozen-lockfile
 
+      # Its workspace dependencies must be built first: the typecheck and tests import them (F007.20).
+      - name: Build workspace dependencies
+        run: pnpm turbo run build --filter="@broberg/data-table^..."
+
       - name: Typecheck
         working-directory: packages/data-table
         run: pnpm typecheck
@@ -5166,6 +5182,10 @@ jobs:
       - name: Install (workspace)
         run: pnpm install --frozen-lockfile
 
+      # Its workspace dependencies must be built first: the typecheck and tests import them (F007.20).
+      - name: Build workspace dependencies
+        run: pnpm turbo run build --filter="@broberg/settings^..."
+
       - name: Typecheck
         working-directory: packages/settings
         run: pnpm typecheck
@@ -5252,6 +5272,10 @@ jobs:
 
       - name: Install (workspace)
         run: pnpm install --frozen-lockfile
+
+      # Its workspace dependencies must be built first: the typecheck and tests import them (F007.20).
+      - name: Build workspace dependencies
+        run: pnpm turbo run build --filter="@broberg/web-clipper^..."
 
       - name: Typecheck
         working-directory: packages/web-clipper
