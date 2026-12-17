@@ -195,6 +195,16 @@ jobs:
   typecheck:
     runs-on: ${{ github.event_name != 'pull_request' && vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 15
+    # F080.8 — CIrkus Turbo remote cache, components' OWN public namespace (runner F001.26).
+    # Write only on a push to main, read elsewhere. On a TAG (the publish gate reaches this file
+    # via workflow_call) no token at all and local cache only: nothing cached enters a release.
+    # `test` is cache:false in turbo.json, so a test result is never replayed. Fork PRs get no secrets.
+    env:
+      TURBO_API: ${{ vars.TURBO_API }}
+      TURBO_TEAM: ${{ github.event.repository.name }}
+      TURBO_TOKEN: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.TURBO_TOKEN_WRITE || secrets.TURBO_TOKEN_READ) || '' }}
+      TURBO_CACHE: ${{ startsWith(github.ref, 'refs/tags/') && 'local:rw' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && 'remote:rw,local:rw' || 'remote:r,local:rw') }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -226,6 +236,16 @@ jobs:
     needs: shards
     runs-on: ${{ github.event_name != 'pull_request' && vars.CI_RUNNER && fromJSON(vars.CI_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 20
+    # F080.8 — CIrkus Turbo remote cache, components' OWN public namespace (runner F001.26).
+    # Write only on a push to main, read elsewhere. On a TAG (the publish gate reaches this file
+    # via workflow_call) no token at all and local cache only: nothing cached enters a release.
+    # `test` is cache:false in turbo.json, so a test result is never replayed. Fork PRs get no secrets.
+    env:
+      TURBO_API: ${{ vars.TURBO_API }}
+      TURBO_TEAM: ${{ github.event.repository.name }}
+      TURBO_TOKEN: ${{ !startsWith(github.ref, 'refs/tags/') && (github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.TURBO_TOKEN_WRITE || secrets.TURBO_TOKEN_READ) || '' }}
+      TURBO_CACHE: ${{ startsWith(github.ref, 'refs/tags/') && 'local:rw' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && 'remote:rw,local:rw' || 'remote:r,local:rw') }}
+      TURBO_REMOTE_CACHE_SIGNATURE_KEY: ${{ secrets.TURBO_REMOTE_CACHE_SIGNATURE_KEY }}
     strategy:
       # fail-fast OFF: one red shard must not cancel the others, or a single
       # failure hides every other failure in the same push and the next run
