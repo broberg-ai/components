@@ -7,7 +7,7 @@ import { registerTools } from "./register";
 import { SessionRegistry } from "./session-registry";
 import type { AnyToolDef, ToolContext } from "./types";
 import type { AuditFn } from "./audit";
-import { serverInfo, type ServerIdentityOptions } from "./server-info";
+import { serverCapabilities, serverInfo, type ServerIdentityOptions } from "./server-info";
 
 const ENCODER = new TextEncoder();
 
@@ -145,7 +145,7 @@ export function createWebSseMcpHandler<Ctx = unknown>(
       const transport = new WebSseServerTransport(messagesPath);
       const server = new Server(
         serverInfo(opts),
-        { capabilities: { tools: {} }, instructions: opts.instructions },
+        { capabilities: serverCapabilities(opts), instructions: opts.instructions },
       );
       registerTools(server, opts.tools, { getContext: () => context, audit: opts.audit });
 

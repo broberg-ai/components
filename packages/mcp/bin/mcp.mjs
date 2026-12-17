@@ -16,10 +16,10 @@ if (process.argv[2] === "probe") {
   const args = process.argv.slice(3);
   const url = args.find((a) => !a.startsWith("--"));
   if (!url) {
-    console.error("Usage: broberg-mcp probe <mcp-url> [--json]");
+    console.error("Usage: broberg-mcp probe <mcp-url> [--json]   (optional env BROBERG_MCP_PROBE_TOKEN: also checks tools.listChanged)");
     process.exit(1);
   }
-  const report = await probeMcpProviders(url);
+  const report = await probeMcpProviders(url, { bearer: process.env.BROBERG_MCP_PROBE_TOKEN || undefined });
   console.log(args.includes("--json") ? JSON.stringify(report, null, 2) : formatProbeReport(report));
   process.exit(report.ok ? 0 : 2);
 }

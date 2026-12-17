@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInMemoryClientStore, createOAuthRoutes, type OAuthWebConfig } from "../src/oauth-web";
 import { formatProbeReport, probeMcpProviders } from "../src/probe";
 import { MCP_CLIENT_PROVIDERS } from "../src/providers";
+import { createHttpMcpHandler } from "../src/http";
+import { defineTool } from "../src/tools";
+import { z } from "zod";
 
 const SECRET = "test-secret-test-secret-test-secret-0123456789";
 const ISSUER = "https://club.example";
@@ -108,6 +111,39 @@ describe("a server with no OAuth discovery (Lens, 17 Dec 2026: 401 without WWW-A
     const r = await probeMcpProviders(MCP, { fetch: f });
     expect(r.ok).toBe(false);
     expect(r.discovery.at(-1)!.detail).toMatch(/answered 404 — no OAuth discovery/);
+  });
+});
+
+describe("tools.listChanged via an authenticated initialize (F007.24)", () => {
+  const tool = defineTool({ name: "echo", description: "echo", inputSchema: { text: z.string() }, handler: ({ text }) => text });
+  function withMcp(listChanged?: boolean) {
+    const { routes } = server();
+    const mcp = createHttpMcpHandler({ name: "t", version: "0", tools: [tool], ...(listChanged === undefined ? {} : { toolsListChanged: listChanged }) });
+    return (async (input: string | URL | Request, init?: RequestInit) => {
+      const req = new Request(input instanceof Request ? input.url : String(input), init);
+      const hit = await routes.handle(req);
+      if (hit) return hit;
+      if (new URL(req.url).pathname === "/mcp") return req.headers.get("authorization") === "Bearer good" ? mcp(req) : routes.challenge();
+      return new Response("not found", { status: 404 });
+    }) as typeof fetch;
+  }
+  const cap = (r: Awaited<ReturnType<typeof probeMcpProviders>>) => r.discovery.find((c) => c.path === "capabilities")!;
+
+  it("with a token: pass when the server announces it", async () => {
+    const r = await probeMcpProviders(MCP, { fetch: withMcp(), bearer: "good" });
+    expect(cap(r).status).toBe("pass");
+    expect(r.ok, formatProbeReport(r)).toBe(true);
+  });
+  it("with a token: FAIL when it does not — and the whole report fails", async () => {
+    const r = await probeMcpProviders(MCP, { fetch: withMcp(false), bearer: "good" });
+    expect(cap(r).status).toBe("fail");
+    expect(cap(r).detail).toMatch(/stale tool list/);
+    expect(r.ok).toBe(false);
+  });
+  it("without a token: skipped, never passed", async () => {
+    const r = await probeMcpProviders(MCP, { fetch: withMcp() });
+    expect(cap(r).status).toBe("skip");
+    expect(formatProbeReport(r)).toMatch(/capabilities\s+SKIP/);
   });
 });
 

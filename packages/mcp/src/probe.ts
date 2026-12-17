@@ -46,6 +46,12 @@ export interface ProbeOptions {
   providers?: readonly McpClientProvider[];
   /** Per-request timeout. Default 10 s. */
   timeoutMs?: number;
+  /**
+   * F007.24 — a bearer token for the server. With it the probe sends an authenticated `initialize`
+   * and checks `capabilities.tools.listChanged`; without it that check is skipped (it cannot be seen
+   * from outside). The bin reads it from BROBERG_MCP_PROBE_TOKEN, never from the command line.
+   */
+  bearer?: string;
 }
 
 interface AsMetadata {
@@ -123,6 +129,8 @@ export async function probeMcpProviders(mcpUrl: string, opts: ProbeOptions = {})
   const s256 = as.code_challenge_methods_supported?.includes("S256") === true;
   discovery.push({ path: "discovery", status: s256 ? "pass" : "fail", detail: s256 ? "PKCE S256 advertised" : "code_challenge_methods_supported lacks S256 — ChatGPT refuses such a server" });
 
+  discovery.push(await listChangedCheck(req, mcpUrl, opts.bearer));
+
   const results: ProviderProbe[] = [];
   for (const p of providers) {
     const checks: ProbeCheck[] = [];
@@ -173,6 +181,39 @@ export async function probeMcpProviders(mcpUrl: string, opts: ProbeOptions = {})
   }
 
   return { url: mcpUrl, ok: discovery.every((c) => c.status !== "fail") && results.every((r) => r.status === "pass"), discovery, providers: results };
+}
+
+/** F007.24 — does the server announce tools.listChanged? Needs a token to see `initialize`. */
+async function listChangedCheck(
+  req: (url: string, init?: RequestInit) => Promise<Response>,
+  mcpUrl: string,
+  bearer: string | undefined,
+): Promise<ProbeCheck> {
+  if (!bearer) return { path: "capabilities", status: "skip", detail: "tools.listChanged not checked — needs a token (BROBERG_MCP_PROBE_TOKEN)" };
+  try {
+    const r = await req(mcpUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${bearer}` },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "broberg-mcp-probe", version: "1" } } }),
+    });
+    if (!r.ok) return { path: "capabilities", status: "fail", detail: `initialize with the token answered ${r.status}` };
+    const text = await r.text();
+    const bodies = text.trimStart().startsWith("{") ? [text] : text.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim());
+    let listChanged: unknown;
+    for (const b of bodies) {
+      try {
+        const m = JSON.parse(b) as { id?: number; result?: { capabilities?: { tools?: { listChanged?: unknown } } } };
+        if (m.id === 1 && m.result) listChanged = m.result.capabilities?.tools?.listChanged;
+      } catch {
+        /* not a JSON frame */
+      }
+    }
+    return listChanged === true
+      ? { path: "capabilities", status: "pass", detail: "initialize announces tools.listChanged: true" }
+      : { path: "capabilities", status: "fail", detail: "initialize does not announce tools.listChanged — a chat app may keep a stale tool list after a deploy" };
+  } catch (e) {
+    return { path: "capabilities", status: "fail", detail: `initialize with the token: ${errText(e)}` };
+  }
 }
 
 /**
@@ -229,7 +270,7 @@ function errText(e: unknown): string {
 /** One line per provider, then the failing checks — for a terminal or a CI log. */
 export function formatProbeReport(r: ProbeReport): string {
   const lines = [`${r.ok ? "PASS" : "FAIL"}  ${r.url}`];
-  for (const c of r.discovery) if (c.status === "fail") lines.push(`  discovery  FAIL  ${c.detail}`);
+  for (const c of r.discovery) if (c.status !== "pass") lines.push(`  ${c.path.padEnd(9)}  ${c.status.toUpperCase()}  ${c.detail}`);
   for (const p of r.providers) {
     lines.push(`  ${p.provider.padEnd(8)} ${p.status.toUpperCase()}`);
     for (const c of p.checks) lines.push(`    ${c.path.padEnd(9)} ${c.status.padEnd(4)}  ${c.detail}`);

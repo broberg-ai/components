@@ -385,6 +385,27 @@ works against any MCP server, on this kit or not. In code: `probeMcpProviders(ur
 needs a real account per provider. **Side effect:** each DCR check registers one client named
 `broberg-mcp-probe (<provider>)`.
 
+**A new tool must not hide behind a stored list — `tools.listChanged` (0.14.0, F007.24).**
+`createHttpMcpHandler`, `createSseMcpHandler` and `createWebSseMcpHandler` now answer `initialize`
+with `capabilities.tools.listChanged: true` (the SDK's high-level `McpServer` always did; our
+handlers declared `{ tools: {} }`). It tells a client the list can change, so it should not lean on
+a list it stored earlier. `toolsListChanged: false` turns it off.
+
+What happened (firstcoat, 17 Dec 2026): a tool was added and deployed; a chat app ran `initialize`
+after the deploy but never `tools/list`, and the new tool stayed invisible until the connector was
+removed and added again.
+
+**What each chat app does with it — not measured yet.** A stateless Streamable-HTTP server has no
+open channel to push `notifications/tools/list_changed` to a client that connected before the
+deploy; whether Claude, ChatGPT or Le Chat re-fetch the list on a new conversation once the server
+announces `listChanged` is **not measured** for any of them. How to measure: deploy a server with a
+new tool, start a new conversation in the app, and look in the server log for `tools/list`.
+Until that is measured, removing and re-adding the connector is the only proven way to refresh.
+
+The probe checks it when you give it a token (never on the command line):
+`BROBERG_MCP_PROBE_TOKEN=… npx -p @broberg/mcp broberg-mcp probe https://your-app.example/mcp`
+— without a token the check is reported as SKIP, never PASS.
+
 **Your own consent page with the signed-in member (0.10.0, F007.18).**
 `renderConsent(info, { request, sub })` may be async: `sub` is exactly what your
 `authorize` callback returned and `request` is the incoming /authorize request

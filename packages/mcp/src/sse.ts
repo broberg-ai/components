@@ -5,7 +5,7 @@ import { registerTools } from "./register";
 import { SessionRegistry } from "./session-registry";
 import type { AnyToolDef, ToolContext } from "./types";
 import type { AuditFn } from "./audit";
-import { serverInfo, type ServerIdentityOptions } from "./server-info";
+import { serverCapabilities, serverInfo, type ServerIdentityOptions } from "./server-info";
 
 export interface SseMcpOptions<Ctx = unknown> extends ServerIdentityOptions {
   name: string;
@@ -71,7 +71,7 @@ export function createSseMcpHandler<Ctx = unknown>(opts: SseMcpOptions<Ctx>): Ss
       const transport = new SSEServerTransport(messagesPath, res);
       const server = new Server(
         serverInfo(opts),
-        { capabilities: { tools: {} }, instructions: opts.instructions },
+        { capabilities: serverCapabilities(opts), instructions: opts.instructions },
       );
       registerTools(server, opts.tools, { getContext: () => context, audit: opts.audit });
 

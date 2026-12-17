@@ -3,7 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { registerTools } from "./register";
 import type { AnyToolDef, ToolContext } from "./types";
 import type { AuditFn } from "./audit";
-import { serverInfo, type ServerIdentityOptions } from "./server-info";
+import { serverCapabilities, serverInfo, type ServerIdentityOptions } from "./server-info";
 
 export interface HttpMcpOptions<Ctx = unknown> extends ServerIdentityOptions {
   name: string;
@@ -47,7 +47,7 @@ export function createHttpMcpHandler<Ctx = unknown>(
     // Fresh server + transport per request — the stateless, leak-free path.
     const server = new Server(
       serverInfo(opts),
-      { capabilities: { tools: {} }, instructions: opts.instructions },
+      { capabilities: serverCapabilities(opts), instructions: opts.instructions },
     );
     registerTools(server, opts.tools, { getContext: () => context, audit: opts.audit });
 
