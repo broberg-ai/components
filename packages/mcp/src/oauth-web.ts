@@ -115,6 +115,14 @@ export interface OAuthWebConfig extends OAuthCoreConfig {
    * CIMD off.
    */
   allowedClientMetadataHosts?: string[];
+  /**
+   * F007.21 — client metadata documents known in advance, keyed by CIMD client_id. Used ONLY when the
+   * fetch of that document FAILS (a successful fetch always wins; a fetched document that mismatches is
+   * still refused). Default {@link PINNED_CLIENT_METADATA} (claude.ai, measured 17 Dec 2026): Cloudflare
+   * in front of claude.ai answers 403 to Fly's egress IPs, so from Fly the fetch can never succeed.
+   * `{}` turns the fallback off.
+   */
+  pinnedClientMetadata?: Record<string, { client_name?: string; redirect_uris: string[] }>;
   /** F007.16 — how long a fetched client metadata document is reused. Default 10 min. */
   clientMetadataCacheMs?: number;
   /** F007.14 — language of the built-in consent page. Default "da". */
@@ -159,6 +167,17 @@ export interface ConsentInfo {
 export const DEFAULT_REDIRECT_HOSTS: readonly string[] = ["claude.ai", "claude.com", "chatgpt.com", "chat.openai.com"];
 /** Hosts a CIMD client_id may point at by default (F007.16). */
 export const DEFAULT_CLIENT_METADATA_HOSTS: readonly string[] = ["claude.ai", "claude.com"];
+/**
+ * F007.21 — claude.ai's published CIMD document as fetched from cb-2 on 17 Dec 2026 (HTTP 200). From
+ * Fly the same URL answers 403 (Cloudflare), so without this pin no Fly-hosted MCP server could be
+ * connected from claude.ai. Only claude.ai's own callback on claude.ai's own host.
+ */
+export const PINNED_CLIENT_METADATA: Readonly<Record<string, { client_name?: string; redirect_uris: string[] }>> = {
+  "https://claude.ai/oauth/mcp-oauth-client-metadata": {
+    client_name: "Claude",
+    redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
+  },
+};
 const CIMD_MAX_BYTES = 64 * 1024;
 const CIMD_TIMEOUT_MS = 5000;
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -219,7 +238,26 @@ export function createOAuthRoutes(config: OAuthWebConfig): OAuthRoutes {
   const cimdTtl = config.clientMetadataCacheMs ?? 10 * 60 * 1000;
   const cimdCache = new Map<string, { client: OAuthClientInformationFull; exp: number }>();
   const isCimdId = (id: string) => id.startsWith("https://");
+  const pinned = config.pinnedClientMetadata ?? PINNED_CLIENT_METADATA;
+  /** F007.21 — a failed fetch falls back to the pinned document, if this id has one. */
   async function fetchCimdClient(id: string): Promise<{ client: OAuthClientInformationFull } | { reason: string }> {
+    const r = await fetchCimdClientOnce(id);
+    if ("reason" in r && r.reason === "client_metadata_fetch_failed") {
+      const pin = Object.prototype.hasOwnProperty.call(pinned, id) ? pinned[id] : undefined;
+      if (pin && Array.isArray(pin.redirect_uris) && pin.redirect_uris.length > 0) {
+        const client = {
+          client_id: id,
+          client_name: pin.client_name,
+          redirect_uris: [...pin.redirect_uris],
+          token_endpoint_auth_method: "none",
+        } as OAuthClientInformationFull;
+        cimdCache.set(id, { client, exp: Date.now() + cimdTtl });
+        return { client };
+      }
+    }
+    return r;
+  }
+  async function fetchCimdClientOnce(id: string): Promise<{ client: OAuthClientInformationFull } | { reason: string }> {
     let url: URL;
     try {
       url = new URL(id);

@@ -321,6 +321,18 @@ Refusals name their reason in `error_description`
 (`client_metadata_host_not_allowed`, `client_metadata_fetch_failed`,
 `client_metadata_mismatch`).
 
+**On Fly, claude.ai's document cannot be fetched — 0.12.2 pins it (F007.21).** Measured
+17 Dec 2026: Cloudflare in front of claude.ai answers **403** to Fly's egress IPs, any
+User-Agent, so every Fly-hosted server failed the claude.ai connect with
+`client_metadata_fetch_failed` — and turning CIMD off does not help, because claude.ai
+keeps reusing its URL `client_id`. `oauth-web` now carries claude.ai's measured document
+(`PINNED_CLIENT_METADATA`: client_name Claude, redirect_uris
+`https://claude.ai/api/mcp/auth_callback`) and uses it **only when the fetch fails**: a
+successful fetch wins, a fetched document that mismatches is still refused, and the
+`redirect_uri` must still be exactly the pinned one and on `allowedRedirectHosts`.
+`pinnedClientMetadata: {}` turns the fallback off. **If you set `allowedClientMetadataHosts: []`
+as a workaround, remove it** — claude.ai connects again with the default.
+
 **Your own consent page with the signed-in member (0.10.0, F007.18).**
 `renderConsent(info, { request, sub })` may be async: `sub` is exactly what your
 `authorize` callback returned and `request` is the incoming /authorize request

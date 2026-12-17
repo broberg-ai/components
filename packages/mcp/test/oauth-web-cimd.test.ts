@@ -118,6 +118,7 @@ describe("CIMD authorize", () => {
 });
 
 describe("CIMD SSRF guard — refused WITHOUT fetching anything else", () => {
+  // The fetch-guard tests below turn the F007.21 pin off: they test the FETCH, and the pin would otherwise answer for claude.ai.
   const reason = async (clientId: string, r = setup()) => {
     const res = await r.handle(new Request(authUrl(clientId, CLAUDE_CB, pkce().challenge)));
     expect(res!.status).toBe(400);
@@ -143,19 +144,19 @@ describe("CIMD SSRF guard — refused WITHOUT fetching anything else", () => {
   it("a failing fetch (refused redirect, timeout, non-200) is refused", async () => {
     fetchMock = vi.fn(async () => { throw new TypeError("fetch failed: redirect mode is error"); });
     vi.stubGlobal("fetch", fetchMock);
-    expect(await reason(CIMD)).toBe("client_metadata_fetch_failed");
+    expect(await reason(CIMD, setup({ pinnedClientMetadata: {} }))).toBe("client_metadata_fetch_failed");
     serve("nope", { status: 404 });
-    expect(await reason(CIMD)).toBe("client_metadata_fetch_failed");
+    expect(await reason(CIMD, setup({ pinnedClientMetadata: {} }))).toBe("client_metadata_fetch_failed");
   });
 
   it("a streamed body over 64 KB is refused", async () => {
     serve({ ...doc(), pad: "x".repeat(70 * 1024) });
-    expect(await reason(CIMD)).toBe("client_metadata_fetch_failed");
+    expect(await reason(CIMD, setup({ pinnedClientMetadata: {} }))).toBe("client_metadata_fetch_failed");
   });
 
   it("a declared content-length over 64 KB is refused before the body is read, even if the body is small", async () => {
     serve(doc(), { headers: { "content-type": "application/json", "content-length": String(80 * 1024) } });
-    expect(await reason(CIMD)).toBe("client_metadata_fetch_failed");
+    expect(await reason(CIMD, setup({ pinnedClientMetadata: {} }))).toBe("client_metadata_fetch_failed");
   });
 });
 
@@ -202,5 +203,70 @@ describe("F007.18 — renderConsent(info, { request, sub })", () => {
   it("a throwing renderConsent fails the request — no page, no code", async () => {
     const r = setup({ renderConsent: async () => { throw new Error("db down"); } });
     await expect(r.handle(new Request(authUrl(CIMD, CLAUDE_CB, pkce().challenge)))).rejects.toThrow("db down");
+  });
+});
+
+// F007.21 — measured 17 Dec 2026 (firstcoat on Fly): Cloudflare in front of claude.ai answers 403 to Fly's
+// egress IPs, so the CIMD fetch fails every time and claude.ai cannot connect. claude.ai's measured document
+// is pinned and used ONLY when the fetch fails.
+describe("F007.21 — pinned claude.ai metadata when the CIMD fetch fails", () => {
+  const forbidden = () => serve("Forbidden", { status: 403, headers: { "content-type": "text/html" } });
+
+  it("fetch 403 → consent page, code and token for claude.ai's own callback (red before the pin)", async () => {
+    forbidden();
+    const r = setup();
+    const { verifier, challenge } = pkce();
+    const page = await r.handle(new Request(authUrl(CIMD, CLAUDE_CB, challenge)));
+    expect(page!.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const f = hiddenFields(await page!.text());
+    f.set("decision", "approve");
+    const post = await r.handle(new Request(`${ISSUER}/authorize`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: f.toString() }));
+    const loc = new URL(post!.headers.get("location")!);
+    expect(loc.origin + loc.pathname).toBe(CLAUDE_CB);
+    const code = loc.searchParams.get("code")!;
+    const tok = await r.handle(new Request(`${ISSUER}/token`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", code, code_verifier: verifier, client_id: CIMD, redirect_uri: CLAUDE_CB }).toString() }));
+    expect(tok!.status).toBe(200);
+  });
+
+  it("a network error is handled the same way", async () => {
+    fetchMock = vi.fn(async () => { throw new TypeError("fetch failed"); });
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await setup().handle(new Request(authUrl(CIMD, CLAUDE_CB, pkce().challenge))))!.status).toBe(200);
+  });
+
+  it("the pin is not a bypass: a redirect_uri outside the pinned list is refused", async () => {
+    forbidden();
+    const res = await setup().handle(new Request(authUrl(CIMD, "https://claude.ai/other", pkce().challenge)));
+    expect(res!.status).toBe(400);
+  });
+
+  it("an UNPINNED CIMD id whose fetch fails still gets client_metadata_fetch_failed", async () => {
+    forbidden();
+    const other = "https://claude.com/oauth/some-other-client";
+    const res = await setup().handle(new Request(authUrl(other, "https://claude.com/api/mcp/auth_callback", pkce().challenge)));
+    expect(res!.status).toBe(400);
+    expect(await res!.text()).toContain("client_metadata_fetch_failed");
+  });
+
+  it("a fetched document that MISMATCHES is still refused — never replaced by the pin", async () => {
+    serve(doc({ client_id: CIMD + "/x" }));
+    const res = await setup().handle(new Request(authUrl(CIMD, CLAUDE_CB, pkce().challenge)));
+    expect(res!.status).toBe(400);
+    expect(await res!.text()).toContain("client_metadata_mismatch");
+  });
+
+  it("a successful fetch wins over the pin (its redirect_uris, not the pinned ones)", async () => {
+    serve(doc({ redirect_uris: ["https://claude.ai/api/mcp/new_callback"] }));
+    const r = setup();
+    expect((await r.handle(new Request(authUrl(CIMD, "https://claude.ai/api/mcp/new_callback", pkce().challenge))))!.status).toBe(200);
+    expect((await r.handle(new Request(authUrl(CIMD, CLAUDE_CB, pkce().challenge))))!.status).toBe(400);
+  });
+
+  it("pinnedClientMetadata: {} turns the fallback off", async () => {
+    forbidden();
+    const res = await setup({ pinnedClientMetadata: {} }).handle(new Request(authUrl(CIMD, CLAUDE_CB, pkce().challenge)));
+    expect(res!.status).toBe(400);
+    expect(await res!.text()).toContain("client_metadata_fetch_failed");
   });
 });
