@@ -395,12 +395,17 @@ What happened (firstcoat, 17 Dec 2026): a tool was added and deployed; a chat ap
 after the deploy but never `tools/list`, and the new tool stayed invisible until the connector was
 removed and added again.
 
-**What each chat app does with it — not measured yet.** A stateless Streamable-HTTP server has no
-open channel to push `notifications/tools/list_changed` to a client that connected before the
-deploy; whether Claude, ChatGPT or Le Chat re-fetch the list on a new conversation once the server
-announces `listChanged` is **not measured** for any of them. How to measure: deploy a server with a
-new tool, start a new conversation in the app, and look in the server log for `tools/list`.
-Until that is measured, removing and re-adding the connector is the only proven way to refresh.
+**What each chat app does with it — measured 17 Dec 2026** (firstcoat on 0.14.0: a tool added and
+deployed, then a NEW conversation in each app without removing the connector):
+
+| App | New tool visible? |
+|---|---|
+| Claude (claude.ai) | Yes, automatically — the log shows initialize → tools/list |
+| Mistral Le Chat | Yes, automatically |
+| ChatGPT | **No** — not even after ChatGPT's own «refresh». Remove the connector and add it again. |
+
+The log line without a following tools/list could not be tied to ChatGPT by name (the server did not
+log `clientInfo.name`), so ChatGPT's row rests on what the person saw, not on the log.
 
 The probe checks it when you give it a token (never on the command line):
 `BROBERG_MCP_PROBE_TOKEN=… npx -p @broberg/mcp broberg-mcp probe https://your-app.example/mcp`
