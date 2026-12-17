@@ -15,7 +15,7 @@ npm i @broberg/mcp @modelcontextprotocol/sdk zod
 ```
 
 - **Transports** *(separate composable factories)*: `createStdioMcpServer` · `createHttpMcpHandler` (Streamable-HTTP, **stateless** per-request) · `createSseMcpHandler` (Node SSE) · `createWebSseMcpHandler` (Web-Streams SSE for Next App Router / Bun / Deno). SSE is session-stateful with a **TTL-swept registry** (no leak); Streamable-HTTP needs no session state at all.
-- **Auth** *(composable, all resolve to one `Principal`)*: `validateBearerKey` + `hasScope` (static, timing-safe) · `resolve3TierAuth` (API-key → session → bootstrap cascade, host callbacks) · `@broberg/mcp/oauth` (OAuth 2.1 PKCE via the SDK's `mcpAuthRouter`). · **`@broberg/mcp/bid` — BID login, recommended for a new server (0.12.0)**, see [BID login](#bid-login--recommended-for-a-new-server-0120).
+- **Auth** *(composable, all resolve to one `Principal`)*: `validateBearerKey` + `hasScope` (static, timing-safe) · `resolve3TierAuth` (API-key → session → bootstrap cascade, host callbacks) · `@broberg/mcp/oauth` (OAuth 2.1 PKCE via the SDK's `mcpAuthRouter`). · **`@broberg/mcp/bid` — BID login, recommended for a new server (0.12.1)**, see [BID login](#bid-login--recommended-for-a-new-server-0121).
 - **One typed `defineTool` registry** drives BOTH the low-level `Server` and the high-level `McpServer` from a single definition — with a `kind` write-guard, optional per-tool `scopes` (AND), a uniform `{ content, isError }` envelope, arg-validation, and an audit hook. Kills the per-repo switch / JSON-schema / coercion boilerplate.
 
 > **Peers you must install yourself.** `@modelcontextprotocol/sdk` (`>=1.12`) is a
@@ -152,7 +152,7 @@ Without them `serverInfo` is exactly `{ name, version }`, as before. **Not
 measured:** whether claude.ai shows `serverInfo.icons` or the favicon of the
 registrable domain.
 
-## BID login — recommended for a new server (0.12.0)
+## BID login — recommended for a new server (0.12.1)
 
 The fleet has ONE login (BID, id.broberg.ai). `@broberg/mcp/bid` composes `./oauth-web`
 with `@broberg/sso`: your server stays its own OAuth server (DCR, PKCE, consent, tokens

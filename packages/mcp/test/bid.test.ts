@@ -53,7 +53,8 @@ async function tokenFor(bid: ReturnType<typeof make>, cookieHeader: string): Pro
   const html = await page!.text();
   const fields = new URLSearchParams();
   for (const m of html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)) {
-    fields.set(m[1]!, m[2]!.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">"));
+    // &amp; LAST, so «&amp;lt;» stays «&lt;» (CodeQL js/double-escaping).
+    fields.set(m[1]!, m[2]!.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
   }
   fields.set("decision", "approve");
   const post = await bid.oauth.handle(
@@ -98,6 +99,11 @@ describe("@broberg/mcp/bid — /authorize uses the BID session", () => {
     const client = await register(bid);
     const res = await bid.oauth.handle(new Request(authorizeUrl(client.client_id, pkce().challenge)));
     expect(new URL(res!.headers.get("location")!).pathname).toBe("/sso/login");
+    // Trailing slashes on loginPath are trimmed (no double slash in the redirect).
+    const slashed = make(new Set(["alice"]), { loginPath: "/sso///" });
+    const c2 = await register(slashed);
+    const res2 = await slashed.oauth.handle(new Request(authorizeUrl(c2.client_id, pkce().challenge)));
+    expect(new URL(res2!.headers.get("location")!).pathname).toBe("/sso/login");
   });
 
   it("a BID session whose sub allow() refuses → access_denied, no code", async () => {

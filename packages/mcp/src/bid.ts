@@ -73,7 +73,9 @@ export function createBidMcpAuth(config: BidMcpAuthConfig): BidMcpAuth {
     throw new Error("createBidMcpAuth: at least one scope is required");
   }
   const publicUrl = new URL(config.publicUrl).origin;
-  const loginPath = (config.loginPath ?? "/auth").replace(/\/+$/, "");
+  // Trailing slashes trimmed by a loop, not /\/+$/ (CodeQL js/polynomial-redos on config input).
+  let loginPath = config.loginPath ?? "/auth";
+  while (loginPath.endsWith("/")) loginPath = loginPath.slice(0, -1);
   const mcpPath = config.mcpPath ?? "/mcp";
   const sso = config.sso ?? (() => { const c = loadSsoConfig(); return { cookieName: c.cookieName, cookieSecret: c.cookieSecret }; })();
   const scope = config.scopes.join(" ");
