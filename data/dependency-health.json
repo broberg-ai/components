@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-17T14:03:48.959Z",
+ "checked_at": "2026-12-18T07:06:55.944Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -1190,7 +1190,7 @@
    "verdict": "OK"
   },
   "@broberg/mcp": {
-   "version": "0.12.0",
+   "version": "0.14.0",
    "status": "ok",
    "prod": {
     "critical": 0,
