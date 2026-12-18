@@ -177,6 +177,11 @@ daily check and one more reason never to call it on a page view.
 - Show the version and the «gælder fra» date (`version`, `effectiveFrom`). While `draft` is true, show
   the «UDKAST» marker (`renderHtml` does it for you).
 - Link all of them in your footer. **Never link users to legal.broberg.ai**; it redirects to broberg.ai.
+- **A site you run FOR a customer (`controller` set, e.g. a clinic's website) shows `privacy` only** —
+  with the customer as controller and the `cookies` table. Not `terms`, `trust`, `dpa` or `support`:
+  those are WEB HOUSE ApS's own texts to its customers («vi» is WEB HOUSE, and `trust` is not
+  controller-aware), so on the clinic's site they would speak for the wrong party to the clinic's
+  visitors. Footer: privacy + the cookie settings link. (Answered for fdaa, 18 Dec 2026.)
 
 ### 6. Acceptance and consent: always «Samtykke» in BID
 
