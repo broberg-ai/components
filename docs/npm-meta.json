@@ -223,8 +223,8 @@
  },
  "@broberg/pdf": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/pdf",
-  "version": "0.2.0",
-  "publishedAt": "2026-12-18T11:20:02.741Z",
+  "version": "0.3.2",
+  "publishedAt": "2026-12-18T13:24:01.167Z",
   "provenance": "yes"
  },
  "@broberg/lens-client": {
@@ -247,14 +247,14 @@
  },
  "@broberg/lens-daemon": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/lens-daemon",
-  "version": "0.1.100",
-  "publishedAt": "2026-12-09T15:42:23.624Z",
+  "version": "0.1.101",
+  "publishedAt": "2026-12-18T13:37:24.674Z",
   "provenance": "yes"
  },
  "@broberg/lens-measure": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/lens-measure",
-  "version": "0.3.0",
-  "publishedAt": "2026-12-02T04:10:53.564Z",
+  "version": "0.3.2",
+  "publishedAt": "2026-12-18T13:20:35.730Z",
   "provenance": "yes"
  },
  "@broberg/lens-svg": {
@@ -433,8 +433,8 @@
  },
  "@broberg/clinic-admin": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/clinic-admin",
-  "version": "0.7.0",
-  "publishedAt": "2026-12-18T12:53:53.724Z",
+  "version": "0.11.0",
+  "publishedAt": "2026-12-18T15:16:15.334Z",
   "provenance": "yes"
  },
  "@broberg/cms-inline-edit": {

@@ -358,6 +358,46 @@ const r = await mailer.send({
   subjects are RFC 2047-encoded.
 - **Not yet:** attachments (refused with a reason) and drafts (a separate decision).
 
+## `lettermintTransport()` (0.27.0, F005.30) — an EU mail provider (Lettermint, Amsterdam)
+
+Lettermint B.V. processes and stores mail data only in the EU (Amsterdam, backups in Germany). Owner,
+18 Dec 2026: a **test at firstcoat**, not a fleet switch. Like Gmail, it sits behind every gate in
+`send()` (kill-switch, not-live/allowlist, integrity).
+
+```ts
+import { createMailer, lettermintTransport, verifyLettermintWebhook, lettermintVerdict } from "@broberg/mail";
+
+const mailer = createMailer({
+  transport: lettermintTransport({ apiKey: process.env.LETTERMINT_TOKEN }), // PROJECT API token
+  live: true,
+  from: "FIRST COAT <hej@firstcoat.gallery>",
+});
+await mailer.send({ to, subject, html, idempotencyKey: `welcome:${userId}` });
+```
+
+- Sends `POST https://api.lettermint.co/v1/send` with header `x-lettermint-token`; `idempotencyKey`
+  becomes `Idempotency-Key` (24 h). `to`/`cc`/`bcc`/`replyTo` become arrays, attachments are base64
+  with `content_type`/`content_id`, the package's `tags` ride as Lettermint `metadata` (never mail
+  headers). `route` picks a Lettermint route. The token never appears in an error.
+- **Status:** Lettermint has no per-message status endpoint for a project token, so `getStatus` /
+  `deliveryStatus` (Resend) do not apply. The webhook is the status source:
+
+```ts
+// raw body — never re-serialised JSON
+const v = await verifyLettermintWebhook(await req.text(), req.headers, process.env.LETTERMINT_WEBHOOK_SECRET!);
+if (!v.ok) return new Response(v.reason, { status: 400 });
+const verdict = lettermintVerdict(v.event); // delivered | failed | pending | unknown
+```
+
+- Verification as Lettermint documents it: `X-Lettermint-Signature: t=<unix>,v1=<hex>`, HMAC-SHA256
+  over `${t}.${rawBody}` keyed with the **whole** `whsec_…` secret, ±300 s, and `X-Lettermint-Delivery`
+  must equal `t`. Refusals name their reason (`bad_signature`, `stale`, `delivery_mismatch`, …).
+- Verdicts: `message.delivered`/`opened`/`clicked`/`unsubscribed` → delivered; `hard_bounced`/`failed`/
+  `suppressed`/`spam_complaint` → failed; `soft_bounced` → pending (Lettermint is still retrying).
+- Domain checks (`verifySendingDomain`, `checkSendingPermission`) are Resend-shaped and do not cover
+  Lettermint's DNS records yet.
+- **Not proven by us:** a real send and a real webhook — that is firstcoat's test with its own key.
+
 ## `checkSendingPermission()` (0.25.0, F005.14) — may I send from this domain?
 
 Correct DNS records are **necessary, not sufficient**: a domain can have SPF, DKIM and MX right and still sit at

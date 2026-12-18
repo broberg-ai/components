@@ -33,6 +33,7 @@ const FILES = {
   webhookAdmin: join(PKG, "src", "webhook-admin.ts"),
   delivery: join(PKG, "src", "delivery.ts"),
   gmail: join(PKG, "src", "gmail.ts"),
+  lettermint: join(PKG, "src", "lettermint.ts"),
 };
 
 // A mutant left on disk by a killed run is indistinguishable from real source.
@@ -51,6 +52,28 @@ for (const [name, file] of Object.entries(FILES)) {
 }
 
 const MUTATIONS = [
+  // ---- F005.30, Lettermint (src/lettermint.ts) -------------------------------
+  {
+    name: "the webhook HMAC is keyed without the whsec_ prefix",
+    file: "lettermint",
+    from: "  const expected = await hmacHex(secret, `${t}.${rawBody}`);",
+    to: "  const expected = await hmacHex(secret.replace(/^whsec_/, \"\"), `${t}.${rawBody}`);",
+    expect: ["a correctly signed body passes and returns the event"],
+  },
+  {
+    name: "the webhook signature is never compared",
+    file: "lettermint",
+    from: "  if (!v1s.some((v) => sameHex(v.toLowerCase(), expected))) return { ok: false, reason: \"bad_signature\" };",
+    to: "",
+    expect: ["a tampered body is refused"],
+  },
+  {
+    name: "the API token rides under the wrong header name",
+    file: "lettermint",
+    from: "            \"x-lettermint-token\": token,",
+    to: "            authorization: `Bearer ${token}`,",
+    expect: ["sends through every gate to POST /v1/send"],
+  },
   {
     // F005.6 — the outcome that used to emit nothing: success.
     name: "onResult is not called on a successful send",

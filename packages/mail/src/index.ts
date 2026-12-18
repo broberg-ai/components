@@ -42,6 +42,9 @@ export type {
 export type { MailEventType, MailVerdict } from "./events";
 export { MAIL_EVENT_TYPES, verdictForEvent } from "./events";
 export { gmailTransport, type GmailTransportOptions } from "./gmail.js";
+// F005.30 — Lettermint (EU) transport + signed-webhook verification.
+export { lettermintTransport, verifyLettermintWebhook, lettermintVerdict, LETTERMINT_API } from "./lettermint.js";
+export type { LettermintTransportOptions, LettermintEventType, LettermintWebhookResult } from "./lettermint.js";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
