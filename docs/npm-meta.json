@@ -221,6 +221,12 @@
   "publishedAt": "2026-12-02T05:27:05.025Z",
   "provenance": "yes"
  },
+ "@broberg/pdf": {
+  "npmUrl": "https://www.npmjs.com/package/@broberg/pdf",
+  "version": "0.1.0",
+  "publishedAt": "2026-12-18T10:29:16.482Z",
+  "provenance": "no"
+ },
  "@broberg/lens-client": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/lens-client",
   "version": "0.2.0",
