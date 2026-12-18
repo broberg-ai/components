@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-16T00:30:32.905Z",
- "repos_scanned": 98,
+ "scanned_at": "2026-12-18T10:41:41.287Z",
+ "repos_scanned": 99,
  "repos_failed": 0,
- "manifests_read": 387,
+ "manifests_read": 392,
  "manifests_unreadable": 0,
- "edges": 542,
+ "edges": 550,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -1434,6 +1434,21 @@
     ]
    }
   },
+  "broberg-ai/clinic-admin": {
+   "branch": "main",
+   "manifests": 3,
+   "unreadable": 0,
+   "deps": {
+    "@broberg/clinic-admin": [
+     {
+      "range": "workspace:*",
+      "field": "dependencies",
+      "at": "apps/playground/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
+     }
+    ]
+   }
+  },
   "broberg-ai/components": {
    "branch": "main",
    "manifests": 89,
@@ -1472,6 +1487,18 @@
       "range": "workspace:*",
       "field": "dependencies",
       "at": "examples/sso-hono/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
+     },
+     {
+      "range": "workspace:*",
+      "field": "devDependencies",
+      "at": "packages/mcp/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
+     },
+     {
+      "range": ">=0.27.0",
+      "field": "peerDependencies",
+      "at": "packages/mcp/package.json",
       "installed_unknown": "local link in pnpm-lock.yaml"
      }
     ],
@@ -2359,6 +2386,14 @@
       "installed": "0.84.0"
      }
     ],
+    "@broberg/clinic-admin": [
+     {
+      "range": "0.1.0",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.1.0"
+     }
+    ],
     "@broberg/legal": [
      {
       "range": "0.11.0",
@@ -2538,9 +2573,33 @@
   },
   "broberg-ai/firstcoat": {
    "branch": "main",
-   "manifests": 1,
+   "manifests": 2,
    "unreadable": 0,
    "deps": {
+    "@broberg/mcp": [
+     {
+      "range": "0.14.0",
+      "field": "dependencies",
+      "at": "apps/bridge/package.json",
+      "installed": "0.14.0"
+     }
+    ],
+    "@broberg/sso": [
+     {
+      "range": "0.30.0",
+      "field": "dependencies",
+      "at": "apps/bridge/package.json",
+      "installed": "0.30.0"
+     }
+    ],
+    "@upmetrics/sdk": [
+     {
+      "range": "0.11.3",
+      "field": "dependencies",
+      "at": "apps/bridge/package.json",
+      "installed": "0.11.3"
+     }
+    ],
     "@broberg/ai-sdk": [
      {
       "range": "0.62.0",
@@ -3453,7 +3512,7 @@
   },
   "broberg-ai/lens": {
    "branch": "main",
-   "manifests": 8,
+   "manifests": 9,
    "unreadable": 0,
    "deps": {
     "@broberg/ai-sdk": [
@@ -3500,6 +3559,32 @@
       "field": "peerDependencies",
       "at": "packages/measure/package.json",
       "installed_unknown": "local link in pnpm-lock.yaml"
+     },
+     {
+      "range": "workspace:*",
+      "field": "devDependencies",
+      "at": "packages/pdf/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
+     },
+     {
+      "range": ">=0.16.1 <1",
+      "field": "peerDependencies",
+      "at": "packages/pdf/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
+     }
+    ],
+    "@broberg/lens-measure": [
+     {
+      "range": "workspace:*",
+      "field": "dependencies",
+      "at": "apps/cloud/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
+     },
+     {
+      "range": "workspace:*",
+      "field": "dependencies",
+      "at": "packages/daemon/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
      }
     ],
     "@broberg/lens-svg": [
@@ -3516,18 +3601,28 @@
       "installed_unknown": "local link in pnpm-lock.yaml"
      }
     ],
-    "@broberg/lens-measure": [
+    "@broberg/mcp": [
+     {
+      "range": "0.13.0",
+      "field": "dependencies",
+      "at": "apps/cloud/package.json",
+      "installed": "0.13.0"
+     }
+    ],
+    "@broberg/pdf": [
      {
       "range": "workspace:*",
       "field": "dependencies",
       "at": "apps/cloud/package.json",
       "installed_unknown": "local link in pnpm-lock.yaml"
-     },
+     }
+    ],
+    "@broberg/sso": [
      {
-      "range": "workspace:*",
+      "range": "0.30.0",
       "field": "dependencies",
-      "at": "packages/daemon/package.json",
-      "installed_unknown": "local link in pnpm-lock.yaml"
+      "at": "apps/cloud/package.json",
+      "installed": "0.30.0"
      }
     ],
     "@broberg/media": [
@@ -5044,10 +5139,10 @@
     ],
     "@broberg/mcp": [
      {
-      "range": "0.11.3",
+      "range": "0.13.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.11.3"
+      "installed": "0.13.0"
      }
     ],
     "@broberg/pwa": [
@@ -5477,10 +5572,10 @@
     ],
     "@broberg/mcp": [
      {
-      "range": "0.11.2",
+      "range": "0.13.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.11.2"
+      "installed": "0.13.0"
      }
     ],
     "@broberg/sso": [
