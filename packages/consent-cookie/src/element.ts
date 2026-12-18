@@ -214,6 +214,11 @@ button{font:inherit}
 .reopen.right{left:auto;right:var(--broberg-consent-reopen-x,16px)}
 .reopen.top{bottom:auto;top:var(--broberg-consent-reopen-y,16px)}
 .reopen svg{width:16px;height:16px}
+/* F014.25 — with banner-size="minimum" the handle after the first choice is a small round cookie, no
+   label (the owner's sketch 18 Dec). The label stays for screen readers; aria-label names the button. */
+.reopen.icon{width:44px;height:44px;padding:0;justify-content:center;background:var(--bc-primary);color:var(--bc-on-primary);border-color:transparent}
+.reopen.icon svg{width:22px;height:22px}
+.reopen.icon .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 `;
 
 const COOKIE_SVG =
@@ -573,9 +578,9 @@ export class BrobergConsentElement extends Base {
     }</div>
   </div>
 </div>
-<button class="reopen${reopenCorner(this.getAttribute("reopen-position"))}" data-act="open" data-testid="consent-reopen" aria-label="${esc(t.panelTitle)}" ${
+<button class="reopen${reopenCorner(this.getAttribute("reopen-position"))}${this.getAttribute("banner-size") === "minimum" ? " icon" : ""}" data-act="open" data-testid="consent-reopen" aria-label="${esc(t.panelTitle)}" ${
       this.reopenVisible() ? "" : "hidden"
-    }>${COOKIE_SVG}${esc(t.reopen)}</button>`;
+    }>${COOKIE_SVG}<span class="lbl">${esc(t.reopen)}</span></button>`;
 
     this.syncSpace();
 

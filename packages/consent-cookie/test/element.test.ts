@@ -191,6 +191,19 @@ describe("the way back (AC#2)", () => {
     expect(both.classList.contains("size-min") && both.classList.contains("center")).toBe(true);
   });
 
+  it("banner-size=minimum makes the reopen handle a round cookie icon; other sizes keep the labelled pill (F014.25)", () => {
+    const handle = (size?: string) => {
+      const el = mount(size != null ? { "banner-size": size } : {});
+      $(el, "consent-reject-all")!.click();
+      return $(el, "consent-reopen")!;
+    };
+    const mini = handle("minimum");
+    expect(mini.classList.contains("icon")).toBe(true);
+    expect(mini.getAttribute("aria-label")).toBeTruthy();
+    expect(mini.textContent).toContain("Cookie");
+    for (const s of [undefined, "medium", "maximum", "__proto__"]) expect(handle(s).classList.contains("icon")).toBe(false);
+  });
+
   it("reopen-position=right moves the handle to the right edge", () => {
     const el = mount({ "reopen-position": "right" });
     $(el, "consent-reject-all")!.click();
