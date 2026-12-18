@@ -301,8 +301,8 @@
  },
  "@broberg/forms-turnstile": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/forms-turnstile",
-  "version": "0.4.0",
-  "publishedAt": "2026-10-22T21:54:56.986Z",
+  "version": "0.5.1",
+  "publishedAt": "2026-12-18T18:20:28.038Z",
   "provenance": "yes"
  },
  "@broberg/logger": {
