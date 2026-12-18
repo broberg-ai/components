@@ -379,6 +379,9 @@ await mailer.send({ to, subject, html, idempotencyKey: `welcome:${userId}` });
   becomes `Idempotency-Key` (24 h). `to`/`cc`/`bcc`/`replyTo` become arrays, attachments are base64
   with `content_type`/`content_id`, the package's `tags` ride as Lettermint `metadata` (never mail
   headers). `route` picks a Lettermint route. The token never appears in an error.
+- **A refusal says why (0.27.1, F005.31):** `error` reads `lettermint_http_<status>: <code>: <message>` from
+  Lettermint's `{"error":{"code","message"}}` body, e.g. `lettermint_http_422: VALIDATION_ERROR: Recipient … is
+  not a verified team member …`. 0.27.0 returned `[object Object]` there.
 - **Status:** Lettermint has no per-message status endpoint for a project token, so `getStatus` /
   `deliveryStatus` (Resend) do not apply. The webhook is the status source:
 

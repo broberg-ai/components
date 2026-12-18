@@ -42,6 +42,28 @@ function toBase64(content: string | Uint8Array): string {
   return btoa(bin);
 }
 
+type LettermintBody = {
+  message_id?: string;
+  message?: string;
+  error?: string | { code?: unknown; message?: unknown };
+};
+
+/**
+ * F005.31 — why Lettermint refused. Its error body is {"error":{"code","message"}}
+ * (measured by beacon, 18 Dec 2026); 0.27.0 read `error` as a string and returned
+ * «[object Object]». Code and message both kept; strings only, never an object.
+ */
+function lettermintReason(out: LettermintBody, status: number): string {
+  const e = out.error;
+  if (typeof e === "string" && e) return e;
+  if (e && typeof e === "object") {
+    const parts = [e.code, e.message].filter((p): p is string => typeof p === "string" && p !== "");
+    if (parts.length) return parts.join(": ");
+  }
+  if (typeof out.message === "string" && out.message) return out.message;
+  return `http_${status}`;
+}
+
 export function lettermintTransport(options: LettermintTransportOptions): MailTransport {
   if (!options.apiKey && !options.getApiKey) throw new Error("lettermintTransport: apiKey or getApiKey is required");
   return {
@@ -98,10 +120,9 @@ export function lettermintTransport(options: LettermintTransportOptions): MailTr
           },
           body: JSON.stringify(body),
         });
-        const out = (await res.json().catch(() => ({}))) as { message_id?: string; message?: string; error?: string };
+        const out = (await res.json().catch(() => ({}))) as LettermintBody;
         if (!res.ok) {
-          const why = out.message ?? out.error ?? `http_${res.status}`;
-          return { ok: false, error: redact(`lettermint_http_${res.status}: ${why}`) };
+          return { ok: false, error: redact(`lettermint_http_${res.status}: ${lettermintReason(out, res.status)}`) };
         }
         return { ok: true, ...(out.message_id ? { id: out.message_id } : {}) };
       } catch (e) {

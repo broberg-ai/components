@@ -64,6 +64,27 @@ describe("lettermintTransport", () => {
     expect(JSON.stringify(r)).toContain("lettermint_http_422");
   });
 
+  it("Lettermint's nested {error:{code,message}} reaches the caller — never «[object Object]» (F005.31, beacon #95803)", async () => {
+    const send = async (status: number, body: unknown) => {
+      const lm = fakeLettermint({ status, body });
+      const r = await createMailer({ transport: lettermintTransport({ apiKey: TOKEN, fetch: lm.fetchFn }), live: true, from: "a@x.dk" }).send({ to: "b@y.dk", subject: "s", text: "t" });
+      expect(r.ok).toBe(false);
+      return (r as { error: string }).error;
+    };
+    const measured = { error: { code: "VALIDATION_ERROR", message: "Recipient 'b@y.dk' is not a verified team member. Unverified teams can send mail only to team members." } };
+    const e = await send(422, measured);
+    expect(e).toBe("lettermint_http_422: VALIDATION_ERROR: Recipient 'b@y.dk' is not a verified team member. Unverified teams can send mail only to team members.");
+    expect(e).not.toContain("[object Object]");
+    // the token is redacted inside the nested message too
+    expect(await send(401, { error: { code: "UNAUTHORIZED", message: `bad token ${TOKEN}` } })).not.toContain(TOKEN);
+    // only one half present, a string error, an empty body
+    expect(await send(422, { error: { message: "only message" } })).toBe("lettermint_http_422: only message");
+    expect(await send(422, { error: { code: "ONLY_CODE" } })).toBe("lettermint_http_422: ONLY_CODE");
+    expect(await send(400, { error: "plain string" })).toBe("lettermint_http_400: plain string");
+    expect(await send(500, {})).toBe("lettermint_http_500: http_500");
+    expect(await send(422, { error: { unexpected: 1 } })).toBe("lettermint_http_422: http_422");
+  });
+
   it("every gate still stands in front of the transport: disabled, and not-live without an allowlisted recipient", async () => {
     const lm = fakeLettermint();
     const t = lettermintTransport({ apiKey: TOKEN, fetch: lm.fetchFn });
