@@ -1,6 +1,6 @@
 # @broberg/forms-turnstile
 
-Spam-protected **public form** primitives for the broberg.ai fleet: honeypot detection, an in-process IP rate limiter, Cloudflare Turnstile server-side verification, and **ALTCHA** checked on your own server with no third party (`/altcha`, 0.5.0) — plus a Preact widget hook and a Hono middleware. Extracted from `webhouse/cms`'s form pipeline (headless core) cross-checked against `xrt81`'s lead form (Preact/Hono e2e).
+Spam-protected **public form** primitives for the broberg.ai fleet: honeypot detection, an in-process IP rate limiter, Cloudflare Turnstile server-side verification, and **ALTCHA** checked on your own server with no third party (`/altcha`, 0.5.1) — plus a Preact widget hook and a Hono middleware. Extracted from `webhouse/cms`'s form pipeline (headless core) cross-checked against `xrt81`'s lead form (Preact/Hono e2e).
 
 ```bash
 npm i @broberg/forms-turnstile      # exact-pin for prod-auth deps
@@ -235,7 +235,7 @@ app.post(
 );
 ```
 
-## ALTCHA — a bot check without Cloudflare (`@broberg/forms-turnstile/altcha`, 0.5.0, F024.11)
+## ALTCHA — a bot check without Cloudflare (`@broberg/forms-turnstile/altcha`, 0.5.1, F024.11)
 
 Turnstile sends every visitor's browser to Cloudflare, and the server calls Cloudflare to check the token. [ALTCHA](https://altcha.org) (MIT, BAU Software s.r.o., CZ) does neither: **your** server hands out a signed proof-of-work challenge, the visitor's browser spends about a second finding the answer, and **your** server checks it. Nothing leaves your process — a test stubs `fetch` to throw and the whole path still passes.
 
