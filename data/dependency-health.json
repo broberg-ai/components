@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-18T07:06:55.944Z",
+ "checked_at": "2026-12-18T18:05:41.172Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -339,7 +339,7 @@
    "verdict": "OK"
   },
   "@broberg/consent-cookie": {
-   "version": "0.7.1",
+   "version": "0.9.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -635,12 +635,12 @@
    "verdict": "OK"
   },
   "@broberg/forms-turnstile": {
-   "version": "0.4.0",
+   "version": "0.5.0",
    "status": "ok",
    "prod": {
-    "critical": 0,
-    "high": 0,
-    "moderate": 0,
+    "critical": 1,
+    "high": 1,
+    "moderate": 3,
     "low": 0
    },
    "peer": {
@@ -662,14 +662,71 @@
    },
    "osv": {
     "status": "ok",
-    "critical": 0,
-    "high": 0,
-    "moderate": 0,
+    "critical": 1,
+    "high": 1,
+    "moderate": 3,
     "low": 0,
     "unrated": 0,
-    "findings": []
+    "findings": [
+     {
+      "id": "GHSA-27r3-jxmh-p828",
+      "dep": "body-parser@2.3.0",
+      "severity": "high",
+      "summary": "body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body",
+      "fixed": [
+       "2.4.0",
+       "1.20.9"
+      ],
+      "malicious": false,
+      "kev": false
+     },
+     {
+      "id": "GHSA-jqcg-44mw-7w3h",
+      "dep": "proxy-addr@2.0.7",
+      "severity": "critical",
+      "summary": "proxy-addr vulnerable to IP spoofing via IPv4-mapped IPv6 trust subnet",
+      "fixed": [
+       "2.0.8"
+      ],
+      "malicious": false,
+      "kev": false
+     },
+     {
+      "id": "GHSA-4mjr-xmp4-gh2g",
+      "dep": "qs@6.15.2",
+      "severity": "moderate",
+      "summary": "qs: Denial of Service via Attacker Controlled isBuffer",
+      "fixed": [
+       "6.16.0"
+      ],
+      "malicious": false,
+      "kev": false
+     },
+     {
+      "id": "GHSA-6pq8-jhm2-2vcw",
+      "dep": "qs@6.15.2",
+      "severity": "moderate",
+      "summary": "qs : qs.stringify with arrayFormat 'comma' throws an uncaught TypeError on array elements carrying a non-callable own toString (DoS)",
+      "fixed": [
+       "6.16.1"
+      ],
+      "malicious": false,
+      "kev": false
+     },
+     {
+      "id": "GHSA-x5fp-wj9c-mxmx",
+      "dep": "qs@6.15.2",
+      "severity": "moderate",
+      "summary": "qs array-limit bypass via bracket-key comma parsing",
+      "fixed": [
+       "6.16.0"
+      ],
+      "malicious": false,
+      "kev": false
+     }
+    ]
    },
-   "verdict": "OK"
+   "verdict": "sårbar"
   },
   "@broberg/gravatar": {
    "version": "0.2.1",
@@ -968,7 +1025,7 @@
    "verdict": "OK"
   },
   "@broberg/mail": {
-   "version": "0.26.2",
+   "version": "0.27.1",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -1190,7 +1247,7 @@
    "verdict": "OK"
   },
   "@broberg/mcp": {
-   "version": "0.14.0",
+   "version": "0.15.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -1981,7 +2038,7 @@
    "verdict": "OK"
   },
   "@broberg/stripe": {
-   "version": "0.6.0",
+   "version": "0.7.0",
    "status": "ok",
    "prod": {
     "critical": 0,
