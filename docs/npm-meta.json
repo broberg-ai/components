@@ -425,6 +425,12 @@
   "publishedAt": "2026-11-18T08:39:21.128Z",
   "provenance": "yes"
  },
+ "@broberg/clinic-admin": {
+  "npmUrl": "https://www.npmjs.com/package/@broberg/clinic-admin",
+  "version": "0.1.0",
+  "publishedAt": "2026-12-18T10:10:03.865Z",
+  "provenance": "no"
+ },
  "@broberg/cms-inline-edit": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/cms-inline-edit",
   "version": "0.13.0",

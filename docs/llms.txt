@@ -44,7 +44,7 @@ Kaldet venter, til han svarer i ét lokalt vindue, og kun DU får svaret, én ga
 - **En kode lever ca. 30 sekunder.** Spørg ARS i SAMME script, som bruger svaret (`OTP=$(ars ask …); cmd --otp=$OTP`), ikke i ét værktøjskald og brug den i det næste.
 - **npm login ved 401:** password fra vaulten (global «cbroberg (npm login)») + kode fra ARS mod registry-API'et, eller `npm login --auth-type=web` godkendt af lens-agenten. Selve `npm publish` skal bruge en NY kode.
 
-## Packages by category (86)
+## Packages by category (87)
 
 ### L0 — Rails (foundation every app stands on)
 - **@broberg/theme** v0.14.0 — The design-token foundation every surface inherits, plus prePaintScript(): the <head> string that sets the theme before the first paint, so no app …. `npm i @broberg/theme` · https://www.npmjs.com/package/@broberg/theme · udgivet 31.10.2026 kl. 02.14 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
@@ -140,6 +140,7 @@ Kaldet venter, til han svarer i ét lokalt vindue, og kun DU får svaret, én ga
 - **@broberg/fleet-client** v0.2.0 — The typed fleet-comms client. `npm i @broberg/fleet-client` · https://www.npmjs.com/package/@broberg/fleet-client · udgivet 24.10.2026 kl. 17.40 (dansk tid) · Trusted Publisher ✓
 - **@broberg/fleet-contracts** v0.2.0 — The fleet-comms contracts. `npm i @broberg/fleet-contracts` · https://www.npmjs.com/package/@broberg/fleet-contracts · udgivet 24.10.2026 kl. 17.16 (dansk tid) · Trusted Publisher ✓
 - **@broberg/complimenta-sdk** v0.6.1 — Typed client SDK for the Complimenta booking API. `npm i @broberg/complimenta-sdk` · https://www.npmjs.com/package/@broberg/complimenta-sdk · udgivet 18.11.2026 kl. 09.39 (dansk tid) · Trusted Publisher ✓
+- **@broberg/clinic-admin** v0.1.0 — ClinicAdmin. `npm i @broberg/clinic-admin` · https://www.npmjs.com/package/@broberg/clinic-admin · udgivet 18.12.2026 kl. 11.10 (dansk tid) · ingen provenance
 - **@broberg/cms-inline-edit** v0.13.0 — Inline editing on live @webhouse/cms-sites including structural LIST editing (add/remove items), plus self-healing page links. `npm i @broberg/cms-inline-edit` · https://www.npmjs.com/package/@broberg/cms-inline-edit · udgivet 22.10.2026 kl. 11.59 (dansk tid) · Trusted Publisher ✓
 - **@webhouse/cms** v0.4.27 — @webhouse/cms/enrich. `npm i @webhouse/cms`
 - **@broberg/cms-chat-client** v0.4.20 — Shared quick-action cache-client for the CMS chat surface. `npm i @broberg/cms-chat-client` · https://www.npmjs.com/package/@broberg/cms-chat-client · udgivet 12.07.2026 kl. 14.14 (dansk tid) · Trusted Publisher ✓
