@@ -1,7 +1,7 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/server.ts", "src/preact.ts", "src/react.ts", "src/hono.ts"],
+  entry: ["src/index.ts", "src/server.ts", "src/preact.ts", "src/react.ts", "src/hono.ts", "src/altcha.ts"],
   format: ["esm", "cjs"],
   dts: true,
   clean: true,

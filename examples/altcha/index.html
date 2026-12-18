@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ALTCHA — @broberg/forms-turnstile/altcha</title>
+  <script type="module" src="/altcha.js"></script>
+  <script type="module" src="/altcha-da.js"></script>
+  <style>
+    :root { --fg:#1c1917; --muted:#57534e; --border:#d6d3d1; --primary:#1c1917; --ok:#166534; --err:#b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--fg); }
+    main { padding: 32px 24px; max-width: 520px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p.lead { margin: 0 0 20px; color: var(--muted); }
+    label { display: block; font-weight: 600; margin: 12px 0 4px; }
+    input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+    .hp { position: absolute; left: -10000px; }
+    altcha-widget { display: block; margin: 16px 0; max-width: 100%; }
+    button { padding: 9px 16px; border-radius: 6px; border: 1px solid var(--primary); background: var(--primary); color: #fff; font: inherit; white-space: nowrap; cursor: pointer; }
+    button:hover { opacity: .9; } button:active { transform: translateY(1px); } button:disabled { opacity: .6; cursor: default; }
+    #result { margin-top: 12px; min-height: 1.5em; }
+    #result.ok { color: var(--ok); } #result.err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kontakt</h1>
+    <p class="lead">Beskyttet af ALTCHA på vores egen server — ingen tredjepart.</p>
+    <form id="form" data-testid="altcha-form">
+      <label for="name">Navn</label>
+      <input id="name" name="name" required autofocus data-testid="altcha-name" />
+      <label for="message">Besked</label>
+      <textarea id="message" name="message" rows="3" data-testid="altcha-message"></textarea>
+      <input class="hp" name="_hp_email" tabindex="-1" autocomplete="off" aria-hidden="true" data-testid="altcha-honeypot" />
+      <altcha-widget challenge="/api/altcha" language="da" data-testid="altcha-widget"></altcha-widget>
+      <button type="submit" data-testid="altcha-submit">Send</button>
+      <div id="result" role="status" data-testid="altcha-result"></div>
+    </form>
+  </main>
+  <script type="module">
+    const form = document.getElementById("form");
+    const result = document.getElementById("result");
+    const button = form.querySelector("button");
+    const widget = form.querySelector("altcha-widget");
+    let solvedAt = null, startedAt = null;
+    widget.addEventListener("statechange", (e) => {
+      const s = e.detail?.state;
+      if (s === "verifying") startedAt = performance.now();
+      if (s === "verified" && startedAt != null) {
+        solvedAt = Math.round(performance.now() - startedAt);
+        widget.dataset.solveMs = String(solvedAt);
+      }
+    });
+    const send = async () => {
+      button.disabled = true; button.textContent = "Sender…"; result.className = ""; result.textContent = "";
+      try {
+        const body = Object.fromEntries(new FormData(form));
+        const res = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.ok) { result.className = "ok"; result.textContent = `Modtaget — tak, ${data.name}.`; }
+        else { result.className = "err"; result.textContent = `Afvist (${data.reason}).`; }
+      } catch {
+        result.className = "err"; result.textContent = "Kunne ikke sende — prøv igen.";
+      } finally {
+        button.disabled = false; button.textContent = "Send";
+      }
+    };
+    form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
+    form.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); send(); } });
+  </script>
+</body>
+</html>

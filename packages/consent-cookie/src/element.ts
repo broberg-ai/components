@@ -174,6 +174,25 @@ button{font:inherit}
   .row .btn{padding:9px 10px;font-size:13.5px}
   .row .wide{grid-column:auto;order:-1;margin:0;padding:9px 4px;border:0;background:none;text-decoration:underline;font-size:13px}
 }
+/* F014.25 — banner-size. "minimum": one slim row from 521 px (text left, never cut; Customize as a
+   link; Reject and Accept equal small buttons), bottom-centre, max 880 px. "medium": a compact card.
+   "maximum"/absent: the card above. On a phone both fall back to the F014.19 compact layout. */
+@media (min-width:521px){
+  .banner.size-min{left:50%;bottom:var(--broberg-consent-banner-bottom,16px);width:880px;max-width:calc(100vw - 32px);transform:translateX(-50%);
+    padding:10px 14px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 16px}
+  .banner.size-min.center{top:50%;bottom:auto;transform:translate(-50%,-50%)}
+  .size-min h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .size-min p{margin:0;font-size:12.5px;line-height:1.4}
+  .size-min .row{grid-template-columns:auto 1fr 1fr;align-items:center;gap:6px}
+  .size-min .row .btn{padding:7px 12px;font-size:13px;white-space:nowrap}
+  .size-min .row .wide{grid-column:auto;order:-1;margin:0;padding:7px 4px;border:0;background:none;text-decoration:underline;font-size:12.5px;font-weight:500}
+  .banner.size-med{width:380px;padding:14px}
+  .size-med h2{font-size:14px;margin-bottom:4px}
+  .size-med p{font-size:12.5px;line-height:1.4;margin-bottom:10px}
+  .size-med .row{grid-template-columns:auto 1fr 1fr;align-items:center;gap:6px}
+  .size-med .row .btn{padding:8px 10px;font-size:13px;white-space:nowrap}
+  .size-med .row .wide{grid-column:auto;order:-1;margin:0;padding:8px 4px;border:0;background:none;text-decoration:underline;font-size:12.5px;font-weight:500}
+}
 .scrim{position:fixed;z-index:2147483001;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .panel{width:520px;max-width:100%;max-height:100%;overflow:auto;background:var(--bc-bg);color:var(--bc-fg);border:1px solid var(--bc-border);
   border-radius:calc(var(--bc-radius) + 4px);padding:22px}
@@ -202,6 +221,12 @@ const COOKIE_SVG =
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** F014.25 — the size class; only the two smaller keywords change anything (strict compare,
+ *  so a prototype key cannot select one). "maximum", absent or unknown = today's card. */
+function bannerSize(v: string | null): string {
+  return v === "minimum" ? " size-min" : v === "medium" ? " size-med" : "";
+}
 
 const FOCUSABLE = 'button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])';
 
@@ -524,7 +549,7 @@ export class BrobergConsentElement extends Base {
       .join("");
 
     this.root.innerHTML = `<style>${STYLE}</style>
-<div class="banner${this.getAttribute("banner-position") === "center" ? " center" : ""}" tabindex="-1" role="region" aria-label="Cookies" data-testid="consent-banner" ${this.view === "banner" ? "" : "hidden"}>
+<div class="banner${this.getAttribute("banner-position") === "center" ? " center" : ""}${bannerSize(this.getAttribute("banner-size"))}" tabindex="-1" role="region" aria-label="Cookies" data-testid="consent-banner" ${this.view === "banner" ? "" : "hidden"}>
   <h2>${esc(this.manager.isOutdated() ? t.titleUpdated : t.title)}</h2>
   <p>${esc(t.body)}${privacy ? ` <a href="${esc(privacy)}" data-testid="consent-read-more">${esc(t.readMore)}</a>` : ""}</p>
   <div class="row">

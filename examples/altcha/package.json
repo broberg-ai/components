@@ -1,0 +1,7 @@
+{
+  "name": "altcha-example",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "bun run server.ts" },
+  "dependencies": { "@broberg/forms-turnstile": "workspace:*", "altcha": "^3.9.0", "hono": "^4" }
+}

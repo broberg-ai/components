@@ -13,6 +13,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { verifyAltcha, type AltchaOutcome, type AltchaReplayStore } from "./altcha.js";
 
 /** Cloudflare's official ALWAYS-PASS test keys — safe to commit, safe default
  *  for local dev/CI so the form flow works end-to-end without real keys. */
@@ -218,11 +219,13 @@ export async function validateTurnstile(
  * not ask — a separate member on purpose, so a caller never renders "you failed
  * the bot check" at a real person because of someone else's outage.
  */
-export type SpamBlockReason = "honeypot" | "rate-limit" | "turnstile" | "turnstile-unavailable";
+export type SpamBlockReason = "honeypot" | "rate-limit" | "turnstile" | "turnstile-unavailable" | "altcha";
 
 export interface SpamCheckResult {
   blocked: boolean;
   reason?: SpamBlockReason;
+  /** For reason "altcha": which check failed. */
+  detail?: Exclude<AltchaOutcome, { ok: true }>["reason"];
 }
 
 export interface SpamGauntletOptions {
@@ -253,9 +256,15 @@ export interface SpamGauntletOptions {
      */
     onUnavailable?: "throw" | "block";
   };
+  /**
+   * Present → ALTCHA verification runs on THIS server, no third party (F024.11).
+   * Blocks with reason "altcha"; `detail` says why (malformed/invalid/expired/replayed).
+   * There is no "unavailable": nothing outside the process is asked.
+   */
+  altcha?: { payload: unknown; hmacKey: string; replayStore?: AltchaReplayStore };
 }
 
-/** Chains honeypot → rate-limit → Turnstile in fail-fast order. Each layer is
+/** Chains honeypot → rate-limit → Turnstile → ALTCHA in fail-fast order. Each layer is
  *  opt-in (only runs when its options key is provided) so a caller can adopt
  *  just the layers it needs. */
 export async function applySpamGauntlet(opts: SpamGauntletOptions): Promise<SpamCheckResult> {
@@ -283,6 +292,10 @@ export async function applySpamGauntlet(opts: SpamGauntletOptions): Promise<Spam
       }
       return { blocked: true, reason: "turnstile" };
     }
+  }
+  if (opts.altcha) {
+    const outcome = await verifyAltcha(opts.altcha.payload, opts.altcha.hmacKey, { replayStore: opts.altcha.replayStore });
+    if (!outcome.ok) return { blocked: true, reason: "altcha", detail: outcome.reason };
   }
   return { blocked: false };
 }

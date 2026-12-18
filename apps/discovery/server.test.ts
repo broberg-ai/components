@@ -256,7 +256,7 @@ describe("Discovery API", () => {
 
   it("GET /api/infra/:id → full tips + notes, 404 otherwise", async () => {
     const fly = await (await req("/api/infra/fly")).json();
-    expect(fly.region).toContain("arn");
+    expect(fly.region).toContain("fra"); expect(fly.region).not.toMatch(/Always arn/);
     expect(fly.tips.length).toBeGreaterThan(0);
     expect(fly.notes).toBeTruthy();
     expect((await req("/api/infra/nope")).status).toBe(404);

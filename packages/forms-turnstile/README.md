@@ -1,6 +1,6 @@
 # @broberg/forms-turnstile
 
-Spam-protected **public form** primitives for the broberg.ai fleet: honeypot detection, an in-process IP rate limiter, and Cloudflare Turnstile server-side verification — plus a Preact widget hook and a Hono middleware. Extracted from `webhouse/cms`'s form pipeline (headless core) cross-checked against `xrt81`'s lead form (Preact/Hono e2e).
+Spam-protected **public form** primitives for the broberg.ai fleet: honeypot detection, an in-process IP rate limiter, Cloudflare Turnstile server-side verification, and **ALTCHA** checked on your own server with no third party (`/altcha`, 0.5.0) — plus a Preact widget hook and a Hono middleware. Extracted from `webhouse/cms`'s form pipeline (headless core) cross-checked against `xrt81`'s lead form (Preact/Hono e2e).
 
 ```bash
 npm i @broberg/forms-turnstile      # exact-pin for prod-auth deps
@@ -234,3 +234,50 @@ app.post(
   },
 );
 ```
+
+## ALTCHA — a bot check without Cloudflare (`@broberg/forms-turnstile/altcha`, 0.5.0, F024.11)
+
+Turnstile sends every visitor's browser to Cloudflare, and the server calls Cloudflare to check the token. [ALTCHA](https://altcha.org) (MIT, BAU Software s.r.o., CZ) does neither: **your** server hands out a signed proof-of-work challenge, the visitor's browser spends about a second finding the answer, and **your** server checks it. Nothing leaves your process — a test stubs `fetch` to throw and the whole path still passes.
+
+**Server (Hono):**
+
+```ts
+import { altchaChallengeRoute, honoTurnstileMiddleware } from "@broberg/forms-turnstile/hono";
+
+const hmacKey = env.ALTCHA_HMAC_KEY; // openssl rand -hex 32 — .env + cardmem vault
+
+app.get("/api/altcha", altchaChallengeRoute({ hmacKey }));
+app.post(
+  "/api/contact",
+  honoTurnstileMiddleware({ formName: "contact", maxPerHour: 5, altcha: { hmacKey } }), // no `secret` → Cloudflare is never asked
+  (c) => c.json({ ok: true }),
+);
+```
+
+Any other server: `createAltchaChallenge({ hmacKey })` answers the GET; `verifyAltcha(body.altcha, hmacKey)` returns `{ ok: true }` or `{ ok: false, reason: "malformed" | "invalid" | "expired" | "replayed" }`; or pass `altcha: { payload, hmacKey }` to `applySpamGauntlet` (blocks with `reason: "altcha"` and `detail`).
+
+**Browser:** install the widget from npm and serve it yourself — no CDN:
+
+```bash
+npm i altcha
+```
+```ts
+import "altcha";
+import "altcha/i18n/da"; // Danish strings
+```
+```html
+<altcha-widget challenge="/api/altcha" language="da"></altcha-widget>
+```
+
+The widget (v3) reads the challenge URL from the `challenge` attribute — **not** `challengeurl`, which v1/v2 docs show. It puts the solved payload in a hidden field named `altcha`, which is what the middleware reads (`altcha.field` to change it).
+
+**What to know:**
+
+- **Keep the honeypot and the rate limit.** A public ALTCHA solver exists and ALTCHA has no behavioural signals: it makes each submission cost CPU, it is not a gate on its own.
+- **Replay:** ALTCHA accepts the same solved payload until it expires; this package refuses a second use. The default memory is per process (two machines = one use per machine within the 10-minute expiry). Pass `replayStore: { setIfAbsent(id, expiresAtMs) }` for a shared one.
+- **Difficulty is measured, not copied.** altcha-lib's README example (PBKDF2 cost 5 000, counter 5 000–10 000) took 20–27 s to solve on an M-series Mac. The default here (cost 1 000, counter 1 000–2 000) solves in about 1 s on a desktop (Lens). **Not measured on a slow phone** — expect several times longer there; raise the difficulty only with that measurement.
+- Only self-hosted payloads are accepted. A payload from ALTCHA's hosted «Sentinel» service is refused as `malformed` — verifying one would mean calling their API.
+- `altcha-lib` is pinned exactly (it has had three fixed CVEs); updates come through Dependabot.
+- Runnable example: `examples/altcha` (`ALTCHA_HMAC_KEY=$(openssl rand -hex 32) bun run server.ts`).
+
+**No naked cutover:** Turnstile stays in this package. Move a site to ALTCHA, prove it live there, then remove Turnstile from that site.

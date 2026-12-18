@@ -1,6 +1,6 @@
 {
   "name": "@broberg/forms-turnstile",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Spam-protected public form primitives for the broberg.ai fleet: honeypot detection, an in-process IP rate limiter, and Cloudflare Turnstile server-side verification. Headless core + a widget hook for React and Preact + a Hono middleware.",
   "type": "module",
   "license": "MIT",
@@ -38,7 +38,12 @@
       "import": "./dist/hono.js",
       "require": "./dist/hono.cjs"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./altcha": {
+      "types": "./dist/altcha.d.ts",
+      "import": "./dist/altcha.js",
+      "require": "./dist/altcha.cjs"
+    }
   },
   "scripts": {
     "build": "tsup && node add-use-client.mjs",
@@ -63,13 +68,13 @@
   },
   "devDependencies": {
     "@types/node": "^22.7.0",
+    "@types/react": "^19.0.0",
     "hono": "^4.13.16",
     "preact": "^10.23.0",
+    "react": "^19.0.0",
     "tsup": "^8.3.0",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0",
-    "react": "^19.0.0",
-    "@types/react": "^19.0.0"
+    "vitest": "^2.1.0"
   },
   "keywords": [
     "turnstile",
@@ -82,7 +87,9 @@
     "hono",
     "preact",
     "react",
-    "broberg"
+    "broberg",
+    "altcha",
+    "proof-of-work"
   ],
   "repository": {
     "type": "git",
@@ -91,5 +98,8 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "dependencies": {
+    "altcha-lib": "2.10.0"
   }
 }

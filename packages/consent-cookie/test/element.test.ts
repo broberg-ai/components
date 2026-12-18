@@ -176,6 +176,21 @@ describe("the way back (AC#2)", () => {
     for (const pos of ["constructor", "toString", "__proto__"]) expect(centred(pos)).toBe(false);
   });
 
+  it("banner-size picks minimum/medium; maximum, absent and anything else keep today's card (F014.25)", () => {
+    const cls = (size?: string) => {
+      const b = $(mount(size != null ? { "banner-size": size } : {}), "consent-banner")!;
+      return ["size-min", "size-med"].filter((c) => b.classList.contains(c)).join(",");
+    };
+    expect(cls("minimum")).toBe("size-min");
+    expect(cls("medium")).toBe("size-med");
+    expect(cls("maximum")).toBe("");
+    expect(cls()).toBe("");
+    expect(cls("Minimum")).toBe("");
+    for (const v of ["constructor", "toString", "__proto__", "nonsense"]) expect(cls(v)).toBe("");
+    const both = $(mount({ "banner-size": "minimum", "banner-position": "center" }), "consent-banner")!;
+    expect(both.classList.contains("size-min") && both.classList.contains("center")).toBe(true);
+  });
+
   it("reopen-position=right moves the handle to the right edge", () => {
     const el = mount({ "reopen-position": "right" });
     $(el, "consent-reject-all")!.click();

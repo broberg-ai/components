@@ -11,10 +11,19 @@
 
 import type { Context, MiddlewareHandler } from "hono";
 import { applySpamGauntlet, hashIp, type SpamBlockReason } from "./server.js";
+import { createAltchaChallenge, type AltchaReplayStore, type CreateAltchaChallengeOptions } from "./altcha.js";
 
 export interface HonoTurnstileOptions {
-  /** TURNSTILE_SECRET_KEY for this site. */
-  secret: string;
+  /**
+   * TURNSTILE_SECRET_KEY for this site. Required unless `altcha` is given — with `altcha`
+   * and no `secret`, Cloudflare is never asked (F024.11).
+   */
+  secret?: string;
+  /**
+   * Check the form with ALTCHA on this server instead of (or, with `secret`, after) Turnstile.
+   * `field` is the body field the widget fills — the widget's default name is "altcha".
+   */
+  altcha?: { hmacKey: string; field?: string; replayStore?: AltchaReplayStore };
   /** Form identifier — scopes the rate-limit counter. */
   formName: string;
   /** Body field holding the Turnstile token. Default "token". */
@@ -50,18 +59,26 @@ export function honoTurnstileMiddleware(opts: HonoTurnstileOptions): MiddlewareH
       c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
       "";
 
+    if (opts.secret === undefined && !opts.altcha) {
+      throw new Error("honoTurnstileMiddleware: pass `secret` (Turnstile) or `altcha` ({ hmacKey }) — with neither, no bot check would run");
+    }
     const result = await applySpamGauntlet({
       honeypot: opts.honeypot === false ? undefined : { body },
       rateLimit: opts.maxPerHour
         ? { ipHash: hashIp(ip), formName: opts.formName, maxPerHour: opts.maxPerHour }
         : undefined,
-      turnstile: {
-        token: String(body[tokenField] ?? ""),
-        secret: opts.secret,
-        remoteip: ip || undefined,
-        timeoutMs: opts.timeoutMs,
-        onUnavailable: opts.onUnavailable,
-      },
+      turnstile: opts.secret !== undefined
+        ? {
+            token: String(body[tokenField] ?? ""),
+            secret: opts.secret,
+            remoteip: ip || undefined,
+            timeoutMs: opts.timeoutMs,
+            onUnavailable: opts.onUnavailable,
+          }
+        : undefined,
+      altcha: opts.altcha
+        ? { payload: body[opts.altcha.field ?? "altcha"], hmacKey: opts.altcha.hmacKey, replayStore: opts.altcha.replayStore }
+        : undefined,
     });
 
     if (result.blocked) {
@@ -71,5 +88,16 @@ export function honoTurnstileMiddleware(opts: HonoTurnstileOptions): MiddlewareH
 
     c.set("spamCheckedBody", body);
     await next();
+  };
+}
+
+/**
+ * GET handler for the widget's `challenge` (F024.11): a fresh signed ALTCHA challenge,
+ * never cached. Mount it next to the form route: `app.get("/api/altcha", altchaChallengeRoute({ hmacKey }))`.
+ */
+export function altchaChallengeRoute(options: CreateAltchaChallengeOptions) {
+  return async (c: Context) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await createAltchaChallenge(options));
   };
 }
