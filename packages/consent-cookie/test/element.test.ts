@@ -167,6 +167,15 @@ describe("the way back (AC#2)", () => {
     expect(visible(el, "consent-banner")).toBe(true);
   });
 
+  it("banner-position=center centres the banner; anything else keeps the corner (F014.24)", () => {
+    const centred = (pos?: string) => $(mount(pos != null ? { "banner-position": pos } : {}), "consent-banner")!.classList.contains("center");
+    expect(centred("center")).toBe(true);
+    expect(centred()).toBe(false);
+    expect(centred("bottom-left")).toBe(false);
+    expect(centred("nonsense")).toBe(false);
+    for (const pos of ["constructor", "toString", "__proto__"]) expect(centred(pos)).toBe(false);
+  });
+
   it("reopen-position=right moves the handle to the right edge", () => {
     const el = mount({ "reopen-position": "right" });
     $(el, "consent-reject-all")!.click();

@@ -16,6 +16,9 @@
  * --broberg-consent-reopen-x / -y, or drop it with
  * hide-reopen when the site already has a [data-broberg-consent-open] link.
  *
+ * The banner sits bottom-left (move it with --broberg-consent-banner-left / -bottom), or in the
+ * middle of the viewport with banner-position="center" (F014.24) — no height arithmetic needed.
+ *
  * Styling reads the page's @broberg/theme tokens (--primary, --radius, …)
  * through the shadow boundary, each with a neutral fallback, so a site without
  * the theme still gets a correct banner.
@@ -144,6 +147,8 @@ const STYLE = `
 .banner{position:fixed;z-index:2147483000;left:var(--broberg-consent-banner-left,24px);bottom:var(--broberg-consent-banner-bottom,24px);width:440px;max-width:calc(100vw - 24px);background:var(--bc-bg);color:var(--bc-fg);
   border:1px solid var(--bc-border);border-radius:calc(var(--bc-radius) + 4px);box-shadow:0 12px 32px rgba(0,0,0,.18);padding:20px}
 @media (max-width:520px){.banner{left:var(--broberg-consent-banner-left,12px);right:12px;bottom:var(--broberg-consent-banner-bottom,12px);width:auto;padding:16px}}
+.banner.center{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%)}
+@media (max-width:520px){.banner.center{left:12px;right:12px;top:50%;bottom:auto;transform:translateY(-50%)}}
 h2{margin:0 0 6px;font-size:16px;font-weight:600}
 .banner p{margin:0 0 16px;font-size:13px;color:var(--bc-muted)}
 a{color:var(--bc-fg)}
@@ -519,7 +524,7 @@ export class BrobergConsentElement extends Base {
       .join("");
 
     this.root.innerHTML = `<style>${STYLE}</style>
-<div class="banner" tabindex="-1" role="region" aria-label="Cookies" data-testid="consent-banner" ${this.view === "banner" ? "" : "hidden"}>
+<div class="banner${this.getAttribute("banner-position") === "center" ? " center" : ""}" tabindex="-1" role="region" aria-label="Cookies" data-testid="consent-banner" ${this.view === "banner" ? "" : "hidden"}>
   <h2>${esc(this.manager.isOutdated() ? t.titleUpdated : t.title)}</h2>
   <p>${esc(t.body)}${privacy ? ` <a href="${esc(privacy)}" data-testid="consent-read-more">${esc(t.readMore)}</a>` : ""}</p>
   <div class="row">
