@@ -289,8 +289,8 @@
  },
  "@broberg/stripe": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/stripe",
-  "version": "0.6.0",
-  "publishedAt": "2026-11-21T19:20:16.184Z",
+  "version": "0.7.0",
+  "publishedAt": "2026-12-18T13:10:16.084Z",
   "provenance": "yes"
  },
  "@broberg/pwa": {
@@ -433,8 +433,8 @@
  },
  "@broberg/clinic-admin": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/clinic-admin",
-  "version": "0.4.0",
-  "publishedAt": "2026-12-18T12:10:30.906Z",
+  "version": "0.7.0",
+  "publishedAt": "2026-12-18T12:53:53.724Z",
   "provenance": "yes"
  },
  "@broberg/cms-inline-edit": {
