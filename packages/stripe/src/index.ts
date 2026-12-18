@@ -530,6 +530,111 @@ export async function cancelConnectPaymentIntent(
   return stripe.paymentIntents.cancel(params.paymentIntent, {}, { stripeAccount: params.account });
 }
 
+// ── Give the platform's fee back; list a clinic's charges (F053.19) ─────────
+
+export interface RefundApplicationFeeParams {
+  /** The application fee (fee_…) the platform took on the direct charge. */
+  applicationFeeId: string;
+  /** Part of the fee in the smallest unit; omit to refund what is left of it. */
+  amountOre?: number;
+  /** Derive it from the domain (e.g. `fee-refund:<orderId>:<refundNo>`) so a cron retry is the SAME request. */
+  idempotencyKey: string;
+}
+
+export type RefundApplicationFeeResult =
+  | { status: "refunded"; refund: Stripe.FeeRefund }
+  /** Stripe refused because nothing is left to refund — read back from the fee, not guessed from the error. */
+  | { status: "already_refunded"; fee: Stripe.ApplicationFee };
+
+/**
+ * Refund the platform's application fee. The fee is the PLATFORM's object, so the call is
+ * made on the platform account — no `stripeAccount` (the clinic's header would send Stripe to
+ * the wrong account). Note: `refundDirectCharge` already sends `refund_application_fee: true`,
+ * so the fee goes back with that refund; this is for a charge refunded without its fee.
+ */
+export async function refundApplicationFee(
+  stripe: Stripe,
+  params: RefundApplicationFeeParams,
+): Promise<RefundApplicationFeeResult> {
+  if (typeof params.applicationFeeId !== "string" || !/^fee_[A-Za-z0-9]+$/.test(params.applicationFeeId)) {
+    throw new Error("refundApplicationFee: applicationFeeId must be an application fee id (fee_…)");
+  }
+  if (typeof params.idempotencyKey !== "string" || params.idempotencyKey.trim() === "") {
+    throw new Error("refundApplicationFee: idempotencyKey is required (the same key on every retry)");
+  }
+  if (params.amountOre !== undefined && !(isUnitAmount(params.amountOre) && params.amountOre >= 1)) {
+    throw new Error("refundApplicationFee: amountOre must be a whole number of øre, at least 1");
+  }
+  try {
+    const refund = await stripe.applicationFees.createRefund(
+      params.applicationFeeId,
+      params.amountOre !== undefined ? { amount: params.amountOre } : {},
+      { idempotencyKey: params.idempotencyKey },
+    );
+    return { status: "refunded", refund };
+  } catch (err) {
+    const fee = await stripe.applicationFees.retrieve(params.applicationFeeId).catch(() => null);
+    if (fee && fee.refunded === true) return { status: "already_refunded", fee };
+    throw err;
+  }
+}
+
+export interface ListConnectChargesParams {
+  /** The connected account (acct_…) whose charges to list. */
+  account: string;
+  /** Window start, inclusive: a Date or unix seconds. */
+  from: Date | number;
+  /** Window end, exclusive: a Date or unix seconds. */
+  to: Date | number;
+}
+
+export interface ConnectChargeRow {
+  paymentIntentId: string | null;
+  chargeId: string;
+  /** Smallest unit (øre). */
+  amount: number;
+  /** Smallest unit; a reconciliation must not count a refunded charge as paid. */
+  amountRefunded: number;
+  /** "succeeded" | "pending" | "failed" — a failed charge is in the list too. */
+  status: Stripe.Charge.Status;
+  /** Unix seconds. */
+  created: number;
+  /** metadata.kind from the PaymentIntent (where createConnectPaymentIntent puts it), else from the charge. */
+  kind: string | null;
+}
+
+const toUnix = (v: Date | number): number => (v instanceof Date ? Math.floor(v.getTime() / 1000) : v);
+
+/** Every charge on a connected account in [from, to), all pages, for reconciliation against orders. */
+export async function listConnectCharges(stripe: Stripe, params: ListConnectChargesParams): Promise<ConnectChargeRow[]> {
+  if (typeof params.account !== "string" || !ACCOUNT_ID.test(params.account)) {
+    throw new Error("listConnectCharges: account must be a connected account id (acct_…)");
+  }
+  const gte = toUnix(params.from);
+  const lt = toUnix(params.to);
+  if (!Number.isFinite(gte) || !Number.isFinite(lt) || gte >= lt) {
+    throw new Error("listConnectCharges: from must be a valid time before to");
+  }
+  const rows: ConnectChargeRow[] = [];
+  await stripe.charges
+    .list({ created: { gte, lt }, limit: 100, expand: ["data.payment_intent"] }, { stripeAccount: params.account })
+    .autoPagingEach((c) => {
+      const pi = c.payment_intent;
+      const piObj = pi && typeof pi === "object" ? pi : null;
+      const kind = piObj?.metadata?.kind ?? c.metadata?.kind ?? null;
+      rows.push({
+        paymentIntentId: piObj ? piObj.id : typeof pi === "string" ? pi : null,
+        chargeId: c.id,
+        amount: c.amount,
+        amountRefunded: c.amount_refunded,
+        status: c.status,
+        created: c.created,
+        kind,
+      });
+    });
+  return rows;
+}
+
 /**
  * Reading the fields Stripe MOVES. The webhook chain is already ours, so the
  * payload is ours to dig in — otherwise each API change is discovered once per

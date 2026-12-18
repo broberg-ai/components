@@ -38,6 +38,31 @@ const relOf = (m) => m.file ?? DEFAULT_REL;
 const absOf = (m) => FILES[relOf(m)];
 
 const MUTATIONS = [
+  // ---- F053.19, refundApplicationFee + listConnectCharges (src/index.ts) -------
+  {
+    file: "src/index.ts",
+    name: "the fee refund is sent with the clinic's stripeAccount instead of on the platform",
+    from: "      { idempotencyKey: params.idempotencyKey },\n    );\n    return { status: \"refunded\", refund };",
+    to: "      { idempotencyKey: params.idempotencyKey, stripeAccount: \"acct_clinic\" },\n    );\n    return { status: \"refunded\", refund };",
+  },
+  {
+    file: "src/index.ts",
+    name: "every fee-refund error is swallowed as already_refunded",
+    from: "    if (fee && fee.refunded === true) return { status: \"already_refunded\", fee };",
+    to: "    if (fee) return { status: \"already_refunded\", fee };",
+  },
+  {
+    file: "src/index.ts",
+    name: "listConnectCharges forgets the connected account",
+    from: "{ created: { gte, lt }, limit: 100, expand: [\"data.payment_intent\"] }, { stripeAccount: params.account })",
+    to: "{ created: { gte, lt }, limit: 100, expand: [\"data.payment_intent\"] })",
+  },
+  {
+    file: "src/index.ts",
+    name: "the charge kind ignores the PaymentIntent's metadata",
+    from: "const kind = piObj?.metadata?.kind ?? c.metadata?.kind ?? null;",
+    to: "const kind = c.metadata?.kind ?? null;",
+  },
   // ---- F053.17, createConnectPaymentIntent (src/index.ts) --------------------
   {
     file: "src/index.ts",

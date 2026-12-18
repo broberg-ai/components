@@ -193,6 +193,24 @@ No Connect field reaches Stripe: `on_behalf_of`, `transfer_data` or an applicati
 the params (including `extra.payment_intent_data`) throws. Money that goes on to a connected account
 belongs in `buildConnectCheckout`.
 
+## Give the fee back, and list a clinic's charges (0.8.0, F053.19)
+
+```ts
+import { refundApplicationFee, listConnectCharges } from "@broberg/stripe";
+
+// The fee is the PLATFORM's object: no stripeAccount. Same key on every cron retry.
+const r = await refundApplicationFee(stripe, { applicationFeeId: "fee_…", amountOre: 600, idempotencyKey: `fee-refund:${orderId}:${n}` });
+// r.status === "refunded" → r.refund · "already_refunded" → r.fee (nothing left; read back from the fee, not guessed)
+// any other Stripe refusal is thrown.
+
+// Every charge on the clinic's account in [from, to), all pages — for reconciliation against orders.
+const rows = await listConnectCharges(stripe, { account: "acct_…", from: new Date("2026-12-01"), to: new Date("2027-01-01") });
+// [{ paymentIntentId, chargeId, amount, amountRefunded, status, created, kind }]
+```
+
+- `refundDirectCharge` already sends `refund_application_fee: true`: the fee goes back **with** that refund. Use `refundApplicationFee` only for a charge refunded without its fee.
+- `kind` comes from the PaymentIntent's metadata (expanded), else the charge's. `status` (a failed charge is in the list) and `amountRefunded` are there so a reconciliation never counts a failed or refunded charge as paid.
+
 ## Webhook handler + `/next` route
 
 `createStripeWebhookHandler` verifies the signature against the **raw body**
