@@ -157,8 +157,8 @@
  },
  "@broberg/consent-cookie": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/consent-cookie",
-  "version": "0.9.1",
-  "publishedAt": "2026-12-18T18:23:06.086Z",
+  "version": "0.10.0",
+  "publishedAt": "2026-12-18T18:40:05.077Z",
   "provenance": "yes"
  },
  "@broberg/ui-controls-core": {
