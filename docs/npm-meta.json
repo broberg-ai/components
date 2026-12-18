@@ -103,8 +103,8 @@
  },
  "@broberg/mcp": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/mcp",
-  "version": "0.14.0",
-  "publishedAt": "2026-12-17T20:10:44.760Z",
+  "version": "0.15.0",
+  "publishedAt": "2026-12-18T11:07:12.834Z",
   "provenance": "yes"
  },
  "@broberg/secret-scan": {
