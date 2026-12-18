@@ -38,6 +38,31 @@ const relOf = (m) => m.file ?? DEFAULT_REL;
 const absOf = (m) => FILES[relOf(m)];
 
 const MUTATIONS = [
+  // ---- F053.17, createConnectPaymentIntent (src/index.ts) --------------------
+  {
+    file: "src/index.ts",
+    name: "the PaymentIntent is created on the PLATFORM account, not the clinic's",
+    from: "  return stripe.paymentIntents.create(body, {\n    stripeAccount: params.account,",
+    to: "  return stripe.paymentIntents.create(body, {",
+  },
+  {
+    file: "src/index.ts",
+    name: "a missing application fee is silently defaulted instead of refused",
+    from: "  if (!isUnitAmount(params.applicationFeeAmount) || params.applicationFeeAmount > params.amount) {",
+    to: "  if (params.applicationFeeAmount === undefined) params.applicationFeeAmount = 0;\n  if (false) {",
+  },
+  {
+    file: "src/index.ts",
+    name: "on_behalf_of leaks into a direct-charge PaymentIntent",
+    from: "    application_fee_amount: params.applicationFeeAmount,\n    ...(params.metadata",
+    to: "    application_fee_amount: params.applicationFeeAmount,\n    on_behalf_of: params.account,\n    ...(params.metadata",
+  },
+  {
+    file: "src/index.ts",
+    name: "cancel runs on the platform account",
+    from: "  return stripe.paymentIntents.cancel(params.paymentIntent, {}, { stripeAccount: params.account });",
+    to: "  return stripe.paymentIntents.cancel(params.paymentIntent, {}, {});",
+  },
   // ---- F053.16, buildCheckout (src/index.ts) --------------------------------
   {
     file: "src/index.ts",
@@ -247,7 +272,7 @@ function redSet() {
     // was undefended by construction — four probe mutations came back UNCAUGHT
     // on their first run, and the harness was right to say so. A harness that
     // runs a subset of the tests reports on the subset.
-    execFileSync("npx", ["vitest", "run", "test/fields.test.ts", "test/probe.test.ts", "test/spec-drift.test.ts", "test/direct.test.ts", "test/webhook-worker-build.test.ts", "test/f053-16.test.ts"], {
+    execFileSync("npx", ["vitest", "run", "test/fields.test.ts", "test/probe.test.ts", "test/spec-drift.test.ts", "test/direct.test.ts", "test/webhook-worker-build.test.ts", "test/f053-16.test.ts", "test/payment-intent.test.ts"], {
       cwd: PKG,
       stdio: "pipe",
     });

@@ -143,6 +143,35 @@ const session = await buildConnectCheckout(stripe, {
   No `reverse_transfer` — there is no transfer. Any other call on a direct
   charge takes the same option: `stripe.paymentIntents.retrieve(id, {}, { stripeAccount })`.
 
+## Pay in the page — direct-charge PaymentIntent (0.7.0)
+
+For Stripe's **Payment Element** (card, MobilePay, … inside your own page) on a **direct charge**:
+the PaymentIntent is created ON the connected account, which pays Stripe's fee; the platform keeps
+its application fee.
+
+```ts
+import { createConnectPaymentIntent, cancelConnectPaymentIntent } from "@broberg/stripe";
+
+const pi = await createConnectPaymentIntent(stripe, {
+  account: clinic.stripeAccountId,      // acct_…
+  amount: order.totalOre,               // integer, smallest unit
+  currency: "dkk",
+  applicationFeeAmount: feeOre,         // REQUIRED — your decision, never defaulted (0 is valid)
+  metadata: { kind: "shop", orderId: order.id },
+  receiptEmail: order.email,
+  idempotencyKey: `order:${order.id}`,  // from the domain object, never a fresh uuid
+});
+// → the browser: pi.client_secret AND the account id
+//   const stripeJs = await loadStripe(PK, { stripeAccount: clinic.stripeAccountId });
+
+await cancelConnectPaymentIntent(stripe, { paymentIntent: pi.id, account: clinic.stripeAccountId }); // abandoned cart
+```
+
+- Payment methods: `automatic_payment_methods` by default; pass `paymentMethodTypes: ["card", "mobilepay"]` to fix the list.
+- Never sets `on_behalf_of` / `transfer_data` (destination-charge concepts).
+- Refused before any Stripe call: a non-`acct_` account, a non-integer or negative amount/fee, a fee larger than the amount, no currency, a blank idempotency key.
+- Webhooks: `createStripeWebhookHandler` with `allowedAccounts` (the event carries `event.account`). Refunds: `refundDirectCharge`.
+
 ## Platform checkout — the platform itself sells (0.6.0)
 
 When there is no connected account — the platform is the seller (e.g. jam's AI credits) — use

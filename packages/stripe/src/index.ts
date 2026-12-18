@@ -440,6 +440,96 @@ export function refundDirectCharge(stripe: Stripe, params: DirectRefundParams): 
   );
 }
 
+// ── Pay in the page: direct-charge PaymentIntent (F053.17) ──────────────────
+
+export interface ConnectPaymentIntentParams {
+  /** The connected account (acct_…) the charge lives on. */
+  account: string;
+  /** Amount in the smallest unit (øre), a non-negative integer. */
+  amount: number;
+  /** ISO currency, e.g. "dkk". */
+  currency: string;
+  /**
+   * The platform's fee in the smallest unit — REQUIRED, never defaulted: what the platform
+   * takes is the caller's decision, not the package's (D-bdbb73). 0 is a valid decision.
+   */
+  applicationFeeAmount: number;
+  metadata?: Stripe.MetadataParam;
+  receiptEmail?: string;
+  description?: string;
+  /** Derive it from the domain object (e.g. `order:<id>`), never a fresh uuid per call. */
+  idempotencyKey?: string;
+  /** Replaces automatic payment methods (default) with an explicit list, e.g. ["card", "mobilepay"]. */
+  paymentMethodTypes?: string[];
+}
+
+const ACCOUNT_ID = /^acct_[A-Za-z0-9]+$/;
+const isUnitAmount = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
+
+/**
+ * Create a DIRECT-charge PaymentIntent ON the connected account, for Stripe's Payment Element
+ * (pay in the page). The charge lives on the account, which pays Stripe's fee; the platform keeps
+ * `application_fee_amount`. No `on_behalf_of` / `transfer_data` — those are destination-charge
+ * concepts. Hand the browser `client_secret` AND the account id: Stripe.js must be initialised
+ * with `{ stripeAccount }` for a direct charge. Webhooks: createStripeWebhookHandler with
+ * `allowedAccounts`; refunds: refundDirectCharge.
+ */
+export async function createConnectPaymentIntent(
+  stripe: Stripe,
+  params: ConnectPaymentIntentParams,
+): Promise<Stripe.PaymentIntent> {
+  if (typeof params.account !== "string" || !ACCOUNT_ID.test(params.account)) {
+    throw new Error("createConnectPaymentIntent: account must be a connected account id (acct_…)");
+  }
+  if (!isUnitAmount(params.amount)) {
+    throw new Error("createConnectPaymentIntent: amount must be a non-negative integer in the smallest unit");
+  }
+  if (typeof params.currency !== "string" || params.currency.trim() === "") {
+    throw new Error("createConnectPaymentIntent: currency is required");
+  }
+  if (!isUnitAmount(params.applicationFeeAmount) || params.applicationFeeAmount > params.amount) {
+    throw new Error(
+      "createConnectPaymentIntent: applicationFeeAmount is required — a non-negative integer no larger than amount (the platform's fee is the caller's decision)",
+    );
+  }
+  if (params.idempotencyKey !== undefined && params.idempotencyKey.trim().length === 0) {
+    throw new Error("createConnectPaymentIntent: idempotencyKey, when given, must not be blank");
+  }
+  const body: Stripe.PaymentIntentCreateParams = {
+    amount: params.amount,
+    currency: params.currency,
+    application_fee_amount: params.applicationFeeAmount,
+    ...(params.metadata ? { metadata: params.metadata } : {}),
+    ...(params.receiptEmail ? { receipt_email: params.receiptEmail } : {}),
+    ...(params.description ? { description: params.description } : {}),
+    ...(params.paymentMethodTypes?.length
+      ? { payment_method_types: params.paymentMethodTypes }
+      : { automatic_payment_methods: { enabled: true } }),
+  };
+  return stripe.paymentIntents.create(body, {
+    stripeAccount: params.account,
+    ...(params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : {}),
+  });
+}
+
+export interface CancelConnectPaymentIntentParams {
+  /** PaymentIntent id on the connected account. */
+  paymentIntent: string;
+  /** The connected account the PaymentIntent lives on. */
+  account: string;
+}
+
+/** Cancel a direct-charge PaymentIntent on its connected account (e.g. an abandoned cart). */
+export async function cancelConnectPaymentIntent(
+  stripe: Stripe,
+  params: CancelConnectPaymentIntentParams,
+): Promise<Stripe.PaymentIntent> {
+  if (typeof params.account !== "string" || !ACCOUNT_ID.test(params.account)) {
+    throw new Error("cancelConnectPaymentIntent: account must be a connected account id (acct_…)");
+  }
+  return stripe.paymentIntents.cancel(params.paymentIntent, {}, { stripeAccount: params.account });
+}
+
 /**
  * Reading the fields Stripe MOVES. The webhook chain is already ours, so the
  * payload is ours to dig in — otherwise each API change is discovered once per

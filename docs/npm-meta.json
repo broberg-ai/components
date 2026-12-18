@@ -223,9 +223,9 @@
  },
  "@broberg/pdf": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/pdf",
-  "version": "0.1.0",
-  "publishedAt": "2026-12-18T10:29:16.482Z",
-  "provenance": "no"
+  "version": "0.2.0",
+  "publishedAt": "2026-12-18T11:20:02.741Z",
+  "provenance": "yes"
  },
  "@broberg/lens-client": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/lens-client",
@@ -433,8 +433,8 @@
  },
  "@broberg/clinic-admin": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/clinic-admin",
-  "version": "0.2.0",
-  "publishedAt": "2026-12-18T10:17:01.422Z",
+  "version": "0.3.0",
+  "publishedAt": "2026-12-18T11:52:20.756Z",
   "provenance": "yes"
  },
  "@broberg/cms-inline-edit": {
