@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-18T18:05:41.172Z",
+ "checked_at": "2026-12-18T18:12:46.049Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -339,7 +339,7 @@
    "verdict": "OK"
   },
   "@broberg/consent-cookie": {
-   "version": "0.9.0",
+   "version": "0.9.1",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -635,11 +635,11 @@
    "verdict": "OK"
   },
   "@broberg/forms-turnstile": {
-   "version": "0.5.0",
+   "version": "0.5.1",
    "status": "ok",
    "prod": {
-    "critical": 1,
-    "high": 1,
+    "critical": 0,
+    "high": 0,
     "moderate": 3,
     "low": 0
    },
@@ -662,35 +662,12 @@
    },
    "osv": {
     "status": "ok",
-    "critical": 1,
-    "high": 1,
+    "critical": 0,
+    "high": 0,
     "moderate": 3,
     "low": 0,
     "unrated": 0,
     "findings": [
-     {
-      "id": "GHSA-27r3-jxmh-p828",
-      "dep": "body-parser@2.3.0",
-      "severity": "high",
-      "summary": "body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body",
-      "fixed": [
-       "2.4.0",
-       "1.20.9"
-      ],
-      "malicious": false,
-      "kev": false
-     },
-     {
-      "id": "GHSA-jqcg-44mw-7w3h",
-      "dep": "proxy-addr@2.0.7",
-      "severity": "critical",
-      "summary": "proxy-addr vulnerable to IP spoofing via IPv4-mapped IPv6 trust subnet",
-      "fixed": [
-       "2.0.8"
-      ],
-      "malicious": false,
-      "kev": false
-     },
      {
       "id": "GHSA-4mjr-xmp4-gh2g",
       "dep": "qs@6.15.2",
@@ -726,7 +703,7 @@
      }
     ]
    },
-   "verdict": "sårbar"
+   "verdict": "mindre fund"
   },
   "@broberg/gravatar": {
    "version": "0.2.1",
@@ -1262,8 +1239,8 @@
     "low": 0
    },
    "dev": {
-    "critical": 2,
-    "high": 3,
+    "critical": 1,
+    "high": 2,
     "moderate": 3,
     "low": 0
    },
