@@ -11,7 +11,9 @@ export interface ServerIcon {
   sizes?: string[];
 }
 
-export interface ServerIdentityOptions {
+import type { RequestLogOptions } from "./request-log";
+
+export interface ServerIdentityOptions extends RequestLogOptions {
   /** Icons a client may show for this server (e.g. claude.ai's connector list). */
   icons?: ServerIcon[];
   /** The app's homepage. */

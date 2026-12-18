@@ -411,6 +411,21 @@ The probe checks it when you give it a token (never on the command line):
 `BROBERG_MCP_PROBE_TOKEN=… npx -p @broberg/mcp broberg-mcp probe https://your-app.example/mcp`
 — without a token the check is reported as SKIP, never PASS.
 
+**Every request is logged, naming the chat app (0.15.0, F007.25).** The three handlers write one
+line per JSON-RPC request, by default to stdout as `[mcp] {json}`:
+
+```json
+{"at":"…","method":"tools/call","kind":"request","client":{"name":"Le Chat","version":"9.1","source":"clientInfo"},"tool":"echo","principal":"u-7","outcome":"ok","ms":12}
+```
+
+- `client` comes from the client's own `initialize` (`source: "clientInfo"`). The stateless
+  Streamable-HTTP handler sees `initialize` only on that one request, so later requests carry the
+  `User-Agent` instead, marked `source: "user-agent"` — a hint, not proof.
+- `tool` is the tool's name on `tools/call`; `principal` is `principal.userId` from `authenticate`;
+  `outcome` is `ok`/`error` (+ `errorCode`, or `toolError: true` when the tool returned an error).
+- **Never logged:** the Authorization header, tokens, tool arguments, tool results (tested with planted values).
+- `onRequestLog(entry)` routes the lines (your logger, Upmetrics); `requestLog: false` turns them off.
+
 **Your own consent page with the signed-in member (0.10.0, F007.18).**
 `renderConsent(info, { request, sub })` may be async: `sub` is exactly what your
 `authorize` callback returned and `request` is the incoming /authorize request

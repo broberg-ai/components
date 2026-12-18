@@ -8,6 +8,7 @@ import { SessionRegistry } from "./session-registry";
 import type { AnyToolDef, ToolContext } from "./types";
 import type { AuditFn } from "./audit";
 import { serverCapabilities, serverInfo, type ServerIdentityOptions } from "./server-info";
+import { attachRequestLog } from "./request-log";
 
 const ENCODER = new TextEncoder();
 
@@ -155,6 +156,12 @@ export function createWebSseMcpHandler<Ctx = unknown>(
       // connect() calls transport.start(), which enqueues the endpoint event
       // into the stream we hand back below.
       await server.connect(transport);
+      // F007.25 — the session remembers who its client is from its own initialize.
+      attachRequestLog(transport, opts, {
+        memory: {},
+        userAgent: req.headers.get("user-agent"),
+        principal: () => (typeof context.principal.userId === "string" ? context.principal.userId : undefined),
+      });
 
       return new Response(transport.stream, {
         headers: {

@@ -4,6 +4,7 @@ import { registerTools } from "./register";
 import type { AnyToolDef, ToolContext } from "./types";
 import type { AuditFn } from "./audit";
 import { serverCapabilities, serverInfo, type ServerIdentityOptions } from "./server-info";
+import { attachRequestLog } from "./request-log";
 
 export interface HttpMcpOptions<Ctx = unknown> extends ServerIdentityOptions {
   name: string;
@@ -55,6 +56,12 @@ export function createHttpMcpHandler<Ctx = unknown>(
       sessionIdGenerator: undefined,
     });
     await server.connect(transport);
+    // F007.25 — one line per request; stateless, so the client is named per request.
+    attachRequestLog(transport, opts, {
+      memory: {},
+      userAgent: req.headers.get("user-agent"),
+      principal: () => (typeof context.principal.userId === "string" ? context.principal.userId : undefined),
+    });
     return transport.handleRequest(req);
   };
 }

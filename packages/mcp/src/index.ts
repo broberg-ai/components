@@ -69,3 +69,6 @@ export { MCP_CLIENT_PROVIDERS } from "./providers";
 export type { McpClientProvider } from "./providers";
 export { probeMcpProviders, formatProbeReport } from "./probe";
 export type { ProbeReport, ProbeOptions, ProviderProbe, ProbeCheck, ProbeStatus } from "./probe";
+
+// F007.25 — one log line per MCP request, naming the chat app that sent it.
+export type { McpRequestLogEntry, McpClientRef, RequestLogOptions } from "./request-log";

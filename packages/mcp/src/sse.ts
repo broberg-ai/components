@@ -6,6 +6,7 @@ import { SessionRegistry } from "./session-registry";
 import type { AnyToolDef, ToolContext } from "./types";
 import type { AuditFn } from "./audit";
 import { serverCapabilities, serverInfo, type ServerIdentityOptions } from "./server-info";
+import { attachRequestLog } from "./request-log";
 
 export interface SseMcpOptions<Ctx = unknown> extends ServerIdentityOptions {
   name: string;
@@ -80,6 +81,13 @@ export function createSseMcpHandler<Ctx = unknown>(opts: SseMcpOptions<Ctx>): Ss
 
       // server.connect() calls transport.start(), which emits the endpoint event.
       await server.connect(transport);
+      // F007.25 — the session remembers who its client is from its own initialize.
+      const ua = req.headers["user-agent"];
+      attachRequestLog(transport, opts, {
+        memory: {},
+        userAgent: typeof ua === "string" ? ua : null,
+        principal: () => (typeof context.principal.userId === "string" ? context.principal.userId : undefined),
+      });
     },
 
     async handleMessage(req, res) {
