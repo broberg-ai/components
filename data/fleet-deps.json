@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-18T10:41:41.287Z",
- "repos_scanned": 99,
+ "scanned_at": "2026-12-19T10:09:19.766Z",
+ "repos_scanned": 100,
  "repos_failed": 0,
- "manifests_read": 392,
+ "manifests_read": 401,
  "manifests_unreadable": 0,
- "edges": 550,
+ "edges": 563,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -321,10 +321,10 @@
     ],
     "@broberg/forms-turnstile": [
      {
-      "range": "0.3.0",
+      "range": "0.5.1",
       "field": "dependencies",
       "at": "apps/api/package.json",
-      "installed": "0.3.0"
+      "installed": "0.5.1"
      }
     ],
     "@broberg/lens": [
@@ -437,10 +437,10 @@
     ],
     "@broberg/mail": [
      {
-      "range": "0.17.0",
+      "range": "0.27.1",
       "field": "dependencies",
       "at": "packages/core/package.json",
-      "installed": "0.17.0"
+      "installed": "0.27.1"
      }
     ],
     "@broberg/media": [
@@ -1114,10 +1114,10 @@
     ],
     "@broberg/lens-daemon": [
      {
-      "range": "0.1.100",
+      "range": "0.1.102",
       "field": "dependencies",
       "at": "apps/agent/package.json",
-      "installed": "0.1.100"
+      "installed": "0.1.102"
      }
     ],
     "@broberg/lens-engine": [
@@ -1392,6 +1392,14 @@
       "installed": "0.4.0"
      }
     ],
+    "@broberg/editor": [
+     {
+      "range": "0.1.1",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.1.1"
+     }
+    ],
     "@broberg/gravatar": [
      {
       "range": "0.1.0",
@@ -1446,12 +1454,34 @@
       "at": "apps/playground/package.json",
       "installed_unknown": "local link in pnpm-lock.yaml"
      }
+    ],
+    "@broberg/ui-controls-core": [
+     {
+      "range": "0.3.0",
+      "field": "dependencies",
+      "at": "packages/clinic-admin/package.json",
+      "installed": "0.3.0"
+     }
+    ],
+    "@broberg/stripe": [
+     {
+      "range": "0.7.0",
+      "field": "devDependencies",
+      "at": "packages/clinic-admin/package.json",
+      "installed": "0.7.0"
+     },
+     {
+      "range": "^0.7.0",
+      "field": "peerDependencies",
+      "at": "packages/clinic-admin/package.json",
+      "installed": "0.7.0"
+     }
     ]
    }
   },
   "broberg-ai/components": {
    "branch": "main",
-   "manifests": 89,
+   "manifests": 90,
    "unreadable": 0,
    "deps": {
     "@broberg/consent-cookie": [
@@ -1514,6 +1544,20 @@
       "field": "devDependencies",
       "at": "packages/app-shell/package.json",
       "installed": "0.11.0"
+     }
+    ],
+    "@broberg/forms-turnstile": [
+     {
+      "range": "workspace:*",
+      "field": "dependencies",
+      "at": "examples/altcha/package.json",
+      "installed_unknown": "local link in pnpm-lock.yaml"
+     },
+     {
+      "range": ">=0.3.0 <1",
+      "field": "devDependencies",
+      "at": "packages/chat/package.json",
+      "installed": "0.3.0"
      }
     ],
     "@broberg/app-shell": [
@@ -1754,14 +1798,6 @@
       "field": "devDependencies",
       "at": "packages/secret-scan/package.json",
       "installed_unknown": "local link in pnpm-lock.yaml"
-     }
-    ],
-    "@broberg/forms-turnstile": [
-     {
-      "range": ">=0.3.0 <1",
-      "field": "devDependencies",
-      "at": "packages/chat/package.json",
-      "installed": "0.3.0"
      }
     ],
     "@broberg/db-sdk": [
@@ -2165,6 +2201,21 @@
     ]
    }
   },
+  "broberg-ai/eu-sovereignty": {
+   "branch": "main",
+   "manifests": 1,
+   "unreadable": 0,
+   "deps": {
+    "@broberg/legal": [
+     {
+      "range": "0.12.0",
+      "field": "devDependencies",
+      "at": "package.json",
+      "installed": "0.12.0"
+     }
+    ]
+   }
+  },
   "broberg-ai/fd-ishoej": {
    "branch": "main",
    "manifests": 0,
@@ -2388,10 +2439,26 @@
     ],
     "@broberg/clinic-admin": [
      {
-      "range": "0.1.0",
+      "range": "0.13.0",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.1.0"
+      "installed": "0.13.0"
+     }
+    ],
+    "@broberg/cms-inline-edit": [
+     {
+      "range": "0.13.0",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.13.0"
+     }
+    ],
+    "@broberg/consent-cookie": [
+     {
+      "range": "0.10.0",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.10.0"
      }
     ],
     "@broberg/legal": [
@@ -2576,12 +2643,28 @@
    "manifests": 2,
    "unreadable": 0,
    "deps": {
-    "@broberg/mcp": [
+    "@broberg/legal": [
      {
-      "range": "0.14.0",
+      "range": "0.12.0",
       "field": "dependencies",
       "at": "apps/bridge/package.json",
-      "installed": "0.14.0"
+      "installed": "0.12.0"
+     }
+    ],
+    "@broberg/mcp": [
+     {
+      "range": "0.15.0",
+      "field": "dependencies",
+      "at": "apps/bridge/package.json",
+      "installed": "0.15.0"
+     }
+    ],
+    "@broberg/media": [
+     {
+      "range": "0.7.1",
+      "field": "dependencies",
+      "at": "apps/bridge/package.json",
+      "installed": "0.7.1"
      }
     ],
     "@broberg/sso": [
@@ -3167,9 +3250,65 @@
   },
   "broberg-ai/house-of-wellness": {
    "branch": "main",
-   "manifests": 4,
+   "manifests": 11,
    "unreadable": 0,
    "deps": {
+    "@broberg/clinic-admin": [
+     {
+      "range": "0.12.0",
+      "field": "dependencies",
+      "at": "apps/admin/package.json",
+      "installed": "0.12.0"
+     },
+     {
+      "range": "0.12.0",
+      "field": "dependencies",
+      "at": "apps/site/package.json",
+      "installed": "0.12.0"
+     },
+     {
+      "range": "0.12.0",
+      "field": "dependencies",
+      "at": "packages/db/package.json",
+      "installed": "0.12.0"
+     }
+    ],
+    "@broberg/sso": [
+     {
+      "range": "0.30.0",
+      "field": "dependencies",
+      "at": "apps/admin/package.json",
+      "installed": "0.30.0"
+     }
+    ],
+    "@upmetrics/sdk": [
+     {
+      "range": "^0.11.3",
+      "field": "dependencies",
+      "at": "apps/admin/package.json",
+      "installed": "0.11.3"
+     },
+     {
+      "range": "^0.11.3",
+      "field": "dependencies",
+      "at": "apps/site/package.json",
+      "installed": "0.11.3"
+     }
+    ],
+    "@broberg/legal": [
+     {
+      "range": "0.12.0",
+      "field": "dependencies",
+      "at": "apps/site/package.json",
+      "installed": "0.12.0"
+     },
+     {
+      "range": "0.12.0",
+      "field": "dependencies",
+      "at": "docs/mockups/src/how-legal/package.json",
+      "installed": "0.12.0"
+     }
+    ],
     "@broberg/consent-cookie": [
      {
       "range": "0.7.1",
@@ -3182,14 +3321,6 @@
       "field": "dependencies",
       "at": "wordpress/how-consent/package.json",
       "installed": "0.7.1"
-     }
-    ],
-    "@broberg/legal": [
-     {
-      "range": "0.12.0",
-      "field": "dependencies",
-      "at": "docs/mockups/src/how-legal/package.json",
-      "installed": "0.12.0"
      }
     ],
     "@broberg/mail-core": [
@@ -4567,6 +4698,20 @@
       "installed": "0.10.1"
      }
     ],
+    "@broberg/mcp": [
+     {
+      "range": "0.15.0",
+      "field": "dependencies",
+      "at": "apps/admin-server/package.json",
+      "installed": "0.15.0"
+     },
+     {
+      "range": "0.10.0",
+      "field": "dependencies",
+      "at": "apps/server/package.json",
+      "installed": "0.10.0"
+     }
+    ],
     "@broberg/sso": [
      {
       "range": "0.25.0",
@@ -4697,14 +4842,6 @@
       "field": "dependencies",
       "at": "apps/landing/package.json",
       "installed": "0.6.1"
-     }
-    ],
-    "@broberg/mcp": [
-     {
-      "range": "0.10.0",
-      "field": "dependencies",
-      "at": "apps/server/package.json",
-      "installed": "0.10.0"
      }
     ],
     "@broberg/web-clipper": [
@@ -5129,6 +5266,14 @@
       "installed": "0.3.3"
      }
     ],
+    "@broberg/lens-engine": [
+     {
+      "range": "0.16.1",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.16.1"
+     }
+    ],
     "@broberg/mail": [
      {
       "range": "0.26.1",
@@ -5143,6 +5288,14 @@
       "field": "dependencies",
       "at": "package.json",
       "installed": "0.13.0"
+     }
+    ],
+    "@broberg/pdf": [
+     {
+      "range": "0.2.0",
+      "field": "dependencies",
+      "at": "package.json",
+      "installed": "0.2.0"
      }
     ],
     "@broberg/pwa": [
