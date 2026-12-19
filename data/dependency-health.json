@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-18T18:12:46.049Z",
+ "checked_at": "2026-12-19T06:53:39.191Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -339,7 +339,7 @@
    "verdict": "OK"
   },
   "@broberg/consent-cookie": {
-   "version": "0.9.1",
+   "version": "0.10.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -2015,7 +2015,7 @@
    "verdict": "OK"
   },
   "@broberg/stripe": {
-   "version": "0.7.0",
+   "version": "0.8.0",
    "status": "ok",
    "prod": {
     "critical": 0,
