@@ -289,8 +289,8 @@
  },
  "@broberg/stripe": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/stripe",
-  "version": "0.8.0",
-  "publishedAt": "2026-12-18T19:28:13.492Z",
+  "version": "0.9.0",
+  "publishedAt": "2026-12-20T10:22:03.515Z",
   "provenance": "yes"
  },
  "@broberg/pwa": {
