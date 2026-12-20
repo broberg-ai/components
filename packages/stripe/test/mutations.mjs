@@ -38,6 +38,19 @@ const relOf = (m) => m.file ?? DEFAULT_REL;
 const absOf = (m) => FILES[relOf(m)];
 
 const MUTATIONS = [
+  // ---- F053.20, refundDirectCharge idempotency (src/index.ts) ------------------
+  {
+    file: "src/index.ts",
+    name: "the direct refund is sent without its idempotency key (a retry refunds twice)",
+    from: "    { stripeAccount: params.account, idempotencyKey: params.idempotencyKey },\n  );\n}",
+    to: "    { stripeAccount: params.account },\n  );\n}",
+  },
+  {
+    file: "src/index.ts",
+    name: "a missing idempotency key on a direct refund is no longer refused",
+    from: "  if (typeof params.idempotencyKey !== \"string\" || params.idempotencyKey.trim() === \"\") {\n    throw new Error(\"refundDirectCharge:",
+    to: "  if (false) {\n    throw new Error(\"refundDirectCharge:",
+  },
   // ---- F053.19, refundApplicationFee + listConnectCharges (src/index.ts) -------
   {
     file: "src/index.ts",

@@ -137,9 +137,24 @@ describe("refundDirectCharge", () => {
   it("refunds on the connected account, with the application fee, and no reverse_transfer", async () => {
     const create = vi.fn(async () => ({ id: "re_1" }));
     const stripe = { refunds: { create } } as unknown as Stripe;
-    await refundDirectCharge(stripe, { paymentIntent: "pi_1", account: "acct_1" });
-    await refundDirectCharge(stripe, { paymentIntent: "pi_2", account: "acct_1", amount: 500 });
-    expect(create.mock.calls[0]).toEqual([{ payment_intent: "pi_1", refund_application_fee: true }, { stripeAccount: "acct_1" }]);
-    expect(create.mock.calls[1]).toEqual([{ payment_intent: "pi_2", refund_application_fee: true, amount: 500 }, { stripeAccount: "acct_1" }]);
+    await refundDirectCharge(stripe, { paymentIntent: "pi_1", account: "acct_1", idempotencyKey: "refund:o1:full" });
+    await refundDirectCharge(stripe, { paymentIntent: "pi_2", account: "acct_1", amount: 500, idempotencyKey: "refund:o2:500" });
+    expect(create.mock.calls[0]).toEqual([{ payment_intent: "pi_1", refund_application_fee: true }, { stripeAccount: "acct_1", idempotencyKey: "refund:o1:full" }]);
+    expect(create.mock.calls[1]).toEqual([{ payment_intent: "pi_2", refund_application_fee: true, amount: 500 }, { stripeAccount: "acct_1", idempotencyKey: "refund:o2:500" }]);
+  });
+
+  // F053.20 — fdaa #98409: without a key, a retry after a lost Stripe answer refunds twice.
+  it("refuses a refund without an idempotency key (and other bad input) before any Stripe call", async () => {
+    const create = vi.fn(async () => ({ id: "re_1" }));
+    const stripe = { refunds: { create } } as unknown as Stripe;
+    const bad: Array<[Record<string, unknown>, RegExp]> = [
+      [{ paymentIntent: "pi_1", account: "acct_1" }, /idempotencyKey/],
+      [{ paymentIntent: "pi_1", account: "acct_1", idempotencyKey: "  " }, /idempotencyKey/],
+      [{ paymentIntent: "pi_1", account: "cus_1", idempotencyKey: "k" }, /account/],
+      [{ paymentIntent: "pi_1", account: "acct_1", idempotencyKey: "k", amount: 0 }, /amount/],
+      [{ paymentIntent: "pi_1", account: "acct_1", idempotencyKey: "k", amount: 2.5 }, /amount/],
+    ];
+    for (const [p, re] of bad) await expect(refundDirectCharge(stripe, p as never)).rejects.toThrow(re);
+    expect(create).not.toHaveBeenCalled();
   });
 });

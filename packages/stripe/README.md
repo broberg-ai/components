@@ -138,8 +138,12 @@ const session = await buildConnectCheckout(stripe, {
   listed is never dispatched (`ok:false`, status **200**: it is genuinely signed,
   so a retry would change nothing). Events without `event.account` are the
   platform's own and pass as before. Handlers see `event.account`.
-- **Refund:** `refundDirectCharge(stripe, { paymentIntent, account, amount? })` →
-  `refunds.create({ payment_intent, refund_application_fee: true }, { stripeAccount })`.
+- **Refund:** `refundDirectCharge(stripe, { paymentIntent, account, amount?, idempotencyKey })` →
+  `refunds.create({ payment_intent, refund_application_fee: true }, { stripeAccount, idempotencyKey })`.
+  **`idempotencyKey` is required since 0.9.0** (F053.20): derive it from the domain (same order +
+  same state + same amount = same key) so a retry after a lost Stripe answer returns the first
+  refund instead of refunding the customer twice. Upgrading from ≤ 0.8: add the key, or TypeScript
+  (and the runtime) refuse the call.
   No `reverse_transfer` — there is no transfer. Any other call on a direct
   charge takes the same option: `stripe.paymentIntents.retrieve(id, {}, { stripeAccount })`.
 

@@ -420,6 +420,11 @@ export interface DirectRefundParams {
   account: string;
   /** Partial refund in the smallest unit; omit for a full refund. */
   amount?: number;
+  /**
+   * REQUIRED (F053.20). Derive it from the domain — same order + same state + same amount = same
+   * key — so a retry after a lost Stripe answer returns the first refund instead of refunding twice.
+   */
+  idempotencyKey: string;
 }
 
 /**
@@ -429,14 +434,23 @@ export interface DirectRefundParams {
  * destination-charge concept. Any other call on a direct charge (retrieve, …)
  * takes the same request option: `stripe.paymentIntents.retrieve(id, {}, { stripeAccount })`.
  */
-export function refundDirectCharge(stripe: Stripe, params: DirectRefundParams): Promise<Stripe.Refund> {
+export async function refundDirectCharge(stripe: Stripe, params: DirectRefundParams): Promise<Stripe.Refund> {
+  if (typeof params.idempotencyKey !== "string" || params.idempotencyKey.trim() === "") {
+    throw new Error("refundDirectCharge: idempotencyKey is required — without it a retry after a lost answer refunds twice");
+  }
+  if (typeof params.account !== "string" || !ACCOUNT_ID.test(params.account)) {
+    throw new Error("refundDirectCharge: account must be a connected account id (acct_…)");
+  }
+  if (params.amount != null && !(Number.isInteger(params.amount) && params.amount >= 1)) {
+    throw new Error("refundDirectCharge: amount must be a whole number in the smallest unit, at least 1");
+  }
   return stripe.refunds.create(
     {
       payment_intent: params.paymentIntent,
       refund_application_fee: true,
       ...(params.amount != null ? { amount: params.amount } : {}),
     },
-    { stripeAccount: params.account },
+    { stripeAccount: params.account, idempotencyKey: params.idempotencyKey },
   );
 }
 
