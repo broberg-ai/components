@@ -1,5 +1,5 @@
 {
- "scanned_at": "2026-12-19T10:09:19.766Z",
+ "scanned_at": "2026-12-20T10:15:11.130Z",
  "repos_scanned": 100,
  "repos_failed": 0,
  "manifests_read": 401,
@@ -2439,10 +2439,10 @@
     ],
     "@broberg/clinic-admin": [
      {
-      "range": "0.13.0",
+      "range": "0.14.1",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.13.0"
+      "installed": "0.14.1"
      }
     ],
     "@broberg/cms-inline-edit": [
@@ -2491,6 +2491,14 @@
       "field": "dependencies",
       "at": "apps/web/package.json",
       "installed": "0.30.0"
+     }
+    ],
+    "@broberg/stripe": [
+     {
+      "range": "0.8.0",
+      "field": "dependencies",
+      "at": "apps/web/package.json",
+      "installed": "0.8.0"
      }
     ]
    }
@@ -3255,22 +3263,22 @@
    "deps": {
     "@broberg/clinic-admin": [
      {
-      "range": "0.12.0",
+      "range": "0.14.0",
       "field": "dependencies",
       "at": "apps/admin/package.json",
-      "installed": "0.12.0"
+      "installed": "0.14.0"
      },
      {
-      "range": "0.12.0",
+      "range": "0.14.0",
       "field": "dependencies",
       "at": "apps/site/package.json",
-      "installed": "0.12.0"
+      "installed": "0.14.0"
      },
      {
-      "range": "0.12.0",
+      "range": "0.14.0",
       "field": "dependencies",
       "at": "packages/db/package.json",
-      "installed": "0.12.0"
+      "installed": "0.14.0"
      }
     ],
     "@broberg/sso": [
@@ -3519,14 +3527,6 @@
       "field": "dependencies",
       "at": "apps/web/package.json",
       "installed": "0.4.1"
-     }
-    ],
-    "@broberg/forms-turnstile": [
-     {
-      "range": "0.4.0",
-      "field": "dependencies",
-      "at": "apps/web/package.json",
-      "installed": "0.4.0"
      }
     ],
     "@broberg/legal": [
