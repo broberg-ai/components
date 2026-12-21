@@ -22,6 +22,20 @@ const originals = { [RENDER]: readFileSync(RENDER, "utf8"), [CORE]: readFileSync
 
 const MUTATIONS = [
   {
+    name: "F110.25 — the seller fact ignores the shop: WEB HOUSE is named as seller on a webshop",
+    file: CORE,
+    find: "    seller: (p, id, text) =>\n      !p.controller\n        ? fallback(id, text)\n        : [{ id, type: \"p\", text: `${controllerLine(p.controller, \"drevet som\")}",
+    replace: "    seller: (p, id, text) =>\n      true\n        ? fallback(id, text)\n        : [{ id, type: \"p\", text: `${controllerLine(p.controller!, \"drevet som\")}",
+    expect: ["names the shop as seller and states its own payment methods and delivery"],
+  },
+  {
+    name: "F110.25 — terms of sale render without the shop's sales facts (a hollow text)",
+    file: CORE,
+    find: "  if (!f) throw new Error(`product \"${p.id}\" has no sales facts (ProductFacts.sales) — the \"sales\" document needs them`);",
+    replace: "  if (!f) return { paymentMethods: [\"—\"], delivery: [{ method: \"—\", price: \"—\" }] };",
+    expect: ["refuses to render without the shop's sales facts — never a hollow text"],
+  },
+  {
     name: "F110.22 — the controller fact is ignored: WEB HOUSE stays controller on a customer's site",
     file: CORE,
     find: "    controller: (p, id, text) =>\n      !p.controller\n        ? fallback(id, text)\n        : [\n            { id, type: \"p\", text: `${controllerLine(p.controller, \"drevet som\")}",

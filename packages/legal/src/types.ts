@@ -1,6 +1,9 @@
-/** The documents (components F110). "modules" (F110.17) applies only to a platform with third-party modules. */
-export type DocId = "terms" | "privacy" | "trust" | "dpa" | "support" | "modules";
-export const DOC_IDS: readonly DocId[] = ["terms", "privacy", "trust", "dpa", "support", "modules"];
+/**
+ * The documents (components F110). "modules" (F110.17) applies only to a platform with third-party modules;
+ * "sales" (F110.25) — terms of sale — only to a webshop selling to consumers.
+ */
+export type DocId = "terms" | "privacy" | "trust" | "dpa" | "support" | "modules" | "sales";
+export const DOC_IDS: readonly DocId[] = ["terms", "privacy", "trust", "dpa", "support", "modules", "sales"];
 
 /** Danish is the master and prevails (owner, 31 Oct 2026: «Danish wins we are a danish company»). */
 /** F110.23 — nb (Norwegian bokmål) and sv (Swedish) exist for the DPA only; a doc not translated falls back to the Danish master. */
@@ -76,6 +79,22 @@ export interface ProductFacts {
   controller?: ControllerFacts;
   /** F110.22 — the site's cookies. Omitted: the privacy policy keeps its fixed cookie paragraph. */
   cookies?: CookieFacts[];
+  /**
+   * F110.25 — a webshop's own facts for its terms of sale. Only the "sales" document reads them (it
+   * refuses without them); every other document is unchanged. The seller is `controller` (WEB HOUSE ApS
+   * when omitted).
+   */
+  sales?: SalesFacts;
+}
+
+/** F110.25 — what a webshop states in its terms of sale. Words, not numbers: the shop decides them. */
+export interface SalesFacts {
+  /** How a customer can pay, in the shop's own words, e.g. ["Betalingskort (Visa, Mastercard)", "MobilePay", "Gavekort"]. */
+  paymentMethods: string[];
+  /** How the goods reach the customer. `price` in words ("Gratis", "DKK 49,00", "Oplyses af butikken"). */
+  delivery: { method: string; price: string; time?: string }[];
+  /** Where returned goods go, one line. Omitted: the seller's address. */
+  returnAddress?: string;
 }
 
 /** F110.22 — who decides over the data on a customer's site. */
@@ -122,7 +141,7 @@ export interface ModuleTermsFacts {
   complaintsResponse: string;
   exportDays: number;
 }
-export type FactKey = "hosting" | "dataCategories" | "subprocessors" | "conversationAnalysis" | "moduleTerms" | "googleApiLimitedUse" | "controller" | "rightsContact" | "cookies" | "healthData";
+export type FactKey = "hosting" | "dataCategories" | "subprocessors" | "conversationAnalysis" | "moduleTerms" | "googleApiLimitedUse" | "controller" | "rightsContact" | "cookies" | "healthData" | "seller" | "salesPayment" | "salesDelivery" | "returnAddress";
 
 /** The merge fields Contract Manager fills (contract-manager #5608, 31 Oct 2026). */
 export const PLACEHOLDERS = [

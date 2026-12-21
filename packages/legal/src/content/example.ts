@@ -33,4 +33,12 @@ export const EXAMPLE_FACTS: ProductFacts =
     complaintsResponse: "3 hverdage",
     exportDays: 30,
   },
+  // F110.25 — only a webshop sets this; the "sales" document needs it. EXAMPLE words, not a real shop's.
+  sales: {
+    paymentMethods: ["Betalingskort (Visa, Mastercard)", "MobilePay", "Gavekort"],
+    delivery: [
+      { method: "Hent i butikken", price: "Gratis", time: "Klar samme dag" },
+      { method: "Pakke med posten", price: "Oplyses ved bestilling", time: "1–3 hverdage" },
+    ],
+  },
 };

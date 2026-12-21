@@ -65,8 +65,8 @@ describe("F110.14 — templates from the API, facts from the product", () => {
 });
 
 describe("the bundled documents (v1.0, approved by the owner's lawyer 2/11 2026)", () => {
-  // The five lawyer-approved documents of 2/11. "modules" (F110.17) is newer and has its own tests below.
-  const LAWYER_APPROVED = DOC_IDS.filter((d) => d !== "modules");
+  // The five lawyer-approved documents of 2/11. "modules" (F110.17) and "sales" (F110.25) are newer and have their own tests.
+  const LAWYER_APPROVED = DOC_IDS.filter((d) => d !== "modules" && d !== "sales");
   it("every lawyer-approved document resolves for every product in Danish, is NOT a draft, and is version 2026-11-02", () => {
     expect(LAWYER_APPROVED).toEqual(["terms", "privacy", "trust", "dpa", "support"]);
     for (const doc of LAWYER_APPROVED) {
@@ -78,7 +78,8 @@ describe("the bundled documents (v1.0, approved by the owner's lawyer 2/11 2026)
   });
 
   it("no rendered document carries the UDKAST marker any more (owner 2/11 2026: «Dette skal slettes»)", () => {
-    for (const doc of DOC_IDS) {
+    // "sales" (F110.25) is a draft until the owner decides on it — test/sales.test.ts holds that.
+    for (const doc of DOC_IDS.filter((d) => d !== "sales")) {
       const html = renderHtml(getDocument({ doc, locale: "da", facts: EXAMPLE_FACTS }));
       expect([doc, html.includes("UDKAST"), html.includes("legal-draft")]).toEqual([doc, false, false]);
     }

@@ -57,6 +57,17 @@ function moduleFacts(p: ProductFacts) {
   return m;
 }
 
+/** F110.25 — terms of sale without the shop's own payment and delivery facts would be a hollow promise: refuse. */
+function salesFacts(p: ProductFacts) {
+  const f = p.sales;
+  if (!f) throw new Error(`product "${p.id}" has no sales facts (ProductFacts.sales) — the "sales" document needs them`);
+  const missing: string[] = [];
+  if (!Array.isArray(f.paymentMethods) || !f.paymentMethods.length || f.paymentMethods.some((m) => typeof m !== "string" || !m.trim())) missing.push("paymentMethods");
+  if (!Array.isArray(f.delivery) || !f.delivery.length || f.delivery.some((d) => !d || typeof d.method !== "string" || !d.method.trim() || typeof d.price !== "string" || !d.price.trim())) missing.push("delivery");
+  if (missing.length) throw new Error(`product "${p.id}": sales facts missing or invalid: ${missing.join(", ")}`);
+  return f;
+}
+
 /** F110.18 — Google's Limited Use statement. Google's wording, so it stays English in every locale. */
 const GOOGLE_USER_DATA_POLICY = "https://developers.google.com/terms/api-services-user-data-policy";
 const googleLimitedUse = (name: string) =>
@@ -129,6 +140,20 @@ const FACT_TEMPLATES: Record<"da" | "en", Record<FactKey, FactTemplate>> & Recor
       !p.healthData
         ? []
         : [{ id, type: "p", text: `Helbredsoplysninger er en særlig kategori af personoplysninger (GDPR art. 9). Skriver du om dit helbred på ${p.name}, fx om symptomer, behandles det kun for at kunne svare dig, på grundlag af dit udtrykkelige samtykke (art. 9, stk. 2, litra a), som du giver ved selv at skrive det. Skriv ikke mere end nødvendigt, og aldrig dit CPR-nummer. Hvad der gemmes, og hvor længe, står i denne politik.` }],
+    seller: (p, id, text) =>
+      !p.controller
+        ? fallback(id, text)
+        : [{ id, type: "p", text: `${controllerLine(p.controller, "drevet som")} Kontakt: ${contact(p.controller, "tlf.")}.` }],
+    salesPayment: (p, id) => [{ id, type: "list", items: [...salesFacts(p).paymentMethods] }],
+    salesDelivery: (p, id) => {
+      const f = salesFacts(p);
+      return [{ id, type: "table", head: ["Leveringsmåde", "Pris", "Leveringstid"], rows: f.delivery.map((d) => [d.method, d.price, d.time ?? "Oplyses ved bestilling"]) }];
+    },
+    returnAddress: (p, id, text) => {
+      const f = salesFacts(p);
+      const line = f.returnAddress ?? p.controller?.address;
+      return line ? [{ id, type: "p", text: `Varen sendes retur til: ${line}.` }] : fallback(id, text);
+    },
     moduleTerms: (p, id) => {
       const m = moduleFacts(p);
       return [{
@@ -190,6 +215,20 @@ const FACT_TEMPLATES: Record<"da" | "en", Record<FactKey, FactTemplate>> & Recor
       !p.healthData
         ? []
         : [{ id, type: "p", text: `Health information is a special category of personal data (GDPR art. 9). If you write about your health on ${p.name}, for example symptoms, it is processed only to answer you, based on your explicit consent (art. 9(2)(a)), which you give by writing it yourself. Write no more than needed, and never your CPR number. What is stored, and for how long, is stated in this policy.` }],
+    seller: (p, id, text) =>
+      !p.controller
+        ? fallback(id, text)
+        : [{ id, type: "p", text: `${controllerLine(p.controller, "operating as")} Contact: ${contact(p.controller, "phone")}.` }],
+    salesPayment: (p, id) => [{ id, type: "list", items: [...salesFacts(p).paymentMethods] }],
+    salesDelivery: (p, id) => {
+      const f = salesFacts(p);
+      return [{ id, type: "table", head: ["Delivery", "Price", "Delivery time"], rows: f.delivery.map((d) => [d.method, d.price, d.time ?? "Stated when you order"]) }];
+    },
+    returnAddress: (p, id, text) => {
+      const f = salesFacts(p);
+      const line = f.returnAddress ?? p.controller?.address;
+      return line ? [{ id, type: "p", text: `Return the goods to: ${line}.` }] : fallback(id, text);
+    },
     moduleTerms: (p, id) => {
       const m = moduleFacts(p);
       return [{

@@ -282,6 +282,26 @@ getDocument({ doc: "modules", locale: "da", facts: { ...myFacts, modules: {
 A product without `modules` facts gets an error, never a document with an empty table. BID must
 accept `"modules"` as a document type before acceptances can be recorded (asked of bid, 5/11).
 
+## Terms of sale for a webshop — `doc: "sales"` (0.13.0, F110.25)
+
+«Handelsbetingelser» for a shop that sells to consumers in Denmark (Danish master, English translation; Danish prevails): seller, the agreement, prices incl. 25 % VAT, payment, delivery and pick-up, the 14-day right of withdrawal (forbrugeraftaleloven) with the model withdrawal form verbatim, the exceptions (sealed hygiene/cosmetic goods once unsealed; services fully performed on request; a gift card can be withdrawn while unused), the 2-year complaint right (købeloven), complaints to Nævnenes Hus, personal data → the privacy policy. The EU ODR platform closed on 20 July 2025 and is not mentioned.
+
+```ts
+getDocument({ doc: "sales", locale: "da", facts: { ...myFacts,
+  controller: { name: "House of Wellness", cvr: "…", address: "…", email: "…" }, // the SELLER (WEB HOUSE ApS when omitted)
+  sales: {
+    paymentMethods: ["Betalingskort (Visa, Mastercard)", "MobilePay", "Gavekort"],
+    delivery: [{ method: "Hent i huset", price: "Gratis", time: "Klar ved disken samme dag" }],
+    returnAddress: "…", // optional; default the seller's address
+  },
+} });
+```
+
+- A product without `sales` facts gets an error, never a hollow text. `sales` changes no other document (same contentHash).
+- **The text promises that a card payment for goods is reserved at order and drawn only when the goods are sent or ready for pick-up** (gift cards and services at purchase) — the Danish rule. A shop must capture its card payment that way.
+- Store the document's `contentHash` + `version` on the order: the order confirmation names the version that applies.
+- **`draft: true`** until the owner decides on it (the «Udkast» mark shows).
+
 ## Pseudonymisation — `@broberg/legal/pseudonymise` (0.7.0, F110.8)
 
 Run every conversation through this BEFORE it enters a 6-month analysis copy. Techniques and
