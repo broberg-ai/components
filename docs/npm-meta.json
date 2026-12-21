@@ -103,8 +103,8 @@
  },
  "@broberg/mcp": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/mcp",
-  "version": "0.15.0",
-  "publishedAt": "2026-12-18T11:07:12.834Z",
+  "version": "0.16.0",
+  "publishedAt": "2026-12-21T21:40:33.004Z",
   "provenance": "yes"
  },
  "@broberg/secret-scan": {
@@ -130,6 +130,12 @@
   "version": "0.4.0",
   "publishedAt": "2026-12-21T13:25:02.899Z",
   "provenance": "yes"
+ },
+ "@broberg/receipt-pdf": {
+  "npmUrl": "https://www.npmjs.com/package/@broberg/receipt-pdf",
+  "version": "0.1.0",
+  "publishedAt": "2026-12-21T14:31:33.634Z",
+  "provenance": "no"
  },
  "@broberg/event-log": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/event-log",
@@ -409,8 +415,8 @@
  },
  "@broberg/ai-sdk": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/ai-sdk",
-  "version": "0.87.1",
-  "publishedAt": "2026-12-07T17:02:26.284Z",
+  "version": "0.88.0",
+  "publishedAt": "2026-12-21T13:41:15.651Z",
   "provenance": "yes"
  },
  "@broberg/fleet-client": {
@@ -433,8 +439,8 @@
  },
  "@broberg/clinic-admin": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/clinic-admin",
-  "version": "0.22.1",
-  "publishedAt": "2026-12-21T13:13:59.682Z",
+  "version": "0.50.0",
+  "publishedAt": "2026-12-21T21:25:35.983Z",
   "provenance": "yes"
  },
  "@broberg/cms-inline-edit": {
