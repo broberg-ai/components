@@ -1,12 +1,12 @@
 {
- "checked_at": "2026-12-21T11:37:20.335Z",
+ "checked_at": "2026-12-21T14:35:21.146Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
  },
  "packages": {
   "@broberg/apikey": {
-   "version": "0.3.1",
+   "version": "0.4.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -249,7 +249,7 @@
     "low": 0
    },
    "outdated": {
-    "total": 4,
+    "total": 5,
     "shipped": 0,
     "deprecated": 0
    },
@@ -854,7 +854,7 @@
    "verdict": "OK"
   },
   "@broberg/legal": {
-   "version": "0.12.0",
+   "version": "0.13.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -1609,6 +1609,43 @@
   },
   "@broberg/realtime": {
    "version": "0.3.0",
+   "status": "ok",
+   "prod": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "peer": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "dev": {
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0
+   },
+   "outdated": {
+    "total": 4,
+    "shipped": 0,
+    "deprecated": 0
+   },
+   "osv": {
+    "status": "ok",
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0,
+    "unrated": 0,
+    "findings": []
+   },
+   "verdict": "OK"
+  },
+  "@broberg/receipt-pdf": {
+   "version": "0.1.0",
    "status": "ok",
    "prod": {
     "critical": 0,
