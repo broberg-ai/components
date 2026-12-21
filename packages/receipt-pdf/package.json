@@ -1,0 +1,59 @@
+{
+  "name": "@broberg/receipt-pdf",
+  "version": "0.1.0",
+  "description": "A receipt voucher as a real PDF from data: A4 (paginated) or an 80 mm till roll, selectable/searchable text in an embedded font (Liberation Sans, æøå€), optional PNG/JPEG logo, amounts as «DKK 19,40» by locale, issue time in Europe/Copenhagen, deterministic bytes for tests. Pure: no browser, no network, no fs — runs on the server and in the browser. Prints the caller's numbers as given; never adds them up.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE-FONTS"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run --reporter=default --reporter=json --outputFile.json=.vitest-report/results.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "pdf-lib": "1.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.0",
+    "pdfjs-dist": "^6.5.438",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  },
+  "keywords": [
+    "receipt",
+    "pdf",
+    "kvittering",
+    "bon",
+    "invoice",
+    "pdf-lib",
+    "80mm",
+    "a4",
+    "broberg"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/broberg-ai/components.git",
+    "directory": "packages/receipt-pdf"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
