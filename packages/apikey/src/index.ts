@@ -24,7 +24,10 @@ export {
   SlidingWindowRateLimiter,
   MemoryRateLimitStore,
   resolveRateLimitKey,
+  RateLimitPeekUnsupportedError,
   type RateLimitStore,
+  type RateLimitPeekResult,
+  type MemoryRateLimitStoreOptions,
   type RateLimitResult,
   type RateLimitKey,
 } from "./rate-limit";

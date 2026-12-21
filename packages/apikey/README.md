@@ -46,6 +46,29 @@ const turso: RateLimitStore = {
 new SlidingWindowRateLimiter({ windowMs: 60_000, max: 100, store: turso });
 ```
 
+### Count only what should count — `peek` + `hit` (v0.4.0)
+
+`check()` always records a hit. When only FAILED attempts should count (a wrong
+gift-card code, a wrong password), ask first and record separately:
+
+```ts
+const brake = new SlidingWindowRateLimiter({ windowMs: 10 * 60_000, max: 10, maxKeys: 10_000 });
+
+const { limited, retryAfterMs } = await brake.peek(ip); // records NOTHING
+if (limited) return tooMany(retryAfterMs);
+if (!codeIsValid) await brake.hit(ip);                    // only a wrong code counts
+```
+
+`retryAfterMs` is exact even when more hits than `max` sit in the window. `peek`
+needs the store's optional `peek(key, now, windowMs, max)`; an injected store
+without it throws `RateLimitPeekUnsupportedError` — never a guess.
+
+### A cap on clients held in memory — `maxKeys` (v0.4.0)
+
+`new MemoryRateLimitStore({ maxKeys })` (or `maxKeys` on the limiter for its default
+store): when a NEW key arrives at the cap, expired keys go first, then the least
+recently active. Without it the store grows freely between the 60-s sweeps.
+
 ## Authorization cascade (`@broberg/apikey/authorize`)
 
 The optional rich tier — permission × resource-filter × CIDR × TTL (modelled on cms F134). Simple adopters skip this and use `hasScope`.
