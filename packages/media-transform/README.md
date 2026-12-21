@@ -128,3 +128,18 @@ Verified end-to-end on **Node 25** and **Bun 1.3** (a real iPhone-style HEIC →
 oriented JPEG original + WebP derivatives). `heic-convert` is pure-JS, so the
 HEIC path works the same on glibc and musl/Alpine where `sharp`'s native HEVC
 decoder is absent.
+
+## PDF → a picture of page 1 (`@broberg/media-transform/pdf`, 0.4.0, F042.5)
+
+A thumbnail of an uploaded PDF, made on the server — no browser, no Ghostscript/poppler on the host, no external service. PDFium (the engine in Chrome, BSD-3) compiled to WebAssembly via `@hyzyla/pdfium` (MIT) renders page 1; `sharp` scales and encodes it. Node and Bun.
+
+```ts
+import { transformPdfFirstPage, PdfEncryptedError, PdfUnreadableError, PdfNotAPdfError } from "@broberg/media-transform/pdf";
+
+const t = await transformPdfFirstPage(pdfBytes, { width: 600, format: "webp" }); // defaults: 600, "webp"
+// t: { bytes, format, width, height, pages } — store t.bytes next to the PDF
+```
+
+- **Never a blank picture.** A password-protected PDF throws `PdfEncryptedError`, a damaged one `PdfUnreadableError`, bytes that are not a PDF `PdfNotAPdfError` — show your PDF icon for those.
+- `width` 16–4000 (aspect kept); `format` `"webp"` or `"png"`. Transparent page areas are flattened onto white.
+- Its own sub-entry, so importing the HEIC/PSD transform does not load PDFium.
