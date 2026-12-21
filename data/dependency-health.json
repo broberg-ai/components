@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-21T07:47:46.666Z",
+ "checked_at": "2026-12-21T11:37:20.335Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -1298,7 +1298,7 @@
    "verdict": "OK"
   },
   "@broberg/media-transform": {
-   "version": "0.3.1",
+   "version": "0.4.0",
    "status": "ok",
    "prod": {
     "critical": 0,
