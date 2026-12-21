@@ -23,6 +23,13 @@ export interface HttpMcpOptions<Ctx = unknown> extends ServerIdentityOptions {
    * (alongside serverInfo + the per-tool descriptions). Optional.
    */
   instructions?: string;
+  /**
+   * Largest request body accepted, in bytes; a bigger one is answered 413
+   * before anything is parsed. Omitted = the SDK's default (4 MiB since
+   * @modelcontextprotocol/sdk 1.32). Raise it when a tool takes files: base64
+   * adds a third, so an 8 MB file needs about 11 MB plus the JSON around it.
+   */
+  maxRequestBodySize?: number;
 }
 
 /**
@@ -35,6 +42,13 @@ export interface HttpMcpOptions<Ctx = unknown> extends ServerIdentityOptions {
 export function createHttpMcpHandler<Ctx = unknown>(
   opts: HttpMcpOptions<Ctx>,
 ): (req: Request) => Promise<Response> {
+  // The transport is built per request, so the SDK's own check would only fail
+  // on the first call. A wrong limit must stop the server at start instead.
+  const { maxRequestBodySize } = opts;
+  if (maxRequestBodySize !== undefined && !(Number.isFinite(maxRequestBodySize) && maxRequestBodySize > 0)) {
+    throw new RangeError(`createHttpMcpHandler: maxRequestBodySize must be a positive number of bytes, got ${String(maxRequestBodySize)}`);
+  }
+
   return async (req: Request): Promise<Response> => {
     let context: ToolContext<Ctx>;
     try {
@@ -54,6 +68,7 @@ export function createHttpMcpHandler<Ctx = unknown>(
 
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
+      maxRequestBodySize,
     });
     await server.connect(transport);
     // F007.25 — one line per request; stateless, so the client is named per request.

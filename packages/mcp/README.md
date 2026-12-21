@@ -152,6 +152,17 @@ Without them `serverInfo` is exactly `{ name, version }`, as before. **Not
 measured:** whether claude.ai shows `serverInfo.icons` or the favicon of the
 registrable domain.
 
+`createHttpMcpHandler` accepts **`maxRequestBodySize`** (0.16.0), in bytes. Since
+`@modelcontextprotocol/sdk` 1.32 a request over **4 MiB is answered 413**; raise the
+limit when a tool takes files. Base64 adds a third, so an 8 MB file is about 11 MB:
+
+```ts
+createHttpMcpHandler({ name: "files", version: "1.0.0", tools, authenticate, maxRequestBodySize: 12 * 1024 * 1024 });
+```
+
+Omitted = the SDK's default. A value that is not a positive number throws when the
+handler is created. An SDK older than 1.32 has no such limit and ignores the option.
+
 ## BID login — recommended for a new server (0.12.1)
 
 The fleet has ONE login (BID, id.broberg.ai). `@broberg/mcp/bid` composes `./oauth-web`
