@@ -101,6 +101,37 @@ const MUTATIONS = [
     from: "  return stripe.paymentIntents.cancel(params.paymentIntent, {}, { stripeAccount: params.account });",
     to: "  return stripe.paymentIntents.cancel(params.paymentIntent, {}, {});",
   },
+  // ---- F053.21, reserve then capture (src/index.ts) --------------------------
+  {
+    file: "src/index.ts",
+    name: "captureMethod manual is dropped — the customer is charged at order",
+    from: `    ...(params.captureMethod === "manual" ? { capture_method: "manual" as const } : {}),\n`,
+    to: ``,
+  },
+  {
+    file: "src/index.ts",
+    name: "a misspelt captureMethod is accepted and charges at once",
+    from: `  if (params.captureMethod !== undefined && params.captureMethod !== "automatic" && params.captureMethod !== "manual") {`,
+    to: `  if (false) {`,
+  },
+  {
+    file: "src/index.ts",
+    name: "capture runs on the platform account",
+    from: "stripe.paymentIntents.capture(params.paymentIntent, {}, { stripeAccount: params.account, idempotencyKey",
+    to: "stripe.paymentIntents.capture(params.paymentIntent, {}, { idempotencyKey",
+  },
+  {
+    file: "src/index.ts",
+    name: "capture is sent without its idempotency key",
+    from: "paymentIntents.capture(params.paymentIntent, {}, { stripeAccount: params.account, idempotencyKey: params.idempotencyKey });",
+    to: "paymentIntents.capture(params.paymentIntent, {}, { stripeAccount: params.account });",
+  },
+  {
+    file: "src/index.ts",
+    name: "the charge list reports a reservation as captured",
+    from: "        captured: c.captured,",
+    to: "        captured: true,",
+  },
   // ---- F053.16, buildCheckout (src/index.ts) --------------------------------
   {
     file: "src/index.ts",
@@ -306,11 +337,12 @@ function redSet() {
   let out = "";
   let died = false;
   try {
-    // BOTH suites. It ran fields.test.ts alone, so every decision in src/probe.ts
+    // EVERY test file, never a hand-written list: a new file left off it makes its own mutations look
+    // uncaught (F053.21, 22 Dec 2026). Before that it ran fields.test.ts alone, so every decision in src/probe.ts
     // was undefended by construction — four probe mutations came back UNCAUGHT
     // on their first run, and the harness was right to say so. A harness that
     // runs a subset of the tests reports on the subset.
-    execFileSync("npx", ["vitest", "run", "test/fields.test.ts", "test/probe.test.ts", "test/spec-drift.test.ts", "test/direct.test.ts", "test/webhook-worker-build.test.ts", "test/f053-16.test.ts", "test/payment-intent.test.ts", "test/fee-refund-and-charges.test.ts"], {
+    execFileSync("npx", ["vitest", "run"], {
       cwd: PKG,
       stdio: "pipe",
     });

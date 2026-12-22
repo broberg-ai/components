@@ -475,6 +475,12 @@ export interface ConnectPaymentIntentParams {
   idempotencyKey?: string;
   /** Replaces automatic payment methods (default) with an explicit list, e.g. ["card", "mobilepay"]. */
   paymentMethodTypes?: string[];
+  /**
+   * "manual" only RESERVES the amount when the customer pays; captureConnectPaymentIntent charges it
+   * later, cancelConnectPaymentIntent releases it. "automatic" (default) charges at once.
+   * A reservation is not a payment: its status is `requires_capture`, and it expires.
+   */
+  captureMethod?: "automatic" | "manual";
 }
 
 const ACCOUNT_ID = /^acct_[A-Za-z0-9]+$/;
@@ -509,6 +515,9 @@ export async function createConnectPaymentIntent(
   if (params.idempotencyKey !== undefined && params.idempotencyKey.trim().length === 0) {
     throw new Error("createConnectPaymentIntent: idempotencyKey, when given, must not be blank");
   }
+  if (params.captureMethod !== undefined && params.captureMethod !== "automatic" && params.captureMethod !== "manual") {
+    throw new Error('createConnectPaymentIntent: captureMethod must be "automatic" or "manual"');
+  }
   const body: Stripe.PaymentIntentCreateParams = {
     amount: params.amount,
     currency: params.currency,
@@ -516,6 +525,7 @@ export async function createConnectPaymentIntent(
     ...(params.metadata ? { metadata: params.metadata } : {}),
     ...(params.receiptEmail ? { receipt_email: params.receiptEmail } : {}),
     ...(params.description ? { description: params.description } : {}),
+    ...(params.captureMethod === "manual" ? { capture_method: "manual" as const } : {}),
     ...(params.paymentMethodTypes?.length
       ? { payment_method_types: params.paymentMethodTypes }
       : { automatic_payment_methods: { enabled: true } }),
@@ -533,7 +543,37 @@ export interface CancelConnectPaymentIntentParams {
   account: string;
 }
 
-/** Cancel a direct-charge PaymentIntent on its connected account (e.g. an abandoned cart). */
+export interface CaptureConnectPaymentIntentParams {
+  /** PaymentIntent id (pi_…) on the connected account, created with captureMethod "manual". */
+  paymentIntent: string;
+  /** The connected account the PaymentIntent lives on. */
+  account: string;
+  /** REQUIRED. Derive it from the order (e.g. `capture:<orderId>`) so a retry after a lost answer is the SAME request. */
+  idempotencyKey: string;
+}
+
+/**
+ * Charge a reserved payment in full, on its connected account. Call it when the goods are sent or
+ * ready. Stripe's refusal is thrown as it is (the reservation expired, or was already charged):
+ * only a returned PaymentIntent with status "succeeded" means the customer has paid.
+ */
+export async function captureConnectPaymentIntent(
+  stripe: Stripe,
+  params: CaptureConnectPaymentIntentParams,
+): Promise<Stripe.PaymentIntent> {
+  if (typeof params.account !== "string" || !ACCOUNT_ID.test(params.account)) {
+    throw new Error("captureConnectPaymentIntent: account must be a connected account id (acct_…)");
+  }
+  if (typeof params.paymentIntent !== "string" || !/^pi_[A-Za-z0-9]+$/.test(params.paymentIntent)) {
+    throw new Error("captureConnectPaymentIntent: paymentIntent must be a PaymentIntent id (pi_…)");
+  }
+  if (typeof params.idempotencyKey !== "string" || params.idempotencyKey.trim() === "") {
+    throw new Error("captureConnectPaymentIntent: idempotencyKey is required (the same key on every retry)");
+  }
+  return stripe.paymentIntents.capture(params.paymentIntent, {}, { stripeAccount: params.account, idempotencyKey: params.idempotencyKey });
+}
+
+/** Cancel a direct-charge PaymentIntent on its connected account: an abandoned cart, or release a reservation. */
 export async function cancelConnectPaymentIntent(
   stripe: Stripe,
   params: CancelConnectPaymentIntentParams,
@@ -609,8 +649,12 @@ export interface ConnectChargeRow {
   amount: number;
   /** Smallest unit; a reconciliation must not count a refunded charge as paid. */
   amountRefunded: number;
-  /** "succeeded" | "pending" | "failed" — a failed charge is in the list too. */
+  /** "succeeded" | "pending" | "failed" — a failed charge is in the list too. A RESERVATION is "succeeded" as well: check `captured`. */
   status: Stripe.Charge.Status;
+  /** False while the amount is only reserved, and for a reservation that was released. Not captured = not income. */
+  captured: boolean;
+  /** Smallest unit; what was actually charged (0 for a reservation). */
+  amountCaptured: number;
   /** Unix seconds. */
   created: number;
   /** metadata.kind from the PaymentIntent (where createConnectPaymentIntent puts it), else from the charge. */
@@ -642,6 +686,8 @@ export async function listConnectCharges(stripe: Stripe, params: ListConnectChar
         amount: c.amount,
         amountRefunded: c.amount_refunded,
         status: c.status,
+        captured: c.captured,
+        amountCaptured: c.amount_captured,
         created: c.created,
         kind,
       });

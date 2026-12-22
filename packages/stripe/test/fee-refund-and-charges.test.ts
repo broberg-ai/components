@@ -58,7 +58,7 @@ describe("refundApplicationFee", () => {
 });
 
 function charge(id: string, extra: Record<string, unknown> = {}) {
-  return { id, amount: 10000, amount_refunded: 0, status: "succeeded", created: 1_797_000_000, metadata: {}, payment_intent: null, ...extra };
+  return { id, amount: 10000, amount_refunded: 0, status: "succeeded", captured: true, amount_captured: 10000, created: 1_797_000_000, metadata: {}, payment_intent: null, ...extra };
 }
 
 function chargesStripe(pages: unknown[][]) {
@@ -79,7 +79,7 @@ describe("listConnectCharges", () => {
   it("lists ON the connected account, in the window, every page, with the PaymentIntent expanded", async () => {
     const pages = [
       [charge("ch_1", { payment_intent: { id: "pi_1", metadata: { kind: "shop" } }, metadata: { kind: "ignored" } })],
-      [charge("ch_2", { payment_intent: "pi_2", metadata: { kind: "gift" }, status: "failed", amount_refunded: 0 }), charge("ch_3", { amount_refunded: 10000 })],
+      [charge("ch_2", { payment_intent: "pi_2", metadata: { kind: "gift" }, status: "failed", captured: false, amount_captured: 0, amount_refunded: 0 }), charge("ch_3", { amount_refunded: 10000 })],
     ];
     const { stripe, calls } = chargesStripe(pages);
     const rows = await listConnectCharges(stripe, { account: "acct_clinic", from: new Date("2026-12-01T00:00:00Z"), to: 1_798_000_000 });
@@ -87,9 +87,9 @@ describe("listConnectCharges", () => {
     expect(calls[0]!.opts).toEqual({ stripeAccount: "acct_clinic" });
     expect(calls[0]!.params).toEqual({ created: { gte: 1_796_083_200, lt: 1_798_000_000 }, limit: 100, expand: ["data.payment_intent"] });
     expect(rows).toEqual([
-      { paymentIntentId: "pi_1", chargeId: "ch_1", amount: 10000, amountRefunded: 0, status: "succeeded", created: 1_797_000_000, kind: "shop" },
-      { paymentIntentId: "pi_2", chargeId: "ch_2", amount: 10000, amountRefunded: 0, status: "failed", created: 1_797_000_000, kind: "gift" },
-      { paymentIntentId: null, chargeId: "ch_3", amount: 10000, amountRefunded: 10000, status: "succeeded", created: 1_797_000_000, kind: null },
+      { paymentIntentId: "pi_1", chargeId: "ch_1", amount: 10000, amountRefunded: 0, status: "succeeded", captured: true, amountCaptured: 10000, created: 1_797_000_000, kind: "shop" },
+      { paymentIntentId: "pi_2", chargeId: "ch_2", amount: 10000, amountRefunded: 0, status: "failed", captured: false, amountCaptured: 0, created: 1_797_000_000, kind: "gift" },
+      { paymentIntentId: null, chargeId: "ch_3", amount: 10000, amountRefunded: 10000, status: "succeeded", captured: true, amountCaptured: 10000, created: 1_797_000_000, kind: null },
     ]);
   });
 

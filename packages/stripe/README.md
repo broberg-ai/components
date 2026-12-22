@@ -176,6 +176,36 @@ await cancelConnectPaymentIntent(stripe, { paymentIntent: pi.id, account: clinic
 - Refused before any Stripe call: a non-`acct_` account, a non-integer or negative amount/fee, a fee larger than the amount, no currency, a blank idempotency key.
 - Webhooks: `createStripeWebhookHandler` with `allowedAccounts` (the event carries `event.account`). Refunds: `refundDirectCharge`.
 
+### Reserve at order, charge when the goods are ready (0.10.1, F053.21)
+
+```ts
+import { createConnectPaymentIntent, captureConnectPaymentIntent, cancelConnectPaymentIntent } from "@broberg/stripe";
+
+const pi = await createConnectPaymentIntent(stripe, { ...order, captureMethod: "manual" }); // reserves; default still charges at once
+// the customer confirms → status "requires_capture", webhook payment_intent.amount_capturable_updated
+
+await captureConnectPaymentIntent(stripe, {              // goods sent or ready
+  account: clinic.stripeAccountId, paymentIntent: pi.id,
+  idempotencyKey: `capture:${order.id}`,                  // REQUIRED: a retry must be the same request
+});                                                       // status "succeeded", webhook payment_intent.succeeded
+
+await cancelConnectPaymentIntent(stripe, { paymentIntent: pi.id, account: clinic.stripeAccountId }); // or release it
+```
+
+- **A reservation is not a payment.** Mark an order paid on `payment_intent.succeeded`, never on `requires_capture`.
+  Release it with `cancelConnectPaymentIntent`; `refundDirectCharge` is for money that was charged.
+- **It expires.** Card, bought online by the customer: 7 days for Visa, Mastercard and Amex. After that the money is
+  released and the PaymentIntent is `canceled`, so an order that takes longer must be charged or paid again. The exact
+  deadline is on the charge: `latest_charge.payment_method_details.card.capture_before`.
+  ([Stripe: place a hold](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method), read 22 Dec 2026)
+- **MobilePay can be reserved** and charged later; extended reservations are not supported. Stripe's page names no
+  number of days. It runs on the customer's Visa or Mastercard, so plan for 7 days at most.
+  ([Stripe: MobilePay](https://docs.stripe.com/payments/mobilepay), read 22 Dec 2026)
+- With automatic payment methods Stripe offers only the methods that can be reserved.
+- In `listConnectCharges` a reservation has status `succeeded` too. Count `amountCaptured`, or skip rows where
+  `captured` is false.
+- Tested against a stand-in for Stripe, not yet with a real reservation in Stripe test mode.
+
 ## Platform checkout — the platform itself sells (0.6.0)
 
 When there is no connected account — the platform is the seller (e.g. jam's AI credits) — use
@@ -209,7 +239,7 @@ const r = await refundApplicationFee(stripe, { applicationFeeId: "fee_…", amou
 
 // Every charge on the clinic's account in [from, to), all pages — for reconciliation against orders.
 const rows = await listConnectCharges(stripe, { account: "acct_…", from: new Date("2026-12-01"), to: new Date("2027-01-01") });
-// [{ paymentIntentId, chargeId, amount, amountRefunded, status, created, kind }]
+// [{ paymentIntentId, chargeId, amount, amountRefunded, status, captured, amountCaptured, created, kind }]
 ```
 
 - `refundDirectCharge` already sends `refund_application_fee: true`: the fee goes back **with** that refund. Use `refundApplicationFee` only for a charge refunded without its fee.
