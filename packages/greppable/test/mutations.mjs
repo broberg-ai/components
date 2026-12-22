@@ -41,6 +41,13 @@ const MUTATIONS = [
     replace: `  const untrackedFiles = listFiles(["--others"]);`,
     expect: ["still does NOT scan ignored paths"],
   },
+  {
+    // Through 0.3.0: four bytes compared with two characters, so it never matched.
+    name: "the zip signature can never match again",
+    find: `m4 === "PK\\x03\\x04"`,
+    replace: `m4 === "PK"`,
+    expect: ["a committed .docx (a zip) is exempt"],
+  },
 ];
 
 const backup = mkdtempSync(join(tmpdir(), "grepmut-"));

@@ -9,7 +9,6 @@ npx @broberg/greppable
 Exit 0 and one line if every tracked file is searchable. Exit 1, with the paths
 and byte offsets, if any is not.
 
-
 ## Running it offline (no `npx`, no network)
 
 `npx --yes @broberg/greppable` fetches on every run, which puts a network call
@@ -152,6 +151,9 @@ this check that looked fine was not.
    very property it exists to expose.
 
 ## Known limits, stated rather than discovered later
+
+- **0.3.1:** zip files (`.docx`, `.xlsx`, `.pptx`, `.jar`) are recognised. Up to 0.3.0 that signature could never
+  match, so a committed Word file was reported as a damaged text file. Every signature now has a test.
 
 - Exemption requires **both** a binary signature *and* genuinely binary bytes
   (≥10% non-text). Measured: real binaries land at 56–77%, a text file wearing a

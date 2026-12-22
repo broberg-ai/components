@@ -116,7 +116,7 @@ export function binaryFormat(buf: Buffer): string | null {
   if (b[0] === 0x00 && b[1] === 0x00 && b[2] === 0x01 && b[3] === 0x00) return "ico";
   if (ftyp.startsWith("ftyp")) return "isobmff"; // heic/mp4/mov
   if (m4 === "RIFF") return "riff"; // wav/webp/avi
-  if (m4 === "PK") return "zip";
+  if (m4 === "PK\x03\x04" || m4 === "PK\x05\x06") return "zip"; // .docx .xlsx .pptx .jar …; 05 06 = an empty one
   if (buf.subarray(0, 6).toString("latin1") === "SQLite") return "sqlite";
   if (b[0] === 0x1f && b[1] === 0x8b) return "gzip";
   // DOS EPS header — filed by fds, whose Illustrator export was otherwise

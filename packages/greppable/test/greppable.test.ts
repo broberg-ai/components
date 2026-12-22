@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkGreppable, nonTextRatio, unsearchableReason } from "../src/index";
+import { binaryFormat, checkGreppable, nonTextRatio, unsearchableReason } from "../src/index";
 
 const NUL = Buffer.from([0x00]);
 const OE = Buffer.from([0xf8]); // latin-1 'ø' — a single byte, and not valid UTF-8
@@ -91,6 +91,28 @@ describe("exemption needs BOTH a signature and genuinely binary bytes", () => {
     expect(r.offenders[0]!.format).toBe("pdf");
     expect(r.offenders[0]!.ratio).toBeLessThan(0.1);
     expect(r.exempt).toEqual([]);
+  });
+});
+
+describe("every signature matches a file as it is really written", () => {
+  // «zip» compared FOUR bytes with "PK" and so never matched once, through 0.3.0: a committed .docx was
+  // reported as a damaged text file. One row per signature, so another dead one cannot sit here unseen.
+  const real: Array<[string, number[] | string]> = [
+    ["png", [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]], ["jpeg", [0xff, 0xd8, 0xff, 0xe0]], ["woff", "wOFF"], ["woff", "wOF2"], ["glb", "glTF"],
+    ["font", "OTTO"], ["font", [0, 1, 0, 0]], ["ico", [0, 0, 1, 0]], ["isobmff", [0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]], ["riff", "RIFF"],
+    ["zip", [0x50, 0x4b, 0x03, 0x04]], ["zip", [0x50, 0x4b, 0x05, 0x06]], ["sqlite", "SQLite format 3"], ["gzip", [0x1f, 0x8b, 0x08]],
+    ["eps", [0xc5, 0xd0, 0xd3, 0xc6]], ["pdf", "%PDF-1.7"], ["mp3", "ID3"], ["mpeg-audio", [0xff, 0xfb, 0x90]], ["ole2", [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]],
+  ];
+  it.each(real)("%s: %j", (format, head) => {
+    expect(binaryFormat(Buffer.concat([Buffer.from(head as string), Buffer.alloc(32)]))).toBe(format);
+  });
+  it("text that merely starts with PK is not a zip", () => {
+    expect(binaryFormat(Buffer.from("PKCE notes"))).toBeNull();
+  });
+  it("a committed .docx (a zip) is exempt and the run is clean", () => {
+    const docx = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00]), Buffer.from("word/document.xml"), Buffer.from(Array.from({ length: 200 }, (_, i) => (i * 37) % 256))]);
+    const r = checkGreppable({ cwd: repo({ "brief.docx": docx }) });
+    expect([r.ok, r.offenders, r.exempt.map((e) => [e.file, e.format])]).toEqual([true, [], [["brief.docx", "zip"]]]);
   });
 });
 
