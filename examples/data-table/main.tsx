@@ -128,6 +128,7 @@ function App() {
           })
         }
         columnStorageKey="example-data-table-columns"
+        sortStorageKey="example-data-table-sort"
         onRowClick={(r) => setOpenId(r.id)}
       />
       </div>

@@ -167,3 +167,31 @@ export function saveHiddenColumns(key: string, hidden: readonly string[], storag
     return false;
   }
 }
+
+/** What remembering a sorting needs on top of ColumnStorage: «unsorted» is no entry at all. */
+export interface SortStorage extends ColumnStorage {
+  removeItem(key: string): void;
+}
+
+/** F094.13 — the sorting saved under `key`; nothing saved, not a sorting, or unreadable = null (unsorted). */
+export function readSort(key: string, storage: ColumnStorage | null = defaultStorage()): SortState | null {
+  if (!storage) return null;
+  try {
+    const v = JSON.parse(storage.getItem(key) ?? "null") as Partial<SortState> | null;
+    return typeof v?.columnId === "string" && (v.dir === "asc" || v.dir === "desc") ? { columnId: v.columnId, dir: v.dir } : null;
+  } catch {
+    return null; // corrupt JSON or blocked storage: the table opens unsorted
+  }
+}
+
+/** Saves the sorting; null removes it. Returns false when it could not be saved (no storage, quota, blocked). */
+export function saveSort(key: string, sort: SortState | null, storage: SortStorage | null = defaultStorage() as SortStorage | null): boolean {
+  if (!storage) return false;
+  try {
+    if (sort) storage.setItem(key, JSON.stringify(sort));
+    else storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}

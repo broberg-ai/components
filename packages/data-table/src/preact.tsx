@@ -13,10 +13,12 @@ import { makeOutsideClickHandler, selectKeyReducer, type SelectState } from "@br
 import {
   filterRows,
   readHiddenColumns,
+  readSort,
   moveRow,
   nextSort,
   paginate,
   saveHiddenColumns,
+  saveSort,
   selectionState,
   sortRows,
   toggleAll,
@@ -253,10 +255,19 @@ export function DataTable<T>(props: DataTableProps<T>) {
   const [localPageIndex, setPageIndex] = useState(0);
   const [localPageSize, setLocalPageSize] = useState(props.initialPageSize ?? pageSizes[0] ?? 10);
   // In manual mode the app owns sort, page and size; the table only reports changes.
-  const sort = manual ? (props.sort ?? null) : localSort;
+  // F094.13 — a remembered sorting can name a column that is gone or no longer sortable: then the table is unsorted.
+  const sort = manual ? (props.sort ?? null) : localSort && props.columns.some((c) => c.id === localSort.columnId && c.sortable) ? localSort : null;
   const pageIndex = manual ? Math.max(0, props.page ?? 0) : localPageIndex;
   const pageSize = manual ? (props.pageSize ?? localPageSize) : localPageSize;
-  const setSort = (next: SortState | null) => { if (manual) props.onSortChange?.(next); else setLocalSort(next); };
+  const setSort = (next: SortState | null) => {
+    if (manual) { props.onSortChange?.(next); return; }
+    setLocalSort(next);
+    if (props.sortStorageKey) saveSort(props.sortStorageKey, next);
+  };
+  // Read after mount, like the hidden columns below, and again when the key changes (another user).
+  useLayoutEffect(() => {
+    if (props.sortStorageKey && !manual) setLocalSort(readSort(props.sortStorageKey));
+  }, [props.sortStorageKey, manual]);
   const goToPage = (n: number) => { if (manual) props.onPageChange?.(n); else setPageIndex(n); };
   const setPageSize = (n: number) => { if (manual) props.onPageSizeChange?.(n); else setLocalPageSize(n); };
   // Search: typed text shows at once; the app hears it once typing pauses.

@@ -171,3 +171,19 @@ describe("F094.11 — defaultHidden in ./react", () => {
     expect(screen.getAllByTestId("data-table-header-field").length).toBeGreaterThan(0);
   });
 });
+
+describe("F094.13 — sortStorageKey in ./react", () => {
+  it("SSR + hydrate stays clean with a stored sorting, which is then applied", async () => {
+    store.set("s", '{"columnId":"when","dir":"desc"}');
+    const errors: unknown[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...a) => { errors.push(a); });
+    const props = { rows: REVS.slice(0, 3), sortStorageKey: "s" };
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(el(props));
+    document.body.appendChild(host);
+    await act(async () => { hydrateRoot(host, el(props), { onRecoverableError: (e) => errors.push(e) }); });
+    spy.mockRestore();
+    expect(errors).toEqual([]);
+    expect([...host.querySelectorAll("[data-testid^='data-table-row-']")].map((e) => e.getAttribute("data-testid")!.slice(15))).toEqual(["r3", "r2", "r1"]);
+  });
+});

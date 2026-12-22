@@ -155,6 +155,12 @@ export interface DataTableProps<T, Node = unknown> {
   onReorder?: (ids: string[]) => void;
   /** Remember hidden columns in localStorage under this key. Without it, nothing is stored. */
   columnStorageKey?: string;
+  /**
+   * F094.13 — remember the sorting in localStorage under this key: written on every change, removed when the
+   * sorting is taken off. Without it, nothing is stored. localStorage is per BROWSER, so put the user's id in
+   * the key when people share a computer. No effect with `manual`: there the app owns the sorting.
+   */
+  sortStorageKey?: string;
   pageSizes?: number[];
   initialPageSize?: number;
   /**

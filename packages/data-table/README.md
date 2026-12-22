@@ -2,6 +2,9 @@
 
 The fleet's data table for Stack B (Vite + Preact + Tailwind + `@broberg/theme`, no shadcn — D-7598d1) and, since 0.7.0, Stack A (React / Next.js). Built after shadcn's dashboard table, which Christian asked for as the standard way to show tables in Stack B apps.
 
+**0.10.0 — the sorting is remembered (F094.13).** `sortStorageKey="files-sort"` works like `columnStorageKey`: the table opens with the sorting it was left with, chosen from a header or from the phone's «Sortér efter». Taking the sorting off removes the entry. A stored column that is gone or no longer `sortable`, and a storage that throws, mean «unsorted». Without the prop nothing changes. No effect with `manual`, where the app owns the sorting.
+**Both keys are per browser, not per person.** Where people share a computer, put the user's id in the key: `` columnStorageKey={`files-columns:${user.id}`} sortStorageKey={`files-sort:${user.id}`} ``. A choice that follows the user to another device needs your own server.
+
 **0.9.0 — sorting on a phone (F094.12).** Below 768px, where there are no headers, a control above the cards chooses the column («Sortér efter», with «Ingen sortering») and a button turns the direction. It is there whenever a visible column is `sortable`; nothing to switch on. It is the same sort as the headers, so in `manual` mode it calls `onSortChange` and `onPageChange(0)`. Keyboard: Enter opens, arrows move, Enter chooses, Escape closes. **This adds a control to the phone view of an existing table**; from 768px and up nothing changes.
 Also: `pager="auto"` leaves out rows-per-page and the page buttons while all rows fit the smallest page size, and «Tilpas kolonner» is gone when no column may be hidden (it opened an empty menu).
 
@@ -68,6 +71,7 @@ const columns: Column<Doc>[] = [
 | Pages | Rows per page (custom dropdown, default 10/20/30/40/50), «Side x af y», first/previous/next/last disabled at the edges. A search always lands on page 1. |
 | Selection | Checkbox per row; select-all in the header selects **the current page** and shows the indeterminate state when some are selected. «x af y rækker valgt» counts the filtered rows. `onSelectionChange(ids)`. |
 | Columns | «Tilpas kolonner» toggles columns (stays open for several toggles). With `columnStorageKey` the choice is remembered in localStorage; without it nothing is written. `hideable: false` keeps a column out of the menu. |
+| Remembered sorting | `sortStorageKey` keeps column and direction in localStorage. Same rules as `columnStorageKey`; not with `manual`. |
 | Reorder | `onReorder(ids)` adds a drag handle per row: pointer (mouse + touch) and keyboard, live-region announcements, off while sorted or searched. `moveRow(items, from, to)` is the pure core. |
 | Row menu | ⋮ per row with your actions, `"separator"` and `destructive: true` (red). The action receives the row. |
 | Cells | `text` (default), `badge`, `status` (icon by `statusTone`: done / progress / pending / error), `number` (right-aligned, tabular figures, Danish formatting), `select` (custom dropdown with a tick on the current value → `onCellChange`, only when the value actually changes), or a function returning your own markup. |
@@ -117,4 +121,4 @@ always. Without `manual` nothing changes.
 
 ## The core, without Preact
 
-`@broberg/data-table` exports the operations as pure functions: `nextSort`, `sortRows`, `compareValues`, `filterRows`, `paginate`, `selectionState`, `toggleAll`, `toggleOne`, `moveRow`, `loadHiddenColumns`, `saveHiddenColumns`. A storage that throws (private window, blocked site data) reads as «nothing saved» and never crashes the table.
+`@broberg/data-table` exports the operations as pure functions: `nextSort`, `sortRows`, `compareValues`, `filterRows`, `paginate`, `selectionState`, `toggleAll`, `toggleOne`, `moveRow`, `loadHiddenColumns`, `saveHiddenColumns`, `readSort`, `saveSort`. A storage that throws (private window, blocked site data) reads as «nothing saved» and never crashes the table.
