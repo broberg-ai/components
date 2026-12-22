@@ -6,11 +6,11 @@ export const SALES_EN: DocumentSource = {
   doc: "sales",
   locale: "en",
   title: "Terms of sale",
-  version: "2026-12-22",
+  version: "2026-12-22.2",
   effectiveFrom: "2026-12-22",
   material: true,
   draft: false,
-  translationOf: { version: "2026-12-22", sourceHash: "c1bc554dd9e90f534bf89f6216c457015cd8a1752b23ca5fbaa6b5c7f81b699d" },
+  translationOf: { version: "2026-12-22.2", sourceHash: "f586f442dae02d5b7e3d3308df3a7ae8b8b0132d52c4b2591d9bb8dd47b64c7c" },
   sections: [
     {
       id: "saelger",
@@ -32,7 +32,7 @@ export const SALES_EN: DocumentSource = {
       id: "priser",
       heading: "Prices",
       blocks: [
-        { id: "priser.p1", type: "p", text: "All prices are in Danish kroner and include 25 % VAT. Shipping and any fees are shown before you pay, and you never pay more than the total you approve." },
+        { id: "priser.p1", type: "p", text: "All prices are in Danish kroner and include VAT where VAT is due. Shipping and any fees are shown before you pay, and you never pay more than the total you approve." },
       ],
     },
     {

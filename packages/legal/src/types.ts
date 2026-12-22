@@ -39,7 +39,7 @@ export interface DocumentSource {
   doc: DocId;
   locale: Locale;
   title: string;
-  /** ISO date of this version, e.g. "2026-11-15". */
+  /** ISO date of this version, e.g. "2026-11-15"; a second version on the same day adds ".2" (compared as a string). */
   version: string;
   effectiveFrom: string;
   /** A material change asks for acceptance again (terms); a non-material one notifies. */

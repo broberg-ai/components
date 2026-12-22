@@ -7,13 +7,14 @@ import type { DocumentSource } from "../types.js";
  * when the goods are sent. The EU ODR platform closed on 20 July 2025 and is deliberately not mentioned.
  * The shop's own payment methods, delivery and seller come from its facts (seller, salesPayment,
  * salesDelivery, returnAddress); the text never names a shop.
+ * F110.27 — «moms, hvor der skal betales moms» is the owner's sentence, Decision Board 01a29cfa, 22 Dec 2026.
  * F110.26 — live without a lawyer on the owner's yes, Decision Board 01a298a8, 22 Dec 2026.
  */
 export const SALES_DA: DocumentSource = {
   doc: "sales",
   locale: "da",
   title: "Handelsbetingelser",
-  version: "2026-12-22",
+  version: "2026-12-22.2",
   effectiveFrom: "2026-12-22",
   material: true,
   draft: false,
@@ -38,7 +39,7 @@ export const SALES_DA: DocumentSource = {
       id: "priser",
       heading: "Priser",
       blocks: [
-        { id: "priser.p1", type: "p", text: "Alle priser er i danske kroner og inklusive 25 % moms. Fragt og eventuelle gebyrer vises, før du betaler, og du betaler aldrig mere end den samlede pris, du godkender." },
+        { id: "priser.p1", type: "p", text: "Alle priser er i danske kroner og inklusive moms, hvor der skal betales moms. Fragt og eventuelle gebyrer vises, før du betaler, og du betaler aldrig mere end den samlede pris, du godkender." },
       ],
     },
     {

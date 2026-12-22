@@ -69,8 +69,17 @@ describe("sales (Handelsbetingelser)", () => {
   it("is live on the owner's yes of 22 Dec 2026 (Board 01a298a8, F110.26): not a draft, no UDKAST mark, da + en", () => {
     for (const locale of ["da", "en"] as const) {
       const d = getDocument({ doc: "sales", locale, facts: HOW });
-      expect([locale, d.draft, d.version, d.effectiveFrom, d.stale]).toEqual([locale, false, "2026-12-22", "2026-12-22", false]);
+      expect([locale, d.draft, d.version, d.effectiveFrom, d.stale]).toEqual([locale, false, "2026-12-22.2", "2026-12-22", false]);
       expect(renderHtml(d)).not.toMatch(/UDKAST|DRAFT|legal-draft/);
     }
+  });
+
+  it("promises VAT only where VAT is due (owner's sentence, Board 01a29cfa, F110.27) — a new version, so an order with the old text can be told apart", () => {
+    const da = getDocument({ doc: "sales", locale: "da", facts: HOW });
+    const en = getDocument({ doc: "sales", locale: "en", facts: HOW });
+    expect(text(da)).toContain("Alle priser er i danske kroner og inklusive moms, hvor der skal betales moms. Fragt og eventuelle gebyrer vises, før du betaler");
+    expect(text(en)).toContain("All prices are in Danish kroner and include VAT where VAT is due. Shipping and any fees are shown before you pay");
+    for (const d of [da, en]) expect(text(d)).not.toMatch(/25\s*%/);
+    expect(da.version > "2026-12-22" && da.version < "2026-12-23").toBe(true); // versions are compared as strings
   });
 });
