@@ -61,8 +61,8 @@
  },
  "@broberg/legal": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/legal",
-  "version": "0.13.1",
-  "publishedAt": "2026-12-22T08:41:57.443Z",
+  "version": "0.13.3",
+  "publishedAt": "2026-12-22T09:57:40.292Z",
   "provenance": "yes"
  },
  "@broberg/media-transform": {
