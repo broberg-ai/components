@@ -143,6 +143,12 @@ describe("refundDirectCharge", () => {
     expect(create.mock.calls[1]).toEqual([{ payment_intent: "pi_2", refund_application_fee: true, amount: 500 }, { stripeAccount: "acct_1", idempotencyKey: "refund:o2:500" }]);
   });
 
+  it("the platform's fee goes back with the refund — the clinic is not left paying it", async () => {
+    const create = vi.fn(async (_params: Stripe.RefundCreateParams, _opts?: Stripe.RequestOptions) => ({ id: "re_1" }));
+    await refundDirectCharge({ refunds: { create } } as unknown as Stripe, { paymentIntent: "pi_1", account: "acct_1", idempotencyKey: "k" });
+    expect(create.mock.calls[0]![0]).toHaveProperty("refund_application_fee", true);
+  });
+
   // F053.20 — fdaa #98409: without a key, a retry after a lost Stripe answer refunds twice.
   it("refuses a refund without an idempotency key (and other bad input) before any Stripe call", async () => {
     const create = vi.fn(async () => ({ id: "re_1" }));

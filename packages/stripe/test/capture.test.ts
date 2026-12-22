@@ -50,6 +50,12 @@ describe("captureConnectPaymentIntent", () => {
     expect(capture.mock.calls).toEqual([["pi_1", {}, { stripeAccount: "acct_clinic", idempotencyKey: "capture:o1" }]]);
   });
 
+  it("the key travels with the capture — a retry after a lost answer is the same request", async () => {
+    const { stripe, capture } = mockStripe();
+    await captureConnectPaymentIntent(stripe, ok);
+    expect(capture.mock.calls[0]?.[2]).toHaveProperty("idempotencyKey", "capture:o1");
+  });
+
   const refusals: Array<[string, Record<string, unknown>, RegExp]> = [
     ["no key", { idempotencyKey: undefined }, /idempotencyKey/],
     ["a blank key", { idempotencyKey: "  " }, /idempotencyKey/],

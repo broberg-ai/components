@@ -358,7 +358,9 @@ function redSet() {
   const ESC = String.fromCharCode(27);
   const clean = out.replace(new RegExp(ESC + "\\[[0-9;]*m", "g"), "");
   const red = [
-    ...new Set(clean.split("\n").filter((l) => /^\s*(×|✕|FAIL)/.test(l)).map((l) => l.trim())),
+    // STRIP THE DURATION (F080.4, F081.8) — vitest appends "11ms", so two mutations caught by the SAME test
+    // looked different until the test happened to take equally long both times. That is a red gate by chance.
+    ...new Set(clean.split("\n").filter((l) => /^\s*(×|✕|FAIL)/.test(l)).map((l) => l.trim().replace(/\s+\d+(?:\.\d+)?m?s$/, ""))),
   ].sort();
   return { red, died: true };
 }

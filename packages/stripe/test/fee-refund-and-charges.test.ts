@@ -93,6 +93,15 @@ describe("listConnectCharges", () => {
     ]);
   });
 
+  it("the kind comes from the PaymentIntent first, then from the charge", async () => {
+    const { stripe } = chargesStripe([[
+      charge("ch_1", { payment_intent: { id: "pi_1", metadata: { kind: "shop" } }, metadata: { kind: "ignored" } }),
+      charge("ch_2", { payment_intent: "pi_2", metadata: { kind: "gift" } }),
+    ]]);
+    const rows = await listConnectCharges(stripe, { account: "acct_clinic", from: 1, to: 2 });
+    expect(rows.map((r) => r.kind)).toEqual(["shop", "gift"]);
+  });
+
   it("refuses a non-acct_ id and an empty window before any Stripe call", async () => {
     const { stripe, list } = chargesStripe([]);
     await expect(listConnectCharges(stripe, { account: "cus_1", from: 1, to: 2 })).rejects.toThrow(/account/);
