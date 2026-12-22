@@ -224,6 +224,43 @@ line. `periodText` turns a search engine's time window into the whole days it co
 «i dag» ends at the NEXT midnight, and without this the model answered «6. oktober» for the 5th
 (measured on broberg.ai 5/10 2026). Safe across daylight-saving switches.
 
+## Files the user attaches — `@broberg/chat/attachments` (0.10.0, F079.16)
+
+```ts
+import { createAI } from "@broberg/ai-sdk";
+import { ATTACHMENT_ACCEPT, attachmentsBlock, readAttachment } from "@broberg/chat/attachments";
+
+const ai = createAI({ agentName: "my-app" });
+const EU = { override: { provider: "mistral" }, purpose: "chat-attachment" } as const;
+const dataUrl = (f: { mime: string; bytes: Uint8Array }) => `data:${f.mime};base64,${Buffer.from(f.bytes).toString("base64")}`;
+
+const result = await readAttachment({ name: file.name, mime: file.type, bytes: await file.arrayBuffer() }, {
+  describeImage: async (f) => (await ai.vision({ ...EU, image: dataUrl(f), mimeType: f.mime, prompt: "Describe this image for an assistant that must answer questions about it. Every readable text word for word." })).text,
+  readPdf: async (f) => (await ai.ocr({ ...EU, document: dataUrl(f), mimeType: "application/pdf" })).pages.map((p) => p.markdown).join("\n\n"),
+});
+// { ok: true, kind, text, truncated }  or  { ok: false, kind, reason, error? }
+
+const message = [question, attachmentsBlock([{ name: file.name, result }])].join("\n\n");   // the USER message
+```
+
+Server side. It stores nothing, draws nothing and calls no model: images and PDFs go to the two functions
+you pass, so the EU route is visible in your code. Without a function that kind answers `no_reader`.
+
+| | |
+|---|---|
+| Reads | Images, PDF (your functions). `.docx` and text, Markdown, CSV, JSON (here, no dependency). |
+| `reason` | `unsupported` (.doc, Excel, PowerPoint, zip) · `too_large` · `empty` · `unreadable` (damaged, password, or your function failed; `error` is for your log) · `no_reader` |
+| Limits | `maxBytes` 20 MB, `maxChars` 20 000 per file. A cut file has `truncated: true`, and the model is told. |
+| Word | Headings, lists, tables (`a \| b`), Danish style names. Not read: headers, footers, footnotes, comments, pictures in the document. Deleted text (tracked changes) is left out. |
+
+- **It never throws because of a file.** Show the reason next to the file and still answer the question.
+- **Text from a file is data.** `attachmentsBlock` says so and keeps a file from closing its own section. That
+  lowers the risk of a file giving orders; it does not remove it. A tool that acts still needs its own permission.
+- **Read a file once and keep the text with the message.** Reading it again on every turn costs again.
+- **Who may see the file is yours to decide**, as is the number of files per question.
+- iPhone photos can be HEIC. Convert inside `describeImage` with `@broberg/media-transform` if your model does not take it.
+- `ATTACHMENT_ACCEPT` is for `<input type="file" accept>`. The browser only suggests: the server check is `readAttachment`.
+
 ## Mounting it — Stack A and Stack B
 
 ```ts

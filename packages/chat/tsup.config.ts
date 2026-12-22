@@ -18,6 +18,7 @@ export default defineConfig([
       public: "src/public.ts",
       testing: "src/testing.ts",
       time: "src/time.ts",
+      attachments: "src/attachments.ts",
     },
     format: ["esm", "cjs"],
     dts: true,

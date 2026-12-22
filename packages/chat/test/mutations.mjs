@@ -13,7 +13,8 @@ const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"]).toString().tr
 const PKG = join(REPO, "packages", "chat");
 const CORE = join(PKG, "src", "index.ts");
 const TIME = join(PKG, "src", "time.ts");
-const originals = { [CORE]: readFileSync(CORE, "utf8"), [TIME]: readFileSync(TIME, "utf8") };
+const FILES = join(PKG, "src", "attachments.ts");
+const originals = { [CORE]: readFileSync(CORE, "utf8"), [TIME]: readFileSync(TIME, "utf8"), [FILES]: readFileSync(FILES, "utf8") };
 
 const MUTATIONS = [
   {
@@ -51,6 +52,49 @@ const MUTATIONS = [
     replace: "const opts: Intl.DateTimeFormatOptions = { timeZone: \"UTC\",",
     expect: ["winter time: 23:30Z", "summer time: 22:30Z"],
   },
+  // ---- F079.16, attachments ----
+  {
+    name: "a file of any size is read",
+    file: FILES,
+    find: 'if (bytes.byteLength > (opts.maxBytes ?? ATTACHMENT_MAX_BYTES)) return no("too_large");',
+    replace: "",
+    expect: ["over maxBytes is refused"],
+  },
+  {
+    name: "a zip bomb is unpacked in full",
+    file: FILES,
+    find: "if (size > max) {",
+    replace: "if (false) {",
+    expect: ["unpacks to more than a document can be"],
+  },
+  {
+    name: "a reader that fails takes the answer with it",
+    file: FILES,
+    find: 'return no(error instanceof Refused ? error.reason : "unreadable", error);',
+    replace: "if (error instanceof Refused) return no(error.reason, error); throw error;",
+    expect: ["no function: no_reader"],
+  },
+  {
+    name: "a file can end its own section and speak as the user",
+    file: FILES,
+    find: "? closed(result.text) +",
+    replace: "? result.text +",
+    expect: ["neither a file's text nor its name"],
+  },
+  {
+    name: "a Danish CSV from Excel comes out with broken æøå",
+    file: FILES,
+    find: 'new TextDecoder("windows-1252").decode(b)',
+    replace: 'new TextDecoder("utf-8").decode(b)',
+    expect: ["UTF-8 with and without"],
+  },
+  {
+    name: "something that only calls itself a PDF is sent to the paid reader",
+    file: FILES,
+    find: "if (!startsWith(bytes, [0x25, 0x50, 0x44, 0x46]))",
+    replace: "if (false)",
+    expect: ["only calls itself a PDF"],
+  },
 ];
 
 const backup = mkdtempSync(join(tmpdir(), "chatmut-"));
@@ -61,7 +105,7 @@ const redSets = [];
 
 // BEFORE the first mutation. Written after it, the marker would leave open the
 // exact window it exists to close.
-writeMarker({ harness: "@broberg/chat test/mutations.mjs", file: CORE });
+writeMarker({ harness: "@broberg/chat test/mutations.mjs", file: Object.keys(originals).join(", ") });
 try {
   for (const m of MUTATIONS) {
     for (const [f, text] of Object.entries(originals)) writeFileSync(f, text);
