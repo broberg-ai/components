@@ -793,6 +793,11 @@ COPY fly-entrypoint.sh /fly-entrypoint.sh
 ENTRYPOINT ["/fly-entrypoint.sh"]
 ```
 
+- **It also hits a person's login.** With `clientAuth: "fly"` the code exchange needs the same
+  ticket, so the login page works and the visitor gets a 503 only after typing the code
+  (house-of-wellness, found in a live login, Dec 2026). Build a small health route that asks
+  for the ticket and answers only ok or not ok, never the ticket itself, and call it after
+  every deploy.
 - **It must happen at runtime**, in the entrypoint: the socket does not exist at build time.
 - **Group-write, not `chmod 666`.** 666 hands the machine's OIDC identity to *every* process in the container; `g+w` gives it to your app's group only.
 - **Do not run the whole app as root** to make the error go away.
