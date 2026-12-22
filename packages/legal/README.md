@@ -301,7 +301,7 @@ getDocument({ doc: "sales", locale: "da", facts: { ...myFacts,
 - **The text promises that a card payment for goods is reserved at order and drawn only when the goods are sent or ready for pick-up** (gift cards and services at purchase) — the Danish rule. A shop must capture its card payment that way.
 - Store the document's `contentHash` + `version` on the order: the order confirmation names the version that applies.
 - **Live since 0.13.1** (F110.26): the owner approved it without a lawyer on 22 Dec 2026. Version and «gælder fra» 2026-12-22; the wording is the same as in 0.13.0.
-- **0.13.2** (F110.27): the price sentence says «inklusive moms, hvor der skal betales moms» instead of «inklusive 25 % moms» (owner, 22 Dec 2026) — not everything a shop sells carries VAT. Version `2026-12-22.2`, still «gælder fra» 2026-12-22: a second text on the same day gets `.2`, so an order that stored `2026-12-22` can be told apart. Nothing else changed.
+- **0.13.3** (F110.27; 0.13.2 was never published): the price sentence says «inklusive moms, hvor der skal betales moms» instead of «inklusive 25 % moms» (owner, 22 Dec 2026) — not everything a shop sells carries VAT. Version `2026-12-22.2`, still «gælder fra» 2026-12-22: a second text on the same day gets `.2`, so an order that stored `2026-12-22` can be told apart. Nothing else changed.
 
 ## Pseudonymisation — `@broberg/legal/pseudonymise` (0.7.0, F110.8)
 
