@@ -7,15 +7,16 @@ import type { DocumentSource } from "../types.js";
  * when the goods are sent. The EU ODR platform closed on 20 July 2025 and is deliberately not mentioned.
  * The shop's own payment methods, delivery and seller come from its facts (seller, salesPayment,
  * salesDelivery, returnAddress); the text never names a shop.
+ * F110.26 — live without a lawyer on the owner's yes, Decision Board 01a298a8, 22 Dec 2026.
  */
 export const SALES_DA: DocumentSource = {
   doc: "sales",
   locale: "da",
   title: "Handelsbetingelser",
-  version: "2026-12-21",
-  effectiveFrom: "2026-12-21",
+  version: "2026-12-22",
+  effectiveFrom: "2026-12-22",
   material: true,
-  draft: true,
+  draft: false,
   sections: [
     {
       id: "saelger",

@@ -66,9 +66,11 @@ describe("sales (Handelsbetingelser)", () => {
     }
   });
 
-  it("is a DRAFT until the owner decides (F110.25 Board question) — rendered with the marker", () => {
-    const d = getDocument({ doc: "sales", locale: "da", facts: HOW });
-    expect(d.draft).toBe(true);
-    expect(renderHtml(d)).toMatch(/UDKAST|legal-draft/);
+  it("is live on the owner's yes of 22 Dec 2026 (Board 01a298a8, F110.26): not a draft, no UDKAST mark, da + en", () => {
+    for (const locale of ["da", "en"] as const) {
+      const d = getDocument({ doc: "sales", locale, facts: HOW });
+      expect([locale, d.draft, d.version, d.effectiveFrom, d.stale]).toEqual([locale, false, "2026-12-22", "2026-12-22", false]);
+      expect(renderHtml(d)).not.toMatch(/UDKAST|DRAFT|legal-draft/);
+    }
   });
 });

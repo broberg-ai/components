@@ -6,11 +6,11 @@ export const SALES_EN: DocumentSource = {
   doc: "sales",
   locale: "en",
   title: "Terms of sale",
-  version: "2026-12-21",
-  effectiveFrom: "2026-12-21",
+  version: "2026-12-22",
+  effectiveFrom: "2026-12-22",
   material: true,
-  draft: true,
-  translationOf: { version: "2026-12-21", sourceHash: "92c0712f877ab75bee4d3fa4420a0355215fa7034ef01f3bac3173465028e0bc" },
+  draft: false,
+  translationOf: { version: "2026-12-22", sourceHash: "c1bc554dd9e90f534bf89f6216c457015cd8a1752b23ca5fbaa6b5c7f81b699d" },
   sections: [
     {
       id: "saelger",

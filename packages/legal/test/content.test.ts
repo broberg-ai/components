@@ -78,7 +78,7 @@ describe("the bundled documents (v1.0, approved by the owner's lawyer 2/11 2026)
   });
 
   it("no rendered document carries the UDKAST marker any more (owner 2/11 2026: «Dette skal slettes»)", () => {
-    // "sales" (F110.25) is a draft until the owner decides on it — test/sales.test.ts holds that.
+    // "sales" is live on the owner's own yes (F110.26), not a lawyer's, with its own version — test/sales.test.ts holds that.
     for (const doc of DOC_IDS.filter((d) => d !== "sales")) {
       const html = renderHtml(getDocument({ doc, locale: "da", facts: EXAMPLE_FACTS }));
       expect([doc, html.includes("UDKAST"), html.includes("legal-draft")]).toEqual([doc, false, false]);

@@ -300,7 +300,7 @@ getDocument({ doc: "sales", locale: "da", facts: { ...myFacts,
 - A product without `sales` facts gets an error, never a hollow text. `sales` changes no other document (same contentHash).
 - **The text promises that a card payment for goods is reserved at order and drawn only when the goods are sent or ready for pick-up** (gift cards and services at purchase) — the Danish rule. A shop must capture its card payment that way.
 - Store the document's `contentHash` + `version` on the order: the order confirmation names the version that applies.
-- **`draft: true`** until the owner decides on it (the «Udkast» mark shows).
+- **Live since 0.13.1** (F110.26): the owner approved it without a lawyer on 22 Dec 2026. Version and «gælder fra» 2026-12-22; the wording is the same as in 0.13.0.
 
 ## Pseudonymisation — `@broberg/legal/pseudonymise` (0.7.0, F110.8)
 
