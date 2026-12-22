@@ -61,6 +61,7 @@ describe("AC1 — ONE implementation: ./react and ./preact render the same marku
     ["desktop, default", {}],
     ["manual mode, page 2, loading", { manual: true, total: 2000, page: 1, pageSize: 10, sort: { columnId: "when", dir: "desc" }, loading: true, rows: REVS.slice(0, 10) }],
     ["english, row click", { locale: "en", onRowClick: () => {} }],
+    ["pager auto with few rows", { pager: "auto", rows: REVS.slice(0, 3) }], // F094.12; the phone cases above cover the sort control
   ];
   for (const [name, extra] of cases) for (const phone of [false, true]) {
     it(`${name}${phone ? ", phone" : ""}`, () => {

@@ -54,6 +54,12 @@ export interface DataTableLabels {
   selectRow: string;
   rowActions: string;
   empty: string;
+  /** F094.12 — the phone's sort control. */
+  sortBy: string;
+  sortNone: string;
+  /** The direction button's name: what it is now, and what a press does. */
+  sortAscending: string;
+  sortDescending: string;
   /** F094.8 — spoken while a page is being fetched (manual mode). */
   loading: string;
   /** F094.2 — the drag handle's name when it can be used. */
@@ -81,6 +87,10 @@ export const LABELS_DA: DataTableLabels = {
   selectRow: "Vælg række",
   rowActions: "Handlinger",
   empty: "Ingen resultater.",
+  sortBy: "Sortér efter",
+  sortNone: "Ingen sortering",
+  sortAscending: "Stigende. Skift til faldende",
+  sortDescending: "Faldende. Skift til stigende",
   loading: "Henter …",
   dragHandle: "Flyt række — mellemrum løfter, pilene flytter",
   dragDisabled: "Kan ikke flyttes mens tabellen er sorteret eller filtreret",
@@ -105,6 +115,10 @@ export const LABELS_EN: DataTableLabels = {
   selectRow: "Select row",
   rowActions: "Actions",
   empty: "No results.",
+  sortBy: "Sort by",
+  sortNone: "No sorting",
+  sortAscending: "Ascending. Switch to descending",
+  sortDescending: "Descending. Switch to ascending",
   loading: "Loading …",
   dragHandle: "Move row — space lifts, arrows move",
   dragDisabled: "Cannot be moved while the table is sorted or filtered",
@@ -143,6 +157,12 @@ export interface DataTableProps<T, Node = unknown> {
   columnStorageKey?: string;
   pageSizes?: number[];
   initialPageSize?: number;
+  /**
+   * F094.12 — "auto" leaves out rows-per-page and the page buttons while ALL rows fit the smallest page
+   * size. (Not «while there is one page»: a user who chose 50 per page could then not choose 10 again.)
+   * Default "always".
+   */
+  pager?: "always" | "auto";
   labels?: Partial<DataTableLabels>;
   /** F094.7 — built-in text set; default "da". `labels` still wins, field by field. */
   locale?: DataTableLocale;

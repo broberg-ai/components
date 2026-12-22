@@ -541,10 +541,21 @@ export function DataTable<T>(props: DataTableProps<T>) {
   };
   const clickable = props.onRowClick ? " is-clickable" : "";
 
+  // F094.12 — a control that can do nothing is not drawn.
+  const rowTotal = manual ? (props.total ?? props.rows.length) : filtered.length;
+  const showPager = props.pager !== "auto" || rowTotal > Math.min(pageSize, ...pageSizes);
+  const hideable = props.columns.filter((c) => c.hideable !== false);
+  const showSearch = props.searchable !== false;
+  // The phone has no headers to click. The column sorted by stays in the list even when it was hidden
+  // afterwards — otherwise the control would say «no sorting» over sorted rows.
+  const sortable = props.columns.filter((c) => c.sortable && (!hidden.has(c.id) || c.id === sort?.columnId));
+  const sortedBy = sort ? sortable.find((c) => c.id === sort.columnId) : undefined;
+  const sortBy = (next: SortState | null) => { setSort(next); goToPage(0); };
+
   return (
     <div class={`bdt-root${isMobile ? " is-mobile" : ""}`} data-testid={p}>
-      <div class="bdt-toolbar">
-        {props.searchable !== false && (
+      {(showSearch || hideable.length > 0) && <div class="bdt-toolbar">
+        {showSearch && (
           <input
             type="search"
             class="bdt-search"
@@ -555,19 +566,46 @@ export function DataTable<T>(props: DataTableProps<T>) {
             onInput={(e) => onSearchInput((e.currentTarget as HTMLInputElement).value)}
           />
         )}
-        <Dropdown
+        {hideable.length > 0 && <Dropdown
           triggerTestId={`${p}-columns`}
           triggerLabel={[<Icon key="icon" d={ICON.columns} />, <span key="label">{L.columns}</span>, <Icon key="chevron" d={ICON.chevron} />]}
           ariaLabel={L.columns}
           role="menu"
           stayOpen
           align="end"
-          items={props.columns
-            .filter((c) => c.hideable !== false)
+          items={hideable
             .map((c) => ({ key: c.id, label: c.header, testId: `${p}-columns-${c.id}`, checked: !hidden.has(c.id) }))}
           onChoose={toggleColumn}
-        />
-      </div>
+        />}
+      </div>}
+
+      {isMobile && sortable.length > 0 && (
+        <div class="bdt-mobile-sort">
+          <Dropdown
+            triggerTestId={`${p}-mobile-sort`}
+            triggerLabel={[
+              <span key="by" class="bdt-label">{L.sortBy}</span>,
+              <span key="label" class="bdt-mobile-sort-value">{sortedBy?.header ?? L.sortNone}</span>,
+              <Icon key="chevron" d={ICON.chevron} />,
+            ]}
+            ariaLabel={`${L.sortBy}: ${sortedBy?.header ?? L.sortNone}`}
+            role="listbox"
+            items={[
+              { key: "", label: L.sortNone, testId: `${p}-mobile-sort-none`, checked: !sortedBy },
+              ...sortable.map((c) => ({ key: c.id, label: c.header, testId: `${p}-mobile-sort-${c.id}`, checked: c.id === sortedBy?.id })),
+            ]}
+            onChoose={(id) => {
+              if (id === (sort?.columnId ?? "")) return; // the same choice again changes nothing, the direction included
+              sortBy(id ? { columnId: id, dir: "asc" } : null);
+            }}
+          />
+          <button type="button" class="bdt-icon-button" data-testid={`${p}-mobile-sort-dir`} disabled={!sort}
+            aria-label={sort?.dir === "desc" ? L.sortDescending : L.sortAscending}
+            onClick={() => { if (sort) sortBy({ columnId: sort.columnId, dir: sort.dir === "asc" ? "desc" : "asc" }); }}>
+            <Icon d={sort?.dir === "desc" ? ICON.down : sort ? ICON.up : ICON.both} />
+          </button>
+        </div>
+      )}
 
       {isMobile ? (
         <div class="bdt-cards" data-testid={`${p}-cards`} ref={setRowsEl} aria-busy={props.loading ? "true" : undefined}>
@@ -638,7 +676,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
                   >
                     {c.sortable ? (
                       <button type="button" class="bdt-sort" data-testid={`${p}-sort-${c.id}`}
-                        onClick={() => { setSort(nextSort(sort, c.id)); goToPage(0); }}>
+                        onClick={() => sortBy(nextSort(sort, c.id))}>
                         <span>{c.header}</span>
                         <Icon d={dir === "asc" ? ICON.up : dir === "desc" ? ICON.down : ICON.both} />
                       </button>
@@ -689,11 +727,11 @@ export function DataTable<T>(props: DataTableProps<T>) {
 
       {props.onReorder && <div class="bdt-sr" aria-live="assertive" data-testid={`${p}-live`}>{announce}</div>}
 
-      <div class="bdt-footer">
+      {(showPager || props.selectable) && <div class="bdt-footer">
         <div class="bdt-selected" data-testid={`${p}-selected-label`}>
-          {props.selectable ? L.selected(selectedVisible, manual ? (props.total ?? props.rows.length) : filtered.length) : null}
+          {props.selectable ? L.selected(selectedVisible, rowTotal) : null}
         </div>
-        <div class="bdt-pager">
+        {showPager && <div class="bdt-pager">
           <span class="bdt-label">{L.rowsPerPage}</span>
           <Dropdown
             triggerTestId={`${p}-page-size`}
@@ -716,8 +754,8 @@ export function DataTable<T>(props: DataTableProps<T>) {
               <Icon d={icon} />
             </button>
           ))}
-        </div>
-      </div>
+        </div>}
+      </div>}
     </div>
   );
 }

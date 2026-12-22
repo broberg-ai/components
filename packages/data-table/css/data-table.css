@@ -137,6 +137,14 @@
 .bdt-card .bdt-cell-select { min-width: 0; max-width: 100%; }
 .bdt-root.is-mobile .bdt-empty { padding: 24px 12px; border: 1px solid var(--border); border-radius: var(--bdt-radius); }
 
+/* F094.12 — the phone's sort control. A finger needs 44px; the chosen column shortens rather than widen the page. */
+.bdt-mobile-sort { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bdt-mobile-sort .bdt-dropdown { flex: 1 1 auto; min-width: 0; }
+.bdt-mobile-sort .bdt-button { width: 100%; height: 44px; }
+.bdt-mobile-sort .bdt-icon-button { width: 44px; height: 44px; flex: none; }
+.bdt-mobile-sort-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: 500; }
+.bdt-mobile-sort .bdt-item { min-height: 44px; }
+
 /* F094.2 — drag handle. touch-action:none so a finger drags the row instead of scrolling the page. */
 .bdt-col-drag { width: 32px; padding-right: 0; }
 .bdt-drag-handle {
