@@ -67,8 +67,8 @@
  },
  "@broberg/media-transform": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/media-transform",
-  "version": "0.4.0",
-  "publishedAt": "2026-12-21T11:48:22.097Z",
+  "version": "0.5.0",
+  "publishedAt": "2026-12-23T04:41:01.842Z",
   "provenance": "yes"
  },
  "@broberg/cron": {
