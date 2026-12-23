@@ -25,8 +25,17 @@ export interface AttachmentFile {
   bytes: Uint8Array | ArrayBuffer;
 }
 
+/** One sheet of an .xlsx as data. Cells are spelled as in the text: "1200.5", "2026-12-03", "25%", "TRUE". */
+export interface AttachmentSheet {
+  name: string;
+  /** Hidden in Excel. */
+  hidden: boolean;
+  /** Every row with something in it, also those the text had no room for. All rows of a sheet are equally long. */
+  rows: string[][];
+}
+
 export type AttachmentResult =
-  | { ok: true; kind: AttachmentKind; text: string; /** The text was longer than maxChars and was cut. */ truncated: boolean }
+  | { ok: true; kind: AttachmentKind; text: string; /** The text was longer than maxChars and was cut. */ truncated: boolean; /** Only an .xlsx read with `sheets: true`. */ sheets?: AttachmentSheet[] }
   | { ok: false; kind: AttachmentKind | null; reason: AttachmentReason; /** For your log, never for the user. */ error?: unknown };
 
 /** What the app's own reader gets. `bytes` is the whole file. */
@@ -45,6 +54,8 @@ export interface ReadAttachmentOptions {
   maxBytes?: number;
   /** How much of one file the model gets. Default 20 000 characters, about ten pages. */
   maxChars?: number;
+  /** Also give an .xlsx as rows, for a tool that calculates: a model adds up long columns wrong. */
+  sheets?: boolean;
 }
 
 export const ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
@@ -56,7 +67,7 @@ const OFFICE_MIMES: Record<string, "docx" | "xlsx" | "pptx"> = {
   "application/vnd.ms-excel.sheet.macroenabled.12": "xlsx",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
 };
-const OFFICE_READERS: Record<"docx" | "xlsx" | "pptx", (b: Uint8Array, maxChars: number) => Promise<OfficeText>> = { docx: readDocx, xlsx: readXlsx, pptx: readPptx };
+const OFFICE_READERS: Record<"docx" | "xlsx" | "pptx", (b: Uint8Array, maxChars: number, withSheets?: boolean) => Promise<OfficeText>> = { docx: readDocx, xlsx: readXlsx, pptx: readPptx };
 const TEXT_MIMES = new Set(["application/json", "application/xml", "application/csv", "image/svg+xml"]);
 const BY_EXTENSION: Record<string, AttachmentKind> = {
   png: "image", jpg: "image", jpeg: "image", webp: "image", gif: "image", heic: "image", heif: "image",
@@ -96,9 +107,9 @@ export async function readAttachment(file: AttachmentFile, opts: ReadAttachmentO
   try {
     const input: ReaderInput = { name: file.name, mime: file.mime, bytes };
     const max = opts.maxChars ?? ATTACHMENT_MAX_CHARS;
-    let raw: string, cut = false;
+    let raw: string, cut = false, sheets: AttachmentSheet[] | undefined;
     if (kind === "text") raw = decodeText(bytes);
-    else if (kind === "docx" || kind === "xlsx" || kind === "pptx") ({ text: raw, cut } = await OFFICE_READERS[kind](bytes, max));
+    else if (kind === "docx" || kind === "xlsx" || kind === "pptx") ({ text: raw, cut, sheets } = await OFFICE_READERS[kind](bytes, max, opts.sheets));
     else if (kind === "pdf") {
       if (!startsWith(bytes, [0x25, 0x50, 0x44, 0x46])) return no("unreadable", new Error("not a PDF: the file does not start with %PDF"));
       if (!opts.readPdf) return no("no_reader");
@@ -109,10 +120,11 @@ export async function readAttachment(file: AttachmentFile, opts: ReadAttachmentO
     }
     const text = raw.replace(/\r\n?/g, "\n").trim();
     if (!text) return no("empty");
-    if (text.length <= max) return { ok: true, kind, text, truncated: cut };
+    const data = sheets ? { sheets } : {};
+    if (text.length <= max) return { ok: true, kind, text, truncated: cut, ...data };
     // Never cut a character in two: an emoji is two code units.
     const end = /[\uD800-\uDBFF]/.test(text[max - 1] ?? "") ? max - 1 : max;
-    return { ok: true, kind, text: text.slice(0, end), truncated: true };
+    return { ok: true, kind, text: text.slice(0, end), truncated: true, ...data };
   } catch (error) {
     return no(error instanceof Refused ? error.reason : "unreadable", error);
   }

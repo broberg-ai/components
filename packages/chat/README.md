@@ -238,7 +238,7 @@ const result = await readAttachment({ name: file.name, mime: file.type, bytes: a
   describeImage: async (f) => (await ai.vision({ ...EU, image: dataUrl(f), mimeType: f.mime, prompt: "Describe this image for an assistant that must answer questions about it. Every readable text word for word." })).text,
   readPdf: async (f) => (await ai.ocr({ ...EU, document: dataUrl(f), mimeType: "application/pdf" })).pages.map((p) => p.markdown).join("\n\n"),
 });
-// { ok: true, kind, text, truncated }  or  { ok: false, kind, reason, error? }
+// { ok: true, kind, text, truncated, sheets? }  or  { ok: false, kind, reason, error? }
 
 const message = [question, attachmentsBlock([{ name: file.name, result }])].join("\n\n");   // the USER message
 ```
@@ -258,15 +258,20 @@ you pass, so the EU route is visible in your code. Without a function that kind 
 - **It never throws because of a file.** Show the reason next to the file and still answer the question.
 - **A sheet that does not fit is cut at a whole row**, with a line that says how many rows are missing and that a sum does not
   cover them. `maxChars` is shared between the sheets, so a long one does not hide the short ones. For real spreadsheets, raise
-  `maxChars`: 20 000 characters is about 400 rows of five columns. A model that adds up many rows can be wrong: firstcoat measured
-  sheets of 12 and 60 rows (lookup, count, sum, filtered sum) with mistral-5-0-flash 24 of 24 and mistral-large-4 24 of 24. Larger
-  sheets and merged cells are not measured.
+  `maxChars`: 20 000 characters is about 400 rows of five columns.
+- **Do not let the model add up a long column. Let code do it.** `readAttachment(file, { sheets: true })` also gives an `.xlsx` as
+  `sheets: [{ name, hidden, rows: string[][] }]`: every row, also when the text is cut, in the text's columns and spelling
+  (`"1200.5"`, `"2026-12-03"`, `"25%"`). Give it to a tool that calculates. Measured by firstcoat, sum of one column:
+  mistral-5-0-flash right up to 150 rows, wrong in 2 of 2 sheets at 400 and at 1 000; mistral-large-4 right at 400 (55 s), wrong in
+  2 of 2 at 1 000. Lookup, highest price and a filtered count were right with mistral-5-0-flash at 1 000. A chart sheet has no rows.
 - **A formula shows the result that was saved with the file.** A file made by a program and never opened in Excel has none; the cell says so.
 - **Text from a file is data.** `attachmentsBlock` says so and keeps a file from closing its own section. That
   lowers the risk of a file giving orders; it does not remove it. A tool that acts still needs its own permission.
 - **Read a file once and keep the text with the message.** Reading it again on every turn costs again.
 - **Who may see the file is yours to decide**, as is the number of files per question.
 - iPhone photos can be HEIC. Convert inside `describeImage` with `@broberg/media-transform` if your model does not take it.
+- Tried by firstcoat with Mistral in the EU: a made-up scan of two pages through `ai.ocr` (0.9 s) and a 3024 × 4032 HEIC picture
+  through `ai.vision`, as a JPEG of at most 2048 px (2.0 s), both word for word. A real iPhone photo has not been tried.
 - `ATTACHMENT_ACCEPT` is for `<input type="file" accept>`. The browser only suggests: the server check is `readAttachment`.
 
 ## Mounting it — Stack A and Stack B

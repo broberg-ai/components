@@ -1,13 +1,13 @@
 // F079.16 / F079.17 — Office files to text: .docx, .xlsx and .pptx are zips with XML in them.
 // Internal to ./attachments. No dependency: no unzip library and no XML parser, so no entity expansion.
-import type { AttachmentReason } from "./attachments";
+import type { AttachmentReason, AttachmentSheet } from "./attachments";
 
 export class Refused extends Error {
   constructor(readonly reason: AttachmentReason, message: string) { super(message); }
 }
 
 /** What a reader gives. `cut`: something was left out, and the text says what. */
-export interface OfficeText { text: string; cut: boolean }
+export interface OfficeText { text: string; cut: boolean; sheets?: AttachmentSheet[] }
 
 /** The most one file may unpack to, all its parts together. A long document is a few MB; a zip bomb is not. */
 export const MAX_UNPACKED = 64 * 1024 * 1024;
@@ -224,10 +224,13 @@ function columnOf(ref: string): number {
   return n - 1;
 }
 
-interface Sheet { title: string; rows: string[]; total: number; hiddenRows: number; notes: string[] }
+interface Sheet { title: string; rows: string[]; cells: string[][]; total: number; hiddenRows: number; notes: string[] }
 
-/** Every sheet as CSV under its name. The budget is shared, so one long sheet does not hide the others. */
-export async function readXlsx(b: Uint8Array, maxChars: number): Promise<OfficeText> {
+/**
+ * Every sheet as CSV under its name. The budget is shared, so one long sheet does not hide the others.
+ * `withSheets`: also every row as data, whatever the budget.
+ */
+export async function readXlsx(b: Uint8Array, maxChars: number, withSheets = false): Promise<OfficeText> {
   const zip = openZip(b, ".xlsx");
   const book = await zip.read("xl/workbook.xml");
   if (book === null) throw new Refused("unreadable", "not an .xlsx: there is no xl/workbook.xml in it");
@@ -248,7 +251,7 @@ export async function readXlsx(b: Uint8Array, maxChars: number): Promise<OfficeT
     const part = parts.get(tab.id);
     const xml = part?.type === "worksheet" ? await zip.read(part.target) : null;
     const title = `## Sheet «${tab.name}»${tab.hidden ? " (hidden in Excel)" : ""}`;
-    sheets.push(xml === null ? { title, rows: [], total: 0, hiddenRows: 0, notes: ["[Not a sheet with cells, e.g. a chart. It is not read.]"] } : { title, ...readSheet(xml, strings, formats, from1904, maxChars) });
+    sheets.push(xml === null ? { title, rows: [], cells: [], total: 0, hiddenRows: 0, notes: ["[Not a sheet with cells, e.g. a chart. It is not read.]"] } : { title, ...readSheet(xml, strings, formats, from1904, withSheets ? Infinity : maxChars) });
   }
   if (!sheets.some((s) => s.total)) return { text: "", cut: false };
 
@@ -277,7 +280,10 @@ export async function readXlsx(b: Uint8Array, maxChars: number): Promise<OfficeT
       ...s.notes,
     ].join("\n");
   });
-  return { text: [head, ...out].join("\n\n"), cut };
+  return {
+    text: [head, ...out].join("\n\n"), cut,
+    ...(withSheets ? { sheets: sheets.map((s, i) => ({ name: tabs[i]!.name, hidden: tabs[i]!.hidden, rows: s.cells })) } : {}),
+  };
 }
 
 /** Rows with something in them. Only columns that are used, so a lone cell far to the right costs nothing. */
@@ -326,9 +332,10 @@ function readSheet(xml: string, strings: string[], formats: Format[], from1904: 
     else if (into) { value += unescapeXml(raw); hasValue = true; }
   });
   const columns = [...used].sort((x, y) => x - y);
-  const rows = kept.map((r) => columns.map((c) => csv(r.get(c) ?? "")).join(","));
+  const cells = kept.map((r) => columns.map((c) => r.get(c) ?? ""));
+  const rows = cells.map((r) => r.map(csv).join(","));
   const notes = merged.length ? [`[Merged cells, where the value stands in the first: ${merged.slice(0, 15).join(", ")}${merged.length > 15 ? ` and ${merged.length - 15} more` : ""}]`] : [];
-  return { rows, total, hiddenRows, notes };
+  return { rows, cells, total, hiddenRows, notes };
 }
 
 function sharedStrings(xml: string): string[] {

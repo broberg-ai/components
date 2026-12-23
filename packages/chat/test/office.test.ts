@@ -139,6 +139,34 @@ describe("Excel", () => {
     expect(r.text.length).toBeLessThanOrEqual(20_000);
   });
 
+  it("sheets: true gives the rows as data, spelled as in the text, and nothing without it", async () => {
+    const r = await ok(read("salg.xlsx", fixture("salg.xlsx"), { sheets: true }));
+    expect(r.sheets).toEqual([
+      { name: "Salg & køb", hidden: false, rows: [
+        ["Værk", "Dato", "Pris", "Rabat", "Solgt", "Note"], ["Høst på Ærø", "2026-12-03", "1200.5", "25%", "TRUE", "olie, 40×50"],
+        ["Vinter", "2026-12-24 17:30", "1234567.89", "12.5%", "FALSE", 'sagde "ja" to linjer'], ["Forår", "2027-01-01", "0.3", "0%", "TRUE", ""],
+        ["I alt", "", "[no saved result: =SUM(C2:C4)]", "", "", ""],
+      ] },
+      { name: "Kladde", hidden: true, rows: [["hemmelig", "7"]] }, { name: "Tom", hidden: false, rows: [] },
+    ]);
+    const plain = await ok(read("salg.xlsx", fixture("salg.xlsx")));
+    expect(r.text).toBe(plain.text);
+    expect("sheets" in plain).toBe(false);
+    expect("sheets" in (await ok(read("oplaeg.pptx", fixture("oplaeg.pptx"), { sheets: true })))).toBe(false);
+  });
+
+  it("sheets: true has every row when the text is cut, in the columns the text has", async () => {
+    // Column C is used for the first time long after the text has stopped.
+    const r = await ok(read("a.xlsx", book([{ name: "Lang", rows: long(1000) + row(1001, str("A1001", "sidst"), num("C1001", 7)) }, { name: "Kort", rows: long(3) }]), { maxChars: 2000, sheets: true }));
+    expect(r.truncated).toBe(true);
+    expect(r.text.length).toBeLessThanOrEqual(2000);
+    const [lang, kort] = r.sheets!;
+    expect([lang!.rows.length, kort!.rows.length]).toEqual([1001, 3]);
+    expect([lang!.rows[0], lang!.rows[999], lang!.rows[1000]]).toEqual([["linje 1", "0", ""], ["linje 1000", "999", ""], ["sidst", "", "7"]]);
+    expect(r.text).toContain("Lang»: 1001 rows\nlinje 1,0,\n");
+    expect(r.text).toContain("Kort»: 3 rows\nlinje 1,0\nlinje 2,1\nlinje 3,2");
+  });
+
   it("nothing in any sheet: empty", async () => {
     expect(await read("a.xlsx", book([{ name: "A", rows: "" }]))).toEqual({ ok: false, kind: "xlsx", reason: "empty" });
   });

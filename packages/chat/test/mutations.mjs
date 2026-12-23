@@ -147,6 +147,13 @@ const MUTATIONS = [
     expect: ["formulas show the saved result"],
   },
   {
+    name: "the rows given as data stop where the text stops",
+    file: OFFICE,
+    find: "withSheets ? Infinity : maxChars",
+    replace: "maxChars",
+    expect: ["sheets: true has every row when the text is cut"],
+  },
+  {
     name: "slides come in the order they are stored, not shown",
     file: OFFICE,
     find: "  let text = \"\", shown = 0;\n  for (const id of order) {",
