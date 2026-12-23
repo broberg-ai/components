@@ -30,6 +30,14 @@ export interface TransformOptions {
    */
   heicToJpeg?: boolean;
   /**
+   * What decodes a HEIC. `"builtin"` (default) needs nothing installed, but runs on YOUR thread: a 12 MP
+   * photo blocks the process and takes about 220 MB. `"heif-convert"` runs libheif's program in its own
+   * process, one photo at a time; it must be installed. It never falls back: see `HeicDecoderError`.
+   */
+  heicDecoder?: "builtin" | "heif-convert";
+  /** How long `heif-convert` may take for one photo. Default 30 000 ms; the wait for its turn is not counted. */
+  heicTimeoutMs?: number;
+  /**
    * Also emit the full-resolution image — oriented and EXIF-stripped (re-encoded,
    * not byte-identical). HEIC originals become JPEG; PNG/WebP keep their format
    * so alpha survives. Default `false`.

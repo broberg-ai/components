@@ -1,6 +1,7 @@
 import sharp, { type Sharp } from "sharp";
 import convert from "heic-convert";
 import { jpegWithExif, withUprightOrientation } from "./exif";
+import { heifConvert } from "./heif-convert";
 import { isPsd, psdComposite } from "./psd";
 import type {
   ImageInput,
@@ -38,11 +39,14 @@ function isHeif(b: Buffer): boolean {
  * EXIF rotation during decode, so we route every HEIC through it → JPEG, then
  * hand sharp the JPEG. The q0.92 intermediate is well above the final encode.
  */
-async function ensureDecodable(buf: Buffer, heicToJpeg: boolean, keepMetadata: boolean): Promise<Buffer> {
+async function ensureDecodable(buf: Buffer, opts: TransformOptions): Promise<Buffer> {
+  const { heicToJpeg = true, keepMetadata = false, heicDecoder = "builtin", heicTimeoutMs = 30_000 } = opts;
   if (!heicToJpeg || !isHeif(buf)) return buf;
-  const jpeg = Buffer.from(await convert({ buffer: buf, format: "JPEG", quality: 0.92 }));
+  const jpeg = heicDecoder === "heif-convert"
+    ? await heifConvert(buf, heicTimeoutMs)
+    : Buffer.from(await convert({ buffer: buf, format: "JPEG", quality: 0.92 }));
   if (!keepMetadata) return jpeg;
-  // heic-convert drops EXIF; carry the container's block over, upright (see exif.ts).
+  // Neither decoder gives EXIF; carry the container's block over, upright (see exif.ts).
   const exif = (await sharp(buf).metadata()).exif;
   const upright = exif ? withUprightOrientation(exif) : null;
   return upright ? jpegWithExif(jpeg, upright) : jpeg;
@@ -67,7 +71,6 @@ export async function transformImage(
 ): Promise<TransformResult> {
   const {
     variants = [],
-    heicToJpeg = true,
     keepOriginal = false,
     originalName = "original",
     keepMetadata = false,
@@ -83,7 +86,7 @@ export async function transformImage(
   // PSD (F042.4): sharp cannot read it; its composite comes in as raw RGBA.
   // No EXIF, no orientation; a kept original becomes PNG so alpha survives.
   const psd = isPsd(buf) ? psdComposite(buf) : null;
-  const decodable = psd ? null : await ensureDecodable(buf, heicToJpeg, keepMetadata);
+  const decodable = psd ? null : await ensureDecodable(buf, opts);
   const open = () =>
     psd
       ? sharp(psd.data, { raw: { width: psd.width, height: psd.height, channels: 4 } })

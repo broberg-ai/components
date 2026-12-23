@@ -109,9 +109,32 @@ try {
 }
 ```
 
-**Memory.** HEIC decoding is the expensive part. Measured by helpdesk on 0.1.1
-under Bun: a 12 MP HEIC peaks at ~219 MB RSS, a 36 MP HEIC at ~638 MB. Size the
-machine for the largest photo you accept (helpdesk runs 1 GB).
+## iPhone photos on a small server: `heicDecoder: "heif-convert"` (0.5.0, F042.6)
+
+**The built-in decoder runs on your server's own thread.** While it decodes, no other request is answered.
+Measured by firstcoat on a 3024 × 4032 photo: 0.57 s and 218 MB on an M1; on a Fly machine with one shared
+CPU and 256 MB, `/health` did not answer for up to 20 s. Helpdesk measured the same memory, and ~638 MB for
+36 MP. On a machine with little memory or CPU, let libheif's own program do it:
+
+```ts
+const { variants } = await transformImage(bytes, { heicDecoder: "heif-convert", keepOriginal: true });
+```
+
+```dockerfile
+# Debian 13 (trixie). On Debian 12, e.g. node:24-slim, leave the plugin out: it does not exist there and is built in.
+RUN apt-get update && apt-get install -y --no-install-recommends libheif-examples libheif-plugin-libde265 && rm -rf /var/lib/apt/lists/*
+```
+
+It runs in a process of its own, one photo at a time, at lower priority than the server. firstcoat measured
+32 MB and 0.69 s for the same photo under `--memory 256m --cpus 1`. The rest is as with the built-in decoder:
+upright, EXIF gone unless you ask for `keepMetadata`.
+
+- **It never falls back to the built-in decoder.** It throws `HeicDecoderError` with a `code`: `not-installed`,
+  `failed` (the photo could not be read) or `timeout` (`heicTimeoutMs`, default 30 000 ms per photo).
+- The limit «one at a time» is per process. Resizing afterwards is still `sharp`, on its own threads.
+- Tested with libheif 1.15 (Debian 12) and 1.23 (Debian 13). Not tried on Alpine.
+
+Without the option, size the machine for the largest photo you accept (helpdesk runs 1 GB).
 
 ## Non-goals
 

@@ -2849,6 +2849,9 @@ jobs:
         working-directory: packages/media-transform
         run: pnpm build
 
+      - name: heif-convert (the tests run it)
+        run: bash scripts/ci-install-heif-convert.sh
+
       - name: Test
         working-directory: packages/media-transform
         run: pnpm test

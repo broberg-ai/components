@@ -1,6 +1,6 @@
 {
   "name": "@broberg/media-transform",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "The fleet's server-side image-transform primitive — one transformImage() that decodes iPhone HEIC/HEIF → JPEG and Photoshop PSD composites, auto-orients from EXIF, strips metadata and emits responsive WebP/JPEG derivatives. The companion to @broberg/media (storage): transform returns buffers, you pipe them into media.upload(). EU-safe (local processing, no external service); Node + Bun.",
   "type": "module",
   "license": "MIT",
@@ -27,7 +27,7 @@
   },
   "scripts": {
     "build": "tsup",
-    "test": "vitest run --reporter=default --reporter=json --outputFile.json=.vitest-report/results.json",
+    "test": "vitest run --reporter=default --reporter=json --outputFile.json=.vitest-report/results.json && node ../../scripts/mutations-if-changed.mjs test/mutations.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -48,6 +48,7 @@
     "photoshop",
     "heic",
     "heif",
+    "libheif",
     "webp",
     "resize",
     "thumbnail",

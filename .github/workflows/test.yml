@@ -283,6 +283,15 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: pnpm install --frozen-lockfile
 
+      # F042.6 — only for the shard that holds @broberg/media-transform.
+      - name: heif-convert (media-transform's tests)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if jq -e --arg s "$SHARD" '.shards[] | select(.name == $s) | .packages | index("@broberg/media-transform")' scripts/test-shards.json >/dev/null; then
+            bash scripts/ci-install-heif-convert.sh
+          fi
+
       # No separate build step — `turbo run test` already builds what a test
       # needs through its task graph (turbo.json: test dependsOn build + ^build).
       # A second build would double the work and blur which stage failed, and
