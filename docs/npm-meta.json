@@ -403,8 +403,8 @@
  },
  "@broberg/data-table": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/data-table",
-  "version": "0.10.0",
-  "publishedAt": "2026-12-22T13:01:37.783Z",
+  "version": "0.11.0",
+  "publishedAt": "2026-12-23T05:22:35.405Z",
   "provenance": "yes"
  },
  "@broberg/db-sdk": {
