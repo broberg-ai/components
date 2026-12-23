@@ -129,6 +129,10 @@ It runs in a process of its own, one photo at a time, at lower priority than the
 32 MB and 0.69 s for the same photo under `--memory 256m --cpus 1`. The rest is as with the built-in decoder:
 upright, EXIF gone unless you ask for `keepMetadata`.
 
+- **Do not use the built-in decoder for uploads from strangers.** The file's size is no guide: bid measured a 36 kB HEIC (12 MP of
+  one flat gradient) that held it for 1.7 s on Ubuntu and 7 s on a busy Mac, so an upload limit does not protect a public form.
+- bid runs it in production on a public form (Fly, 512 MB, `oven/bun:1-slim`): 12 MP in 557 ms, the longest pause on the server's own
+  thread 15 ms, every health check answered meanwhile. It also runs as the unprivileged user `bun`.
 - **It never falls back to the built-in decoder.** It throws `HeicDecoderError` with a `code`: `not-installed`,
   `failed` (the photo could not be read) or `timeout` (`heicTimeoutMs`, default 30 000 ms per photo).
 - The limit «one at a time» is per process. Resizing afterwards is still `sharp`, on its own threads.
