@@ -228,6 +228,32 @@ describe("both", () => {
     expect(await read("a.xlsx", files)).toMatchObject({ ok: false, kind: "xlsx", reason: "too_large" });
   });
 
+  // A small file must not be able to stop the server. Each of these took minutes or all the memory in 0.11.0.
+  const quick = async (p: Promise<unknown>) => { const t0 = performance.now(); const r = await p; expect(performance.now() - t0).toBeLessThan(3000); return r; };
+  const column = (n: number): string => (n < 26 ? "" : column(Math.floor(n / 26) - 1)) + String.fromCharCode(65 + (n % 26));
+
+  it("few cells spread over many columns: too_large, not a grid of millions of empty cells", async () => {
+    const bytes = book([{ name: "A", rows: Array.from({ length: 5000 }, (_, i) => row(i + 1, num(`${column(i)}${i + 1}`, 1))).join("") }]);
+    expect(bytes.byteLength).toBeLessThan(100_000);
+    for (const sheets of [false, true]) expect(await quick(read("a.xlsx", bytes, { sheets }))).toMatchObject({ ok: false, reason: "too_large" });
+  });
+
+  it("one long shared string used again and again: too_large", async () => {
+    const strings = `<si><t>${"x".repeat(2_000_000)}</t></si>`, cell = (ref: string) => `<c r="${ref}" t="s"><v>0</v></c>`;
+    const down = book([{ name: "A", rows: Array.from({ length: 500 }, (_, i) => row(i + 1, cell(`A${i + 1}`))).join("") }], { strings });
+    expect(await quick(read("a.xlsx", down, { sheets: true }))).toMatchObject({ ok: false, reason: "too_large" });
+    expect(await quick(read("a.xlsx", down))).toMatchObject({ ok: true, truncated: true });
+    const across = book([{ name: "A", rows: row(1, ...Array.from({ length: 500 }, (_, i) => cell(`${column(i)}1`))) }], { strings });
+    expect(await quick(read("a.xlsx", across))).toMatchObject({ ok: false, reason: "too_large" });
+  });
+
+  it("a cell of spaces, a number format of brackets, and a Word cell of many paragraphs are read at once", async () => {
+    expect(await quick(read("a.xlsx", book([{ name: "A", rows: row(1, str("A1", `a${" ".repeat(400_000)}b`)) }])))).toMatchObject({ ok: true });
+    expect(await quick(read("a.xlsx", book([{ name: "A", rows: row(1, num("A1", 7, 1)) }], { formats: ["[".repeat(400_000)] })))).toMatchObject({ ok: true });
+    const paragraphs = "<w:p><w:r><w:t>ord</w:t></w:r></w:p>".repeat(150_000);
+    expect(await quick(read("a.docx", zip({ "word/document.xml": `<w:document><w:body><w:tbl><w:tr><w:tc>${paragraphs}</w:tc></w:tr></w:tbl></w:body></w:document>` })))).toMatchObject({ ok: true, truncated: true });
+  });
+
   it("types: by MIME type and by name; the old formats stay unsupported", () => {
     const k = (name: string, mime: string) => attachmentKind({ name, mime });
     const X = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", P = "application/vnd.openxmlformats-officedocument.presentationml.presentation";

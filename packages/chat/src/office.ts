@@ -11,6 +11,11 @@ export interface OfficeText { text: string; cut: boolean; sheets?: AttachmentShe
 
 /** The most one file may unpack to, all its parts together. A long document is a few MB; a zip bomb is not. */
 export const MAX_UNPACKED = 64 * 1024 * 1024;
+/**
+ * The most cells one Excel file may become, empty ones included. A full sheet is under it by the cap above;
+ * a few cells spread over 16 000 columns are not, and 50 KB of those took all the server's memory.
+ */
+const MAX_CELLS = 2_000_000;
 
 // ---- zip --------------------------------------------------------------------------------------------
 
@@ -157,7 +162,7 @@ export async function readDocx(b: Uint8Array): Promise<OfficeText> {
 
 function addToCell(rows: string[][], text: string) {
   const row = rows.at(-1);
-  if (row?.length) row[row.length - 1] = `${row[row.length - 1]} ${text}`.trim();
+  if (row?.length && text) row[row.length - 1] += ` ${text}`; // trimmed when the row ends, not once per paragraph
 }
 
 // ---- .xlsx ------------------------------------------------------------------------------------------
@@ -178,7 +183,7 @@ function formatOf(id: number, code: string | undefined): Format {
   }
   if (/\[(?:h+|m+|s+)\]/i.test(code)) return "duration";
   // Only the first section, without quoted text, escaped characters, and [colour], [condition] or [$currency].
-  const c = code.replace(/"[^"]*"|\\.|_.|\*.|\[[^\]]*\]/g, "").split(";")[0]!.toLowerCase();
+  const c = code.slice(0, 255).replace(/"[^"]*"|\\.|_.|\*.|\[[^\]]*\]/g, "").split(";")[0]!.toLowerCase();
   if (c.includes("%")) return "percent";
   const day = /[yd]|mmm/.test(c), clock = /[hs]/.test(c);
   return day ? (clock ? "datetime" : "date") : clock ? "time" : "number";
@@ -212,6 +217,9 @@ const csv = (s: string) => /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 
 /** Excel writes a character XML does not allow as _x000D_, and a real «_x000D_» as _x005F_x000D_. */
 const unescapeCell = (s: string) => !s.includes("_x") ? s : s.replace(/_x([0-9a-f]{4})_/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
+/** One line, whatever is in the cell. Split and joined: a pattern for it is slow on a long run of spaces. */
+const oneLine = (s: string) => (/[\r\n]/.test(s) ? s.split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean).join(" ") : s.trim());
 
 /** "BC12" → 54 (from 0). */
 function columnOf(ref: string): number {
@@ -247,11 +255,12 @@ export async function readXlsx(b: Uint8Array, maxChars: number, withSheets = fal
   const formats = cellFormats((await zip.read(pathOf("styles") ?? "")) ?? "");
 
   const sheets: Sheet[] = [];
+  const room: Room = { cells: MAX_CELLS, chars: MAX_UNPACKED };
   for (const tab of tabs) {
     const part = parts.get(tab.id);
     const xml = part?.type === "worksheet" ? await zip.read(part.target) : null;
     const title = `## Sheet «${tab.name}»${tab.hidden ? " (hidden in Excel)" : ""}`;
-    sheets.push(xml === null ? { title, rows: [], cells: [], total: 0, hiddenRows: 0, notes: ["[Not a sheet with cells, e.g. a chart. It is not read.]"] } : { title, ...readSheet(xml, strings, formats, from1904, withSheets ? Infinity : maxChars) });
+    sheets.push(xml === null ? { title, rows: [], cells: [], total: 0, hiddenRows: 0, notes: ["[Not a sheet with cells, e.g. a chart. It is not read.]"] } : { title, ...readSheet(xml, strings, formats, from1904, maxChars, withSheets, room) });
   }
   if (!sheets.some((s) => s.total)) return { text: "", cut: false };
 
@@ -286,24 +295,29 @@ export async function readXlsx(b: Uint8Array, maxChars: number, withSheets = fal
   };
 }
 
-/** Rows with something in them. Only columns that are used, so a lone cell far to the right costs nothing. */
-function readSheet(xml: string, strings: string[], formats: Format[], from1904: boolean, maxChars: number): Omit<Sheet, "title"> {
+/** What is left for the whole file. One shared string can stand in a million cells, so characters are counted per cell. */
+interface Room { cells: number; chars: number }
+
+/** Rows with something in them. `all`: every row, not only what the text has room for. Only columns that are used, so a lone cell far to the right costs nothing. */
+function readSheet(xml: string, strings: string[], formats: Format[], from1904: boolean, maxChars: number, all: boolean, room: Room): Omit<Sheet, "title"> {
   const kept: Array<Map<number, string>> = [];
   const used = new Set<number>();
   const merged: string[] = [];
-  let total = 0, hiddenRows = 0, size = 0;
+  let total = 0, hiddenRows = 0, size = 0, rowSize = 0;
   let row = new Map<number, string>(), rowHidden = false, column = -1, type = "", style = 0;
   let value = "", formula: string | null = null, into: "v" | "f" | "t" | null = null, phonetic = false, hasValue = false;
   const endCell = () => {
     let text = "";
-    if (type === "s") text = unescapeCell(strings[Number(value)] ?? "");
+    if (type === "s") text = strings[Number(value)] ?? "";
     else if (type === "b") text = value === "1" ? "TRUE" : value === "0" ? "FALSE" : "";
     else if (type === "" || type === "n") text = hasValue ? numberText(value, formats[style] ?? "number", from1904) : "";
-    else text = unescapeCell(value); // inlineStr, str (a formula's text), e (an error), d (an ISO date)
+    else text = oneLine(unescapeCell(value)); // inlineStr, str (a formula's text), e (an error), d (an ISO date)
     // A formula whose result is empty text is saved as t="str" with nothing in it. That is a result.
-    if (formula !== null && !hasValue && type !== "str") text = `[no saved result${formula ? `: =${formula}` : ""}]`;
-    text = text.replace(/\s*[\r\n]+\s*/g, " ").trim();
-    if (text) row.set(column, text);
+    if (formula !== null && !hasValue && type !== "str") text = `[no saved result${formula ? `: =${oneLine(formula)}` : ""}]`;
+    if (!text) return;
+    row.set(column, text);
+    rowSize += text.length + 1;
+    if (rowSize > room.chars) throw new Refused("too_large", `the cells hold more than ${MAX_UNPACKED} characters`);
   };
   scan(xml, (full, ending, selfClosing, tag) => {
     const name = local(full);
@@ -319,12 +333,16 @@ function readSheet(xml: string, strings: string[], formats: Format[], from1904: 
     else if (name === "rPh") phonetic = !ending && !selfClosing;
     else if (name === "t") into = ending || selfClosing || phonetic ? null : "t";
     else if (name === "row") {
-      if (!ending) { row = new Map(); column = -1; rowHidden = /^(1|true)$/.test(attr(tag, "hidden") ?? ""); }
+      if (!ending) { row = new Map(); rowSize = 0; column = -1; rowHidden = /^(1|true)$/.test(attr(tag, "hidden") ?? ""); }
       else if (row.size) {
         total++;
         if (rowHidden) hiddenRows++;
         // Past the budget rows are only counted. A sheet of 100 000 rows is not kept in memory for 200 of them.
-        if (size <= maxChars) { kept.push(row); for (const [c, t] of row) { used.add(c); size += t.length + 1; } }
+        if (all || size <= maxChars) {
+          kept.push(row); size += rowSize; room.chars -= rowSize;
+          for (const c of row.keys()) used.add(c);
+          if (kept.length * used.size > room.cells) throw new Refused("too_large", `the sheets have more than ${MAX_CELLS} cells, empty ones included`);
+        }
       }
     } else if (name === "mergeCell" && !ending) merged.push(attr(tag, "ref") ?? "");
   }, (raw) => {
@@ -333,7 +351,9 @@ function readSheet(xml: string, strings: string[], formats: Format[], from1904: 
   });
   const columns = [...used].sort((x, y) => x - y);
   const cells = kept.map((r) => columns.map((c) => r.get(c) ?? ""));
-  const rows = cells.map((r) => r.map(csv).join(","));
+  room.cells -= kept.length * used.size;
+  const rows: string[] = [];
+  for (let i = 0, length = 0; i < cells.length && length <= maxChars; i++) length += rows[rows.push(cells[i]!.map(csv).join(",")) - 1]!.length + 1;
   const notes = merged.length ? [`[Merged cells, where the value stands in the first: ${merged.slice(0, 15).join(", ")}${merged.length > 15 ? ` and ${merged.length - 15} more` : ""}]`] : [];
   return { rows, cells, total, hiddenRows, notes };
 }
@@ -343,7 +363,7 @@ function sharedStrings(xml: string): string[] {
   let text = "", inText = false, phonetic = false;
   scan(xml, (full, ending, selfClosing) => {
     const name = local(full);
-    if (name === "si") { if (ending || selfClosing) out.push(text); text = ""; }
+    if (name === "si") { if (ending || selfClosing) out.push(oneLine(unescapeCell(text))); text = ""; }
     else if (name === "rPh") phonetic = !ending && !selfClosing;
     else if (name === "t") inText = !ending && !selfClosing && !phonetic;
   }, (raw) => { if (inText) text += unescapeXml(raw); });

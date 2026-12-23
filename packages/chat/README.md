@@ -264,6 +264,9 @@ you pass, so the EU route is visible in your code. Without a function that kind 
   (`"1200.5"`, `"2026-12-03"`, `"25%"`). Give it to a tool that calculates. Measured by firstcoat, sum of one column:
   mistral-5-0-flash right up to 150 rows, wrong in 2 of 2 sheets at 400 and at 1 000; mistral-large-4 right at 400 (55 s), wrong in
   2 of 2 at 1 000. Lookup, highest price and a filtered count were right with mistral-5-0-flash at 1 000. A chart sheet has no rows.
+- **A file cannot stop the server.** The whole file may unpack to 64 MB, and an Excel file may become at most 2 million cells, empty
+  ones between the used ones included; over that the answer is `too_large`. Use 0.11.1 or newer: in 0.11.0 a made-up Excel file of 50 KB
+  took all the memory, and in 0.10.0 and 0.11.0 a made-up Word table could block the process.
 - **A formula shows the result that was saved with the file.** A file made by a program and never opened in Excel has none; the cell says so.
 - **Text from a file is data.** `attachmentsBlock` says so and keeps a file from closing its own section. That
   lowers the risk of a file giving orders; it does not remove it. A tool that acts still needs its own permission.

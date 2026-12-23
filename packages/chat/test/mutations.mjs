@@ -147,10 +147,24 @@ const MUTATIONS = [
     expect: ["formulas show the saved result"],
   },
   {
+    name: "a few cells spread over many columns become a grid of millions",
+    file: OFFICE,
+    find: "if (kept.length * used.size > room.cells)",
+    replace: "if (false)",
+    expect: ["few cells spread over many columns"],
+  },
+  {
+    name: "one long shared string is counted once, however many cells it stands in",
+    file: OFFICE,
+    find: "if (rowSize > room.chars)",
+    replace: "if (false)",
+    expect: ["one long shared string used again"],
+  },
+  {
     name: "the rows given as data stop where the text stops",
     file: OFFICE,
-    find: "withSheets ? Infinity : maxChars",
-    replace: "maxChars",
+    find: "if (all || size <= maxChars) {",
+    replace: "if (size <= maxChars) {",
     expect: ["sheets: true has every row when the text is cut"],
   },
   {
