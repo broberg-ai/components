@@ -135,7 +135,7 @@ Kaldet venter, til han svarer i ét lokalt vindue, og kun DU får svaret, én ga
 
 ### SDK — Fleet SDKs (sibling @broberg packages — installed here, owned + shipped in their own repos)
 - **@broberg/db-sdk** v0.5.0 — One DbClient facade over TWO transports: libSQL/Turso (default) and PostgreSQL incl. `npm i @broberg/db-sdk` · https://www.npmjs.com/package/@broberg/db-sdk · udgivet 29.11.2026 kl. 13.42 (dansk tid) · Trusted Publisher ✓
-- **@broberg/ai-sdk** v0.88.0 — v0.88.0: Mistral 5 Flash/Nano priced with reasoning «low» by default (Flash live via override, EU, measured 2026-12-17; NOT a tier default. `npm i @broberg/ai-sdk` · https://www.npmjs.com/package/@broberg/ai-sdk · udgivet 21.12.2026 kl. 14.41 (dansk tid) · Trusted Publisher ✓
+- **@broberg/ai-sdk** v0.88.1 — v0.88.1 (security, 23 Dec 2026): budget.store is honoured, and a store that cannot save a finished call throws BudgetStoreError (no retry, no fallb…. `npm i @broberg/ai-sdk` · https://www.npmjs.com/package/@broberg/ai-sdk · udgivet 23.12.2026 kl. 02.23 (dansk tid) · Trusted Publisher ✓
 - **@upmetrics/sdk** v0.11.2 — The fleet telemetry SDK. `npm i @upmetrics/sdk`
 - **upmetrics-swift** v0.1.0 — Native iOS/macOS error + crash reporting. `npm i upmetrics-swift`
 - **bid-swift** v0.2.0 — Native BID (id.broberg.ai) login for iOS apps. `npm i bid-swift`
