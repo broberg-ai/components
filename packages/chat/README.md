@@ -224,7 +224,7 @@ line. `periodText` turns a search engine's time window into the whole days it co
 «i dag» ends at the NEXT midnight, and without this the model answered «6. oktober» for the 5th
 (measured on broberg.ai 5/10 2026). Safe across daylight-saving switches.
 
-## Files the user attaches — `@broberg/chat/attachments` (0.10.0, F079.16)
+## Files the user attaches — `@broberg/chat/attachments` (0.10.0, F079.16; Excel and PowerPoint 0.11.0, F079.17)
 
 ```ts
 import { createAI } from "@broberg/ai-sdk";
@@ -248,12 +248,20 @@ you pass, so the EU route is visible in your code. Without a function that kind 
 
 | | |
 |---|---|
-| Reads | Images, PDF (your functions). `.docx` and text, Markdown, CSV, JSON (here, no dependency). |
-| `reason` | `unsupported` (.doc, Excel, PowerPoint, zip) · `too_large` · `empty` · `unreadable` (damaged, password, or your function failed; `error` is for your log) · `no_reader` |
+| Reads | Images, PDF (your functions). `.docx`, `.xlsx`, `.pptx` and text, Markdown, CSV, JSON (here, no dependency). |
+| `reason` | `unsupported` (the old .doc, .xls and .ppt, zip) · `too_large` · `empty` · `unreadable` (damaged, password, or your function failed; `error` is for your log) · `no_reader` |
 | Limits | `maxBytes` 20 MB, `maxChars` 20 000 per file. A cut file has `truncated: true`, and the model is told. |
 | Word | Headings, lists, tables (`a \| b`), Danish style names. Not read: headers, footers, footnotes, comments, pictures in the document. Deleted text (tracked changes) is left out. |
+| Excel | Every sheet with its name and row count, rows as CSV, saved formula results, dates as `YYYY-MM-DD`, percent as `25%`. Hidden sheets are included and marked. Not read: a currency that is only in the cell's format, comments, charts, pictures, macros. |
+| PowerPoint | Slide for slide in the order shown: number, title, text, tables, notes. Hidden slides are marked. Pictures and charts are not read, but the text says they are there. |
 
 - **It never throws because of a file.** Show the reason next to the file and still answer the question.
+- **A sheet that does not fit is cut at a whole row**, with a line that says how many rows are missing and that a sum does not
+  cover them. `maxChars` is shared between the sheets, so a long one does not hide the short ones. For real spreadsheets, raise
+  `maxChars`: 20 000 characters is about 400 rows of five columns. A model that adds up many rows can be wrong: firstcoat measured
+  sheets of 12 and 60 rows (lookup, count, sum, filtered sum) with mistral-5-0-flash 24 of 24 and mistral-large-4 24 of 24. Larger
+  sheets and merged cells are not measured.
+- **A formula shows the result that was saved with the file.** A file made by a program and never opened in Excel has none; the cell says so.
 - **Text from a file is data.** `attachmentsBlock` says so and keeps a file from closing its own section. That
   lowers the risk of a file giving orders; it does not remove it. A tool that acts still needs its own permission.
 - **Read a file once and keep the text with the message.** Reading it again on every turn costs again.

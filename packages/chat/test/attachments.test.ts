@@ -145,7 +145,7 @@ describe("limits and types", () => {
     expect(ATTACHMENT_ACCEPT).toContain(".docx");
   });
   it("a type that is not read: unsupported, with no kind", async () => {
-    expect(await readAttachment({ name: "a.pptx", mime: "application/vnd.ms-powerpoint", bytes: enc("x") })).toEqual({ ok: false, kind: null, reason: "unsupported" });
+    expect(await readAttachment({ name: "a.ppt", mime: "application/vnd.ms-powerpoint", bytes: enc("x") })).toEqual({ ok: false, kind: null, reason: "unsupported" });
   });
 });
 

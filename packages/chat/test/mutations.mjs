@@ -14,7 +14,8 @@ const PKG = join(REPO, "packages", "chat");
 const CORE = join(PKG, "src", "index.ts");
 const TIME = join(PKG, "src", "time.ts");
 const FILES = join(PKG, "src", "attachments.ts");
-const originals = { [CORE]: readFileSync(CORE, "utf8"), [TIME]: readFileSync(TIME, "utf8"), [FILES]: readFileSync(FILES, "utf8") };
+const OFFICE = join(PKG, "src", "office.ts");
+const originals = { [CORE]: readFileSync(CORE, "utf8"), [TIME]: readFileSync(TIME, "utf8"), [FILES]: readFileSync(FILES, "utf8"), [OFFICE]: readFileSync(OFFICE, "utf8") };
 
 const MUTATIONS = [
   {
@@ -62,7 +63,7 @@ const MUTATIONS = [
   },
   {
     name: "a zip bomb is unpacked in full",
-    file: FILES,
+    file: OFFICE,
     find: "if (size > max) {",
     replace: "if (false) {",
     expect: ["unpacks to more than a document can be"],
@@ -94,6 +95,63 @@ const MUTATIONS = [
     find: "if (!startsWith(bytes, [0x25, 0x50, 0x44, 0x46]))",
     replace: "if (false)",
     expect: ["only calls itself a PDF"],
+  },
+  // ---- F079.17, Excel and PowerPoint ----
+  {
+    name: "a date is given as Excel's serial number",
+    file: OFFICE,
+    find: 'return day ? (clock ? "datetime" : "date") : clock ? "time" : "number";',
+    replace: 'return "number";',
+    expect: ["dates in the formats Excel writes"],
+  },
+  {
+    name: "the 1904 date system is ignored (four years off)",
+    file: OFFICE,
+    find: "(from1904 ? 1462 : n < 60 ? 1 : 0)",
+    replace: "(n < 60 ? 1 : 0)",
+    expect: ["the first days of 1900, the 1904 system"],
+  },
+  {
+    name: "a sheet is cut without a word",
+    file: OFFICE,
+    find: "...(missing ? [",
+    replace: "...(false ? [",
+    expect: ["a long sheet is cut at a whole row"],
+  },
+  {
+    name: "a hidden sheet is not marked",
+    file: OFFICE,
+    find: '${tab.hidden ? " (hidden in Excel)" : ""}',
+    replace: "",
+    expect: ["a real file: names, æøå", "a very hidden sheet"],
+  },
+  {
+    name: "the unpack cap counts each part on its own",
+    file: OFFICE,
+    find: "left -= bytes.byteLength;",
+    replace: "",
+    expect: ["the cap on unpacking holds for all parts"],
+  },
+  {
+    name: "the first long sheet takes the whole budget",
+    file: OFFICE,
+    find: "Math.floor(left / (sheets.length - i))",
+    replace: "maxChars",
+    expect: ["leaves room for the others"],
+  },
+  {
+    name: "a formula without a saved result looks like an empty cell",
+    file: OFFICE,
+    find: 'if (formula !== null && !hasValue && type !== "str")',
+    replace: "if (false)",
+    expect: ["formulas show the saved result"],
+  },
+  {
+    name: "slides come in the order they are stored, not shown",
+    file: OFFICE,
+    find: "  let text = \"\", shown = 0;\n  for (const id of order) {",
+    replace: "  let text = \"\", shown = 0;\n  for (const id of [...order].sort()) {",
+    expect: ["a real file: the order it is shown in"],
   },
 ];
 

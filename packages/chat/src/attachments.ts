@@ -5,11 +5,13 @@
 // app passes in, so WHERE they are read (EU, D-dfbb93) stays the app's visible choice.
 // A file never throws. One bad file must not cost the user the answer to the question.
 
-export type AttachmentKind = "image" | "pdf" | "docx" | "text";
+import { readDocx, readPptx, readXlsx, Refused, type OfficeText } from "./office";
+
+export type AttachmentKind = "image" | "pdf" | "docx" | "xlsx" | "pptx" | "text";
 
 /**
- * unsupported — a type this does not read (old .doc, Excel, PowerPoint, zip …)
- * too_large   — over maxBytes, or a .docx that unpacks to more than a document can be
+ * unsupported — a type this does not read (the old .doc, .xls and .ppt, zip …)
+ * too_large   — over maxBytes, or an Office file that unpacks to more than a document can be
  * empty       — read, but there was nothing readable in it
  * unreadable  — damaged, password-protected, not what its name says, or the app's reader failed (see `error`)
  * no_reader   — an image or a PDF, and the app passed no function for it
@@ -47,19 +49,23 @@ export interface ReadAttachmentOptions {
 
 export const ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
 export const ATTACHMENT_MAX_CHARS = 20_000;
-/** The most a .docx's text part may unpack to. A 500-page document is a few MB; a zip bomb is not. */
-const DOCX_MAX_UNPACKED = 32 * 1024 * 1024;
 
-const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const OFFICE_MIMES: Record<string, "docx" | "xlsx" | "pptx"> = {
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.ms-excel.sheet.macroenabled.12": "xlsx",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+};
+const OFFICE_READERS: Record<"docx" | "xlsx" | "pptx", (b: Uint8Array, maxChars: number) => Promise<OfficeText>> = { docx: readDocx, xlsx: readXlsx, pptx: readPptx };
 const TEXT_MIMES = new Set(["application/json", "application/xml", "application/csv", "image/svg+xml"]);
 const BY_EXTENSION: Record<string, AttachmentKind> = {
   png: "image", jpg: "image", jpeg: "image", webp: "image", gif: "image", heic: "image", heif: "image",
-  pdf: "pdf", docx: "docx",
+  pdf: "pdf", docx: "docx", xlsx: "xlsx", xlsm: "xlsx", pptx: "pptx",
   txt: "text", md: "text", markdown: "text", csv: "text", tsv: "text", json: "text", xml: "text", svg: "text", html: "text", log: "text",
 };
 
 /** For `<input type="file" accept={ATTACHMENT_ACCEPT}>`. */
-export const ATTACHMENT_ACCEPT = `image/*,.heic,.heif,application/pdf,${DOCX_MIME},.docx,text/*,.md,.csv,.json`;
+export const ATTACHMENT_ACCEPT = `image/*,.heic,.heif,application/pdf,${Object.keys(OFFICE_MIMES).join(",")},.docx,.xlsx,.xlsm,.pptx,text/*,.md,.csv,.json`;
 
 /** What a file is by its MIME type, else by its extension. null = not read here. */
 export function attachmentKind(file: { name: string; mime: string }): AttachmentKind | null {
@@ -69,15 +75,14 @@ export function attachmentKind(file: { name: string; mime: string }): Attachment
   if (TEXT_MIMES.has(mime) || mime.startsWith("text/")) return "text";
   if (mime.startsWith("image/")) return "image";
   if (mime === "application/pdf") return "pdf";
-  if (mime === DOCX_MIME) return "docx";
-  // Windows without Office sends a .docx as application/zip, and some send .csv as vnd.ms-excel.
-  if (mime === "application/zip" || mime === "application/x-zip-compressed") return byName === "docx" ? "docx" : null;
-  if (mime === "application/vnd.ms-excel") return byName === "text" ? "text" : null;
+  if (OFFICE_MIMES[mime]) return OFFICE_MIMES[mime];
+  const isOffice = byName === "docx" || byName === "xlsx" || byName === "pptx";
+  // Windows without Office sends these as application/zip, and with Office a .csv can come as vnd.ms-excel.
+  if (mime === "application/zip" || mime === "application/x-zip-compressed") return isOffice ? byName : null;
+  if (mime === "application/vnd.ms-excel") return byName === "text" || byName === "xlsx" ? byName : null;
+  if (mime === "application/vnd.ms-powerpoint") return byName === "pptx" ? byName : null;
+  if (mime === "application/msword") return byName === "docx" ? byName : null;
   return null;
-}
-
-class Refused extends Error {
-  constructor(readonly reason: AttachmentReason, message: string) { super(message); }
 }
 
 /** Reads one file. Always resolves; look at `ok`. */
@@ -90,9 +95,10 @@ export async function readAttachment(file: AttachmentFile, opts: ReadAttachmentO
   if (bytes.byteLength === 0) return no("empty");
   try {
     const input: ReaderInput = { name: file.name, mime: file.mime, bytes };
-    let raw: string;
+    const max = opts.maxChars ?? ATTACHMENT_MAX_CHARS;
+    let raw: string, cut = false;
     if (kind === "text") raw = decodeText(bytes);
-    else if (kind === "docx") raw = await readDocx(bytes);
+    else if (kind === "docx" || kind === "xlsx" || kind === "pptx") ({ text: raw, cut } = await OFFICE_READERS[kind](bytes, max));
     else if (kind === "pdf") {
       if (!startsWith(bytes, [0x25, 0x50, 0x44, 0x46])) return no("unreadable", new Error("not a PDF: the file does not start with %PDF"));
       if (!opts.readPdf) return no("no_reader");
@@ -103,8 +109,7 @@ export async function readAttachment(file: AttachmentFile, opts: ReadAttachmentO
     }
     const text = raw.replace(/\r\n?/g, "\n").trim();
     if (!text) return no("empty");
-    const max = opts.maxChars ?? ATTACHMENT_MAX_CHARS;
-    if (text.length <= max) return { ok: true, kind, text, truncated: false };
+    if (text.length <= max) return { ok: true, kind, text, truncated: cut };
     // Never cut a character in two: an emoji is two code units.
     const end = /[\uD800-\uDBFF]/.test(text[max - 1] ?? "") ? max - 1 : max;
     return { ok: true, kind, text: text.slice(0, end), truncated: true };
@@ -121,7 +126,9 @@ export function attachmentsBlock(files: ReadonlyArray<{ name: string; result: At
   if (!files.length) return "";
   const parts = files.map(({ name, result }, i) => {
     const body = result.ok
-      ? closed(result.text) + (result.truncated ? "\n[The file is longer. Only the beginning is shown: say so if the answer may be further on.]" : "")
+      ? closed(result.text) + (!result.truncated ? "" : result.kind === "xlsx" || result.kind === "pptx"
+        ? "\n[Parts of this file are left out; a line marked CUT says which. Say so if the answer may be there.]"
+        : "\n[The file is longer. Only the beginning is shown: say so if the answer may be further on.]")
       : `[Could not be read: ${REASON_FOR_MODEL[result.reason]}. Say so; do not guess what is in it.]`;
     return `<file n="${i + 1}" name="${closed(name).replace(/[\u0000-\u001f"<>]/g, " ").trim()}">\n${body}\n</file>`;
   });
@@ -151,121 +158,4 @@ function decodeText(b: Uint8Array): string {
   } catch {
     return new TextDecoder("windows-1252").decode(b); // not UTF-8, so it is the older Windows encoding
   }
-}
-
-// ---- .docx: a zip with the text in word/document.xml -------------------------------------------------
-
-async function readDocx(b: Uint8Array): Promise<string> {
-  // A password-protected .docx is not a zip but an OLE container, and lands here too.
-  if (!startsWith(b, [0x50, 0x4b])) throw new Refused("unreadable", "not a .docx: the file is not a zip (password-protected?)");
-  const xml = await unzipEntry(b, "word/document.xml", DOCX_MAX_UNPACKED);
-  if (!xml) throw new Refused("unreadable", "not a .docx: there is no word/document.xml in it");
-  return docxText(new TextDecoder().decode(xml));
-}
-
-/** One entry of a zip, found through its central directory; null when it is not there. */
-async function unzipEntry(b: Uint8Array, wanted: string, maxUnpacked: number): Promise<Uint8Array | null> {
-  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  let end = b.byteLength - 22;
-  const stop = Math.max(0, end - 0xffff); // a zip comment is at most 64 KB
-  while (end >= stop && v.getUint32(end, true) !== 0x06054b50) end--;
-  if (end < stop || end < 0) throw new Refused("unreadable", "damaged zip: no central directory");
-  const count = v.getUint16(end + 10, true);
-  let at = v.getUint32(end + 16, true);
-  for (let i = 0; i < count; i++) {
-    if (v.getUint32(at, true) !== 0x02014b50) throw new Refused("unreadable", "damaged zip: bad directory entry");
-    const method = v.getUint16(at + 10, true), packed = v.getUint32(at + 20, true), nameLength = v.getUint16(at + 28, true);
-    const name = new TextDecoder().decode(b.subarray(at + 46, at + 46 + nameLength));
-    if (name === wanted) {
-      const local = v.getUint32(at + 42, true);
-      const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
-      const data = b.subarray(start, start + packed);
-      if (method === 0) return data;
-      if (method !== 8) throw new Refused("unreadable", `zip method ${method} is not supported`);
-      return inflate(data, maxUnpacked);
-    }
-    at += 46 + nameLength + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
-  }
-  return null;
-}
-
-/** Unpacks in pieces and stops at the cap. The size a zip states about itself is not trusted. */
-async function inflate(data: Uint8Array, max: number): Promise<Uint8Array> {
-  const source = new Response(data as unknown as BodyInit).body!;
-  const reader = source.pipeThrough(new DecompressionStream("deflate-raw") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>).getReader();
-  const pieces: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) {
-      await reader.cancel();
-      throw new Refused("too_large", `the document unpacks to more than ${max} bytes`);
-    }
-    pieces.push(value);
-  }
-  const all = new Uint8Array(size);
-  let at = 0;
-  for (const p of pieces) { all.set(p, at); at += p.byteLength; }
-  return all;
-}
-
-/** Left out: text moved away, a paragraph's former style, and Word's fallback copy of a text box (it would come twice). Deleted text is w:delText, never read. */
-const SKIPPED = new Set(["w:moveFrom", "w:pPrChange", "mc:Fallback"]);
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-const unescapeXml = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (whole, e: string) => {
-  if (e[0] !== "#") return ENTITIES[e.toLowerCase()] ?? whole;
-  const code = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : Number(e.slice(1));
-  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "";
-});
-
-/**
- * WordprocessingML → plain text with a little structure: «# » for headings, «- » for list items, « | »
- * between table cells. One pass over the tags, no XML parser and so no entity expansion.
- */
-function docxText(xml: string): string {
-  let out = "", paragraph = "", prefix = "", inText = false, skip = 0;
-  const cells: string[][] = []; // one open row per nested table
-  let at = 0;
-  while (at < xml.length) {
-    const open = xml.indexOf("<", at);
-    if (open < 0) break;
-    if (inText && !skip) paragraph += unescapeXml(xml.slice(at, open));
-    const close = xml.indexOf(">", open);
-    if (close < 0) break;
-    const tag = xml.slice(open + 1, close);
-    at = close + 1;
-    const ending = tag[0] === "/", selfClosing = tag.endsWith("/");
-    const name = /^\/?([\w:]+)/.exec(tag)?.[1] ?? "";
-    if (SKIPPED.has(name)) { if (!selfClosing) skip = Math.max(0, skip + (ending ? -1 : 1)); continue; }
-    if (skip) continue;
-    if (name === "w:t") inText = !ending && !selfClosing;
-    else if (name === "w:tab" && !ending && paragraph) paragraph += "\t"; // a tab STOP sits in w:pPr, before any text
-    else if ((name === "w:br" || name === "w:cr") && !ending) paragraph += "\n";
-    else if (name === "w:pStyle") {
-      const level = /w:val="(?:Heading|Overskrift)\s?([1-6])"/i.exec(tag)?.[1];
-      if (level) prefix = `${"#".repeat(Number(level))} `;
-    } else if (name === "w:numPr" && !ending && !prefix) prefix = "- ";
-    else if (name === "w:numId" && prefix === "- " && /w:val="0"/.test(tag)) prefix = ""; // 0 = «no list» on this paragraph
-    else if (name === "w:tr" && !selfClosing) {
-      if (!ending) cells.push([]);
-      else {
-        const row = (cells.pop() ?? []).map((c) => c.trim()).join(" | ");
-        if (cells.length) addToCell(cells, row); else out += `${row}\n`;
-      }
-    } else if (name === "w:tc" && !ending && !selfClosing) cells.at(-1)?.push("");
-    else if (name === "w:tbl" && ending && !cells.length) out += "\n";
-    else if (name === "w:p" && (ending || selfClosing)) {
-      const line = paragraph.trim() ? prefix + paragraph.trim() : "";
-      if (cells.length) addToCell(cells, line.replace(/\n/g, " ")); else out += `${line}\n${prefix === "- " ? "" : "\n"}`;
-      paragraph = ""; prefix = "";
-    }
-  }
-  return out.replace(/\n{3,}/g, "\n\n");
-}
-
-function addToCell(rows: string[][], text: string) {
-  const row = rows.at(-1);
-  if (row?.length) row[row.length - 1] = `${row[row.length - 1]} ${text}`.trim();
 }
