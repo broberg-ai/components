@@ -149,7 +149,9 @@ function redSet() {
   const ESC = String.fromCharCode(27);
   const clean = out.replace(new RegExp(ESC + "\\[[0-9;]*m", "g"), "");
   const red = [
-    ...new Set(clean.split("\n").filter((l) => /^\s*(×|✕)/.test(l)).map((l) => l.trim())),
+    // Without the duration (F081.9): vitest ends a line with «12ms», and the comparison below would call two
+    // mutations different because the same test took 12 ms once and 13 ms the next time.
+    ...new Set(clean.split("\n").filter((l) => /^\s*(×|✕)/.test(l)).map((l) => l.trim().replace(/\s+\d+(?:\.\d+)?m?s$/, ""))),
   ].sort();
   return { red, died, out: clean };
 }

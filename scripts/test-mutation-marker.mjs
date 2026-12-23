@@ -255,12 +255,13 @@ console.log("\nthe marker during a REAL harness run");
 // never for an external party — and the default path here is the real harness.
 const FAST = process.env.F081_FAST === "1";
 const HARNESS_PKG = FAST ? REPO_ROOT : join(REPO_ROOT, "packages/stripe");
-const HARNESS_ARGV = FAST ? ["scripts/__fixtures__/f081-fixture-harness.mjs"] : ["test/mutations.mjs"];
+const HARNESS_ARGV = FAST ? ["scripts/__fixtures__/f081-fixture-harness.mjs", "stdin"] : ["test/mutations.mjs"];
 console.log(FAST ? "  (F081_FAST: minimal fixture harness)" : "  (the real @broberg/stripe harness)");
 const seen = { existed: false, body: "", pid: null };
 await new Promise((resolve) => {
-  const child = spawn("node", HARNESS_ARGV, { cwd: HARNESS_PKG, stdio: "ignore" });
+  const child = spawn("node", HARNESS_ARGV, { cwd: HARNESS_PKG, stdio: ["pipe", "ignore", "ignore"] });
   seen.pid = child.pid;
+  const giveUp = setTimeout(() => child.stdin.end(), 30_000); // the fixture waits for us; never forever
   const poll = setInterval(() => {
     // F081.7 — keep reading for as long as the marker exists and keep the
     // fullest read. writeMarker() is mkdir THEN write (and the write is not
@@ -271,10 +272,11 @@ await new Promise((resolve) => {
       try {
         const body = readMarker().join("\n");
         if (body.length > seen.body.length) seen.body = body;
+        if (body.includes("BROKEN code")) child.stdin.end(); // the whole entry is read: the fixture may finish
       } catch { /* raced the rewrite */ }
     }
   }, 50);
-  child.on("exit", (code) => { clearInterval(poll); seen.exit = code; resolve(); });
+  child.on("exit", (code) => { clearInterval(poll); clearTimeout(giveUp); seen.exit = code; resolve(); });
 });
 
 check("the marker EXISTED while the harness ran", () => eq(seen.existed, true, "never observed"));
@@ -303,21 +305,27 @@ console.log("\ntwo harnesses at once (the ordinary `turbo run test` path)");
 
 const conc = await new Promise((resolve) => {
   const out = { markerAfterShortExited: null, markerAfterBothExited: null, exits: [] };
-  const long = spawn("node", ["scripts/__fixtures__/f081-fixture-harness.mjs", "2500", "-long"], {
-    cwd: REPO_ROOT, stdio: "ignore",
+  // The long one holds its mutation until we close its stdin, and we do that only after the short one has
+  // exited and been checked (F081.9). It used to hold for 2.5 s: on a busy runner the short one could start
+  // later than that, and the test then failed on the machine, not on the marker.
+  const long = spawn("node", ["scripts/__fixtures__/f081-fixture-harness.mjs", "stdin", "-long"], {
+    cwd: REPO_ROOT, stdio: ["pipe", "ignore", "ignore"],
   });
-  // Staggered so the short one is guaranteed to start, finish and clean up well
-  // inside the long one's window.
-  setTimeout(() => {
-    const short = spawn("node", ["scripts/__fixtures__/f081-fixture-harness.mjs", "150", "-short"], {
+  const giveUp = setTimeout(() => { clearInterval(up); long.stdin.end(); }, 30_000);
+  const up = setInterval(() => {
+    if (!existsSync(MARKER_PATH) || !readMarker().join("\n").includes("fixture-long")) return;
+    clearInterval(up);
+    const short = spawn("node", ["scripts/__fixtures__/f081-fixture-harness.mjs", "0", "-short"], {
       cwd: REPO_ROOT, stdio: "ignore",
     });
     short.on("exit", (c) => {
       out.exits.push(["short", c]);
       // THE ASSERTION THAT MATTERS: the short one is gone, the long one is not.
       out.markerAfterShortExited = existsSync(MARKER_PATH) ? readMarker().join("\n") : null;
+      clearTimeout(giveUp);
+      long.stdin.end();
     });
-  }, 400);
+  }, 20);
   long.on("exit", (c) => {
     out.exits.push(["long", c]);
     out.markerAfterBothExited = existsSync(MARKER_PATH);
@@ -326,6 +334,7 @@ const conc = await new Promise((resolve) => {
 });
 
 check("both fixture harnesses exited cleanly", () => {
+  eq(conc.exits.map(([which]) => which).sort().join(), "long,short", "both ran");
   for (const [which, code] of conc.exits) eq(code, 0, `${which} harness exit code`);
 });
 check("the first to FINISH does not un-announce the one still running", () => {

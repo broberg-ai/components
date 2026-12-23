@@ -17,9 +17,9 @@ import { fileURLToPath } from "node:url";
 import { writeMarker, clearMarker, assertRestored } from "../mutation-marker.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
-// argv: [holdMs, tag] — the concurrency test needs one long-running harness and
-// one short one, so the durations are parameters rather than a constant.
-const HOLD_MS = Number(process.argv[2] ?? 300);
+// argv: [hold, tag]. "stdin" = keep the mutation until the test closes our stdin (F081.9): the test decides
+// when it has seen what it came for, so a slow machine cannot end the run too early. Else a time in ms.
+const HOLD = process.argv[2] ?? "300";
 const TAG = process.argv[3] ?? "";
 const FILE = join(ROOT, "node_modules", `.f081-fixture-target${TAG}.ts`);
 const HARNESS = `@broberg/stripe test/mutations.mjs (F081 fixture${TAG})`;
@@ -30,7 +30,7 @@ const original = readFileSync(FILE, "utf8");
 writeMarker({ harness: HARNESS, file: join(ROOT, "packages/stripe/src/fields.ts") });
 try {
   writeFileSync(FILE, original.replace("x != null", "true"));
-  await new Promise((r) => setTimeout(r, HOLD_MS)); // long enough for the poller to see it
+  await new Promise((r) => (HOLD === "stdin" ? process.stdin.resume().once("end", r) : setTimeout(r, Number(HOLD))));
   writeFileSync(FILE, original);
   assertRestored({ harness: HARNESS, file: FILE, expected: original });
 } finally {
