@@ -76,6 +76,12 @@ const MUTATIONS = [
     from: "  try { reportError?.(err, { method: c.req.method, path: c.req.path }); } catch (e) {",
     to: "  try { void reportError; } catch (e) {",
   },
+  {
+    // F039.11 — THE DEFECT, RESTORED: a session is judged on what it once reported.
+    name: "the security warning goes back to self-reported versions",
+    from: "securityBehind(versionsInUse(enrolled, occurrences), rosterRows)",
+    to: "securityBehind(enrolled, rosterRows)",
+  },
   // ---- F038.50 Playbooks ---------------------------------------------------
   {
     file: "playbooks.ts",

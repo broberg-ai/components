@@ -670,6 +670,17 @@ describe("F039.9 — /api/sessions/:session carries security_behind only when th
     expect(s.security_note).toMatch(/possibility, not a task/i);
   });
 
+  it("F039.11: a mapped repo is judged on what the scan found installed, whatever was reported", async () => {
+    const before = await (await fleet("/api/sessions/trail")).json();
+    const store = (await getEnrollStore())!;
+    await store.upsert({ session: "trail", pkg: "@broberg/secret-scan", version: "0.5.1", role: "uses" });
+    const s = await (await fleet("/api/sessions/trail")).json();
+    expect(s.measured.occurrences.filter((o: { pkg: string }) => o.pkg === "@broberg/secret-scan").map((o: { installed?: string }) => o.installed)).not.toContain("0.5.1");
+    expect(s.measured.occurrences.length).toBeGreaterThan(0);
+    expect(s.security_behind ?? []).toStrictEqual(before.security_behind ?? []); // the old report changes nothing
+    for (const b of s.security_behind ?? []) expect([b.pkg, b.basis, b.at.length > 0]).toEqual([b.pkg, "installed", true]);
+  });
+
   it("a CURRENT session, or one on only unmarked packages, gets no security field at all", async () => {
     const store = (await getEnrollStore())!;
     await store.upsert({ session: "sec-current-test", pkg: "@broberg/mail", version: "0.1.0", role: "uses" });

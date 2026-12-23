@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { securityBehind, SECURITY_NOTE } from "./security-behind";
+import { securityBehind, SECURITY_NOTE, versionsInUse } from "./security-behind";
 import { DATA } from "../../scripts/inventory-data.mjs";
 
 const rows = (DATA as Array<{ items?: unknown[] }>).flatMap((L) => (L.items ?? []) as Array<{ pkg?: string; ver?: string; sec?: { v: string; why: string; since?: string }[] }>);
@@ -45,5 +45,33 @@ describe("F039.9 — behind on a security release is its own signal", () => {
       expect(m.why.length).toBeGreaterThan(20);
       expect(m.why).not.toContain("\n");
     }
+  });
+});
+
+describe("F039.11 — the warning is about what the repo HAS, not what a session once reported", () => {
+  const S = "@broberg/secret-scan";
+  const judge = (enrolled: { pkg: string; version: string }[], measured: { pkg: string; range: string; at: string; installed?: string; installed_unknown?: string }[]) =>
+    securityBehind(versionsInUse(enrolled, measured), rows).map(({ pkg, have, basis, at }) => ({ pkg, have, basis, at }));
+
+  it("trail: upgraded, but the old report still stands → no warning", () => {
+    expect(judge([{ pkg: S, version: "0.5.1" }], [{ pkg: S, range: "^0.16.5", installed: "0.16.5", at: "packages/shared/package.json" }])).toStrictEqual([]);
+  });
+
+  it("in the repo but never enrolled → warned", () => {
+    expect(judge([], [{ pkg: S, range: "0.5.0", installed: "0.5.0", at: "package.json" }])).toStrictEqual([{ pkg: S, have: "0.5.0", basis: "installed", at: ["package.json"] }]);
+  });
+
+  it("reported as current while an older one is installed in one of three places → that place is named", () => {
+    const at = (path: string, installed: string) => ({ pkg: S, range: "*", installed, at: path });
+    expect(judge([{ pkg: S, version: "0.16.5" }], [at("a/package.json", "0.5.0"), at("b/package.json", "0.16.5"), at("c/package.json", "0.5.0")]))
+      .toStrictEqual([{ pkg: S, have: "0.5.0", basis: "installed", at: ["a/package.json", "c/package.json"] }]);
+  });
+
+  it("no readable lockfile: an exact pin counts, a bare range does not, and then the report is all there is", () => {
+    const unknown = (range: string) => [{ pkg: S, range, installed_unknown: "no lockfile committed", at: "package.json" }];
+    expect(judge([{ pkg: S, version: "0.16.5" }], unknown("0.5.0"))).toStrictEqual([{ pkg: S, have: "0.5.0", basis: "pinned", at: ["package.json"] }]);
+    expect(judge([], unknown("^0.5.0"))).toStrictEqual([]);
+    expect(judge([{ pkg: S, version: "0.5.0" }], unknown("^0.5.0"))).toStrictEqual([{ pkg: S, have: "0.5.0", basis: "self_reported", at: undefined }]);
+    expect(judge([{ pkg: S, version: "0.5.0" }], [])).toStrictEqual([{ pkg: S, have: "0.5.0", basis: "self_reported", at: undefined }]);
   });
 });

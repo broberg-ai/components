@@ -30,7 +30,7 @@ const fleetRows = buildFleetRows(fleetScan);
 const fleetAge = scanAge(fleetScan);
 // F039 auto-enrollment write-layer (Turso/libSQL; ship-dark when unconfigured).
 import { getEnrollStore, REPO_SLUG, toRole, type Role } from "./enroll";
-import { securityBehind, SECURITY_NOTE, type SecMark } from "./security-behind";
+import { securityBehind, SECURITY_NOTE, versionsInUse, type SecMark } from "./security-behind";
 import { measuredFor, reconcile, repoForSession, STALE_DAYS } from "./fleet-reconcile";
 // F044.1 — read+edit surface over @broberg/speech-dictionary's data (ship-dark
 // edit: 503s until GITHUB_WRITE_TOKEN + SPEECH_DICT_EDIT_KEY are configured).
@@ -851,13 +851,12 @@ app.get("/api/sessions/:session", async (c) => {
   const rosterRows = (DATA as Array<{ items?: unknown[] }>).flatMap(
     (L) => (L.items ?? []) as Array<{ pkg?: string; ver?: string; sec?: SecMark[] }>,
   );
-  const behind = securityBehind(enrolled, rosterRows);
-
   // F039.6 — reconcile the self-report against what Discovery MEASURED in the
   // session's repo (daily package.json scan). Nothing is corrected or deleted;
   // the disagreement is shown. No mapped repo → measured is null, said plainly.
   const repo = repoForSession(primary, fleetScan, SESSION_REPOS as Record<string, string>);
   const occurrences = repo ? measuredFor(repo, fleetScan) : [];
+  const behind = securityBehind(versionsInUse(enrolled, occurrences), rosterRows); // F039.11 — measured first
   const rec = reconcile(enrolled, occurrences, Date.now());
   const measured = repo
     ? {

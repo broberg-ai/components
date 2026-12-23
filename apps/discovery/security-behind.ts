@@ -9,6 +9,8 @@
 // nothing anywhere claims it is free of security issues. The roster cannot know
 // what it was never told (F039.7).
 
+import type { Occurrence } from "./fleet-reconcile";
+
 /** One security-relevant release: versions below `v` (and, if given, at or above `since`) have the defect. */
 export interface SecMark {
   v: string;
@@ -18,9 +20,25 @@ export interface SecMark {
   since?: string;
 }
 
+/**
+ * Where a version comes from. `installed`: read from the repo's lockfile. `pinned`: an exact version in
+ * package.json, with no lockfile to read. `self_reported`: a session said so once, and nothing was measured.
+ */
+export type Basis = "installed" | "pinned" | "self_reported";
+
+export interface InUse {
+  pkg: string;
+  version: string;
+  basis: Basis;
+  /** The package.json files it stands in. Absent when self-reported. */
+  at?: string[];
+}
+
 export interface SecurityBehind {
   pkg: string;
   have: string;
+  basis?: Basis;
+  at?: string[];
   move_to: string;
   fixes: { v: string; why: string }[];
 }
@@ -35,6 +53,30 @@ function cmp(a: number[], b: number[]): number {
   return 0;
 }
 
+const EXACT = /^\d+\.\d+\.\d+$/;
+
+/**
+ * F039.11 — the versions a session really has: measured in its repo where the scan could read one, else what
+ * it reported. A report is written once and kept; trail was warned about a version it had left months before,
+ * and a repo that never reported a package was never warned. One row per package and version.
+ */
+export function versionsInUse(
+  enrolled: ReadonlyArray<{ pkg: string; version: string }>,
+  measured: ReadonlyArray<Occurrence>,
+): InUse[] {
+  const out = new Map<string, InUse & { at: string[] }>();
+  for (const m of measured) {
+    const version = m.installed ?? (EXACT.test(m.range) ? m.range : null);
+    if (!version) continue; // a bare range does not say what is installed
+    const basis: Basis = m.installed ? "installed" : "pinned";
+    const key = `${m.pkg} ${version} ${basis}`;
+    const row = out.get(key);
+    if (row) row.at.push(m.at); else out.set(key, { pkg: m.pkg, version, basis, at: [m.at] });
+  }
+  const known = new Set([...out.values()].map((r) => r.pkg));
+  return [...out.values(), ...enrolled.filter((e) => !known.has(e.pkg)).map((e): InUse => ({ pkg: e.pkg, version: e.version, basis: "self_reported" }))];
+}
+
 /**
  * Which of a session's adopted packages sit below a security-marked release.
  * Returns [] when the session is current on every marked package — and the
@@ -42,11 +84,11 @@ function cmp(a: number[], b: number[]): number {
  * An unparseable version is skipped rather than guessed at.
  */
 export function securityBehind(
-  enrolled: ReadonlyArray<{ pkg: string; version: string }>,
+  inUse: ReadonlyArray<{ pkg: string; version: string; basis?: Basis; at?: string[] }>,
   rows: ReadonlyArray<{ pkg?: string; ver?: string; sec?: SecMark[] }>,
 ): SecurityBehind[] {
   const out: SecurityBehind[] = [];
-  for (const e of enrolled) {
+  for (const e of inUse) {
     const row = rows.find((r) => r.pkg === e.pkg);
     if (!row?.sec?.length) continue; // unmarked: no claim either way
     const have = parse(e.version);
@@ -59,7 +101,7 @@ export function securityBehind(
         return !since || cmp(have, since) >= 0;
       })
       .map((m) => ({ v: m.v, why: m.why }));
-    if (fixes.length) out.push({ pkg: e.pkg, have: e.version, move_to: row.ver ?? fixes[fixes.length - 1]!.v, fixes });
+    if (fixes.length) out.push({ pkg: e.pkg, have: e.version, ...(e.basis ? { basis: e.basis } : {}), ...(e.at ? { at: e.at } : {}), move_to: row.ver ?? fixes[fixes.length - 1]!.v, fixes });
   }
   return out;
 }
@@ -68,4 +110,5 @@ export function securityBehind(
 export const SECURITY_NOTE =
   "A possibility, not a task: these adopted packages are below a release their owner marked as fixing a security defect. " +
   "Which apps upgrade, and when, is Christian's decision (D-5f65b6) — this exists so that decision is informed. " +
-  "Packages without marks are simply unmarked; that says nothing either way.";
+  "Packages without marks are simply unmarked; that says nothing either way. " +
+  "basis says where the version comes from: installed or pinned = measured in the repo by the daily scan (see measured.scanned_at; an upgrade shows after the next scan), self_reported = never measured.";
