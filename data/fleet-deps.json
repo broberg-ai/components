@@ -1,10 +1,10 @@
 {
- "scanned_at": "2026-12-22T11:46:30.113Z",
- "repos_scanned": 100,
+ "scanned_at": "2026-12-23T11:36:45.559Z",
+ "repos_scanned": 101,
  "repos_failed": 0,
  "manifests_read": 402,
  "manifests_unreadable": 0,
- "edges": 579,
+ "edges": 580,
  "repos": {
   "broberg-ai/Testing": {
    "branch": "main",
@@ -343,6 +343,20 @@
       "installed": "0.3.2"
      }
     ],
+    "@broberg/mail": [
+     {
+      "range": "0.27.1",
+      "field": "dependencies",
+      "at": "apps/api/package.json",
+      "installed": "0.27.1"
+     },
+     {
+      "range": "0.27.1",
+      "field": "dependencies",
+      "at": "packages/core/package.json",
+      "installed": "0.27.1"
+     }
+    ],
     "@broberg/mcp": [
      {
       "range": "0.10.0",
@@ -441,14 +455,6 @@
       "field": "dependencies",
       "at": "packages/core/package.json",
       "installed": "0.3.0"
-     }
-    ],
-    "@broberg/mail": [
-     {
-      "range": "0.27.1",
-      "field": "dependencies",
-      "at": "packages/core/package.json",
-      "installed": "0.27.1"
      }
     ],
     "@broberg/media": [
@@ -719,10 +725,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.3.1",
+      "range": "0.5.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.3.1"
+      "installed": "0.5.0"
      }
     ],
     "@broberg/pwa": [
@@ -2123,10 +2129,10 @@
    "deps": {
     "@broberg/ai-sdk": [
      {
-      "range": "^0.74.0",
+      "range": "^0.88.1",
       "field": "dependencies",
       "at": "apps/server/package.json",
-      "installed": "0.74.0"
+      "installed": "0.88.1"
      }
     ],
     "@broberg/forms-turnstile": [
@@ -2296,10 +2302,10 @@
     ],
     "@broberg/complimenta-sdk": [
      {
-      "range": "0.6.1",
+      "range": "0.6.2",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.6.1"
+      "installed": "0.6.2"
      }
     ],
     "@broberg/consent-cookie": [
@@ -2445,10 +2451,10 @@
       "installed_unknown": "local link in pnpm-lock.yaml"
      },
      {
-      "range": "0.6.1",
+      "range": "0.6.2",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.6.1"
+      "installed": "0.6.2"
      }
     ],
     "@upmetrics/sdk": [
@@ -2719,18 +2725,18 @@
     ],
     "@broberg/chat": [
      {
-      "range": "0.9.0",
+      "range": "0.11.1",
       "field": "dependencies",
       "at": "apps/bridge/package.json",
-      "installed": "0.9.0"
+      "installed": "0.11.1"
      }
     ],
     "@broberg/data-table": [
      {
-      "range": "0.9.0",
+      "range": "0.11.0",
       "field": "dependencies",
       "at": "apps/bridge/package.json",
-      "installed": "0.9.0"
+      "installed": "0.11.0"
      }
     ],
     "@broberg/legal": [
@@ -2759,10 +2765,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.4.0",
+      "range": "0.5.0",
       "field": "dependencies",
       "at": "apps/bridge/package.json",
-      "installed": "0.4.0"
+      "installed": "0.5.0"
      }
     ],
     "@broberg/notifications": [
@@ -4275,6 +4281,14 @@
       "installed": "0.88.0"
      }
     ],
+    "@broberg/apikey": [
+     {
+      "range": "0.4.0",
+      "field": "dependencies",
+      "at": "packages/web/package.json",
+      "installed": "0.4.0"
+     }
+    ],
     "@broberg/sso": [
      {
       "range": "0.30.0",
@@ -4305,6 +4319,13 @@
    "branch": "main",
    "manifests": 1,
    "unreadable": 0,
+   "deps": {}
+  },
+  "broberg-ai/pdfynator": {
+   "branch": "main",
+   "manifests": 0,
+   "unreadable": 0,
+   "no_manifests": true,
    "deps": {}
   },
   "broberg-ai/runner": {
