@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-22T07:54:49.452Z",
+ "checked_at": "2026-12-23T07:47:05.744Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -228,7 +228,7 @@
    "verdict": "OK"
   },
   "@broberg/chat": {
-   "version": "0.9.0",
+   "version": "0.11.1",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -413,7 +413,7 @@
    "verdict": "OK"
   },
   "@broberg/data-table": {
-   "version": "0.8.0",
+   "version": "0.11.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -665,9 +665,20 @@
     "critical": 0,
     "high": 0,
     "moderate": 3,
-    "low": 0,
+    "low": 1,
     "unrated": 0,
     "findings": [
+     {
+      "id": "GHSA-fchq-xxfc-3c5m",
+      "dep": "hono@4.13.19",
+      "severity": "low",
+      "summary": "Hono: AWS Lambda adapters put the `Host` header into the request URL without a check, leading to path confusion behind an Application Load Balancer",
+      "fixed": [
+       "4.13.26"
+      ],
+      "malicious": false,
+      "kev": false
+     },
      {
       "id": "GHSA-4mjr-xmp4-gh2g",
       "dep": "qs@6.15.2",
@@ -743,7 +754,7 @@
    "verdict": "OK"
   },
   "@broberg/greppable": {
-   "version": "0.3.0",
+   "version": "0.3.1",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -854,7 +865,7 @@
    "verdict": "OK"
   },
   "@broberg/legal": {
-   "version": "0.13.0",
+   "version": "0.13.3",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -1298,7 +1309,7 @@
    "verdict": "OK"
   },
   "@broberg/media-transform": {
-   "version": "0.4.0",
+   "version": "0.5.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -2052,7 +2063,7 @@
    "verdict": "OK"
   },
   "@broberg/stripe": {
-   "version": "0.9.0",
+   "version": "0.10.1",
    "status": "ok",
    "prod": {
     "critical": 0,
