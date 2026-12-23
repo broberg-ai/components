@@ -108,18 +108,26 @@ describe("Excel", () => {
   });
 
   const long = (n: number) => Array.from({ length: n }, (_, i) => row(i + 1, str(`A${i + 1}`, `linje ${i + 1}`), num(`B${i + 1}`, i))).join("");
-  it("a long sheet is cut at a whole row, says how many are missing, and leaves room for the others", async () => {
-    const r = await ok(read("a.xlsx", book([{ name: "Lang", rows: long(1000) }, { name: "Kort", rows: long(3) }]), { maxChars: 2000 }));
+  it("a long sheet is cut at a whole row and says how many are missing", async () => {
+    const r = await ok(read("a.xlsx", book([{ name: "Lang", rows: long(1000) }]), { maxChars: 2000 }));
     expect(r.truncated).toBe(true);
     expect(r.text.length).toBeLessThanOrEqual(2000);
-    const [, lang, kort] = r.text.split("\n\n");
+    const [, lang] = r.text.split("\n\n");
     const shown = lang!.split("\n").filter((l) => l.startsWith("linje"));
     expect(shown.length).toBeGreaterThan(50);
     expect(shown.at(-1)).toBe(`linje ${shown.length},${shown.length - 1}`);
     expect(lang).toContain(`Lang»: 1000 rows`);
     expect(lang).toContain(`only the first ${shown.length} of 1000 rows are shown, ${1000 - shown.length} are missing`);
     expect(lang).toContain("does NOT cover all of it");
+  });
+
+  it("a long sheet leaves room for the ones after it, and the budget is kept", async () => {
+    const r = await ok(read("a.xlsx", book([{ name: "Lang", rows: long(1000) }, { name: "Kort", rows: long(3) }, { name: "Også lang", rows: long(900) }]), { maxChars: 3000 }));
+    expect(r.text.length).toBeLessThanOrEqual(3000);
+    const [, lang, kort, last] = r.text.split("\n\n");
     expect(kort).toBe("## Sheet «Kort»: 3 rows\nlinje 1,0\nlinje 2,1\nlinje 3,2");
+    const lines = (s: string) => s.split("\n").filter((l) => l.startsWith("linje")).length;
+    expect(Math.abs(lines(lang!) - lines(last!))).toBeLessThanOrEqual(2); // two long sheets share evenly
   });
 
   it("a sheet of 50 000 rows is counted in full and read in a moment", async () => {

@@ -137,7 +137,7 @@ const MUTATIONS = [
     file: OFFICE,
     find: "Math.floor(left / (sheets.length - i))",
     replace: "maxChars",
-    expect: ["leaves room for the others"],
+    expect: ["leaves room for the ones after it"],
   },
   {
     name: "a formula without a saved result looks like an empty cell",
@@ -150,7 +150,7 @@ const MUTATIONS = [
     name: "slides come in the order they are stored, not shown",
     file: OFFICE,
     find: "  let text = \"\", shown = 0;\n  for (const id of order) {",
-    replace: "  let text = \"\", shown = 0;\n  for (const id of [...order].sort()) {",
+    replace: "  let text = \"\", shown = 0;\n  for (const id of [...order].sort((x, y) => (parts.get(x)?.target ?? \"\").localeCompare(parts.get(y)?.target ?? \"\"))) {",
     expect: ["a real file: the order it is shown in"],
   },
 ];
