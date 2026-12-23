@@ -2,8 +2,10 @@
 
 The fleet's data table for Stack B (Vite + Preact + Tailwind + `@broberg/theme`, no shadcn — D-7598d1) and, since 0.7.0, Stack A (React / Next.js). Built after shadcn's dashboard table, which Christian asked for as the standard way to show tables in Stack B apps.
 
+**0.11.0 — the choice follows the user (F094.14).** `userStorage` makes the hidden columns and the sorting the same on every device the user signs in on. The table opens at once with the browser's copy, then takes the user's stored choice, unless they have chosen again meanwhile. See [The same choice on every device](#the-same-choice-on-every-device). Without it nothing changes.
+
 **0.10.0 — the sorting is remembered (F094.13).** `sortStorageKey="files-sort"` works like `columnStorageKey`: the table opens with the sorting it was left with, chosen from a header or from the phone's «Sortér efter». Taking the sorting off removes the entry. A stored column that is gone or no longer `sortable`, and a storage that throws, mean «unsorted». Without the prop nothing changes. No effect with `manual`, where the app owns the sorting.
-**Both keys are per browser, not per person.** Where people share a computer, put the user's id in the key: `` columnStorageKey={`files-columns:${user.id}`} sortStorageKey={`files-sort:${user.id}`} ``. A choice that follows the user to another device needs your own server.
+**Both keys are per browser, not per person.** Where people share a computer, put the user's id in the key: `` columnStorageKey={`files-columns:${user.id}`} sortStorageKey={`files-sort:${user.id}`} ``. A choice that follows the user to another device: `userStorage` (0.11.0).
 
 **0.9.0 — sorting on a phone (F094.12).** Below 768px, where there are no headers, a control above the cards chooses the column («Sortér efter», with «Ingen sortering») and a button turns the direction. It is there whenever a visible column is `sortable`; nothing to switch on. It is the same sort as the headers, so in `manual` mode it calls `onSortChange` and `onPageChange(0)`. Keyboard: Enter opens, arrows move, Enter chooses, Escape closes. **This adds a control to the phone view of an existing table**; from 768px and up nothing changes.
 Also: `pager="auto"` leaves out rows-per-page and the page buttons while all rows fit the smallest page size, and «Tilpas kolonner» is gone when no column may be hidden (it opened an empty menu).
@@ -75,6 +77,43 @@ const columns: Column<Doc>[] = [
 | Reorder | `onReorder(ids)` adds a drag handle per row: pointer (mouse + touch) and keyboard, live-region announcements, off while sorted or searched. `moveRow(items, from, to)` is the pure core. |
 | Row menu | ⋮ per row with your actions, `"separator"` and `destructive: true` (red). The action receives the row. |
 | Cells | `text` (default), `badge`, `status` (icon by `statusTone`: done / progress / pending / error), `number` (right-aligned, tabular figures, Danish formatting), `select` (custom dropdown with a tick on the current value → `onCellChange`, only when the value actually changes), or a function returning your own markup. |
+
+### The same choice on every device
+
+The package has no server. You give it two calls to yours; it does the rest.
+
+```tsx
+import { DataTable, type UserStorage } from "@broberg/data-table/react";   // UserStorage is in "@broberg/data-table" for Preact
+
+// ONCE, outside the component: a new object on every render cannot keep saves in order.
+const url = (key: string) => `/api/table-settings/${encodeURIComponent(key)}`;
+const ok = (r: Response) => { if (!r.ok) throw new Error(`table settings: ${r.status}`); return r; };
+const userStorage: UserStorage = {
+  load: async (key) => (await ok(await fetch(url(key))).json()).value,            // null = never saved
+  save: async (key, value) => ok(await fetch(url(key), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ value }) })),
+  onError: (error) => reportError(error),                                          // the table goes on with the browser's copy
+};
+
+<DataTable … columnStorageKey="files-columns" sortStorageKey="files-sort" userStorage={userStorage} />
+```
+
+```ts
+// Your server (Hono). One row per user and key: primary key (user_id, key), value as JSON.
+app.get("/api/table-settings/:key", async (c) => c.json({ value: await settings.get(c.get("user").id, c.req.param("key")) ?? null }));
+app.put("/api/table-settings/:key", async (c) => {
+  const key = c.req.param("key"), body = await c.req.text();
+  if (key.length > 100 || body.length > 4000) return c.json({ error: "too_large" }, 413);
+  await settings.set(c.get("user").id, key, JSON.parse(body).value);
+  return c.json({ ok: true });
+});
+```
+
+- **The user comes from the session, never from the key or the body.** Otherwise one user can change another's tables.
+- Nothing saved yet: what this browser remembers becomes the user's choice. `defaultHidden` columns are not saved until the user chooses.
+- Changes are saved one at a time per key, the last one last. A table that is opened again waits for a save under way.
+- Saved values are `string[]` (hidden columns) and `{ columnId, dir }` or `"unsorted"`. Anything else goes to `onError` and is ignored.
+- Many tables on one page ask once each. If that is too many calls, fetch them together inside your `load`.
+- A choice made on one device shows on another the next time a table is opened there, not while it is open.
 
 **The app owns the data.** The table never writes anything back; it calls `onCellChange`, `onSelectionChange` and your row actions, and renders the rows you pass.
 

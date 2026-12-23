@@ -8,6 +8,15 @@ import { useEffect, useState } from "preact/hooks";
 import { initPalette, initTheme } from "@broberg/theme";
 import { AppShell, Drawer, PageTabs } from "@broberg/app-shell/preact";
 import { DataTable, type Column } from "@broberg/data-table/preact";
+import type { UserStorage } from "@broberg/data-table";
+
+// F094.14 — the choices follow the user: two calls to our own server (server.ts).
+const settingsUrl = (key: string) => `/api/table-settings/${encodeURIComponent(key)}`;
+const userStorage: UserStorage = {
+  load: async (key) => (await (await fetch(settingsUrl(key))).json()).value,
+  save: (key, value) => fetch(settingsUrl(key), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ value }) }),
+  onError: (error) => console.error(error),
+};
 
 initTheme();
 initPalette();
@@ -105,6 +114,7 @@ function App() {
       <div class="ex-page">
       <DataTable
         key={tab}
+        userStorage={userStorage}
         columns={columns}
         rows={rows.filter((r) => r.tab === tab)}
         getRowId={(r) => r.id}

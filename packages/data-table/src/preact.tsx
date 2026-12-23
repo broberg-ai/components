@@ -18,12 +18,17 @@ import {
   nextSort,
   paginate,
   saveHiddenColumns,
+  loadUserValue,
+  parseHiddenColumns,
+  parseSort,
   saveSort,
+  saveUserValue,
   selectionState,
   sortRows,
   toggleAll,
   toggleOne,
   type SortState,
+  type UserStorage,
 } from "./index";
 
 import {
@@ -242,6 +247,38 @@ function Checkbox(props: { state: "none" | "some" | "all"; label: string; testId
   );
 }
 
+/**
+ * F094.14 — keeps one choice in step with the user's own storage. Returns what to call when the user chooses.
+ * `apply` puts a stored choice on screen and in the browser's copy; `own` is that copy, null when there is none.
+ */
+function useUserChoice<V>(storage: UserStorage | undefined, key: string | undefined, c: { parse: (v: unknown) => V | undefined; own: () => V | null; apply: (v: V) => void }) {
+  const now = useRef({ storage, ...c });
+  now.current = { storage, ...c };
+  const chosen = useRef(false); // in this view, for this key
+  useEffect(() => {
+    chosen.current = false;
+    const s = now.current.storage;
+    if (!s || !key) return;
+    let open = true;
+    loadUserValue(s, key).then((stored) => {
+      if (!open || chosen.current) return; // the newest choice wins, not the slowest answer
+      if (stored === null || stored === undefined) {
+        const own = now.current.own();
+        if (own !== null) saveUserValue(s, key, own);
+        return;
+      }
+      const v = now.current.parse(stored);
+      if (v === undefined) throw new Error("userStorage.load answered something the table never saved");
+      now.current.apply(v);
+    }).catch((e) => s.onError(e, key));
+    return () => { open = false; };
+  }, [key, storage !== undefined]);
+  return (v: V) => {
+    chosen.current = true;
+    if (now.current.storage && key) saveUserValue(now.current.storage, key, v);
+  };
+}
+
 export function DataTable<T>(props: DataTableProps<T>) {
   const p = props.testId ?? "data-table";
   const locale: DataTableLocale = props.locale ?? "da";
@@ -263,7 +300,13 @@ export function DataTable<T>(props: DataTableProps<T>) {
     if (manual) { props.onSortChange?.(next); return; }
     setLocalSort(next);
     if (props.sortStorageKey) saveSort(props.sortStorageKey, next);
+    saveUserSort(next ?? "unsorted");
   };
+  const saveUserSort = useUserChoice<SortState | "unsorted">(props.userStorage, manual ? undefined : props.sortStorageKey, {
+    parse: parseSort,
+    own: () => readSort(props.sortStorageKey!),
+    apply: (v) => { const s = v === "unsorted" ? null : v; setLocalSort(s); saveSort(props.sortStorageKey!, s); },
+  });
   // Read after mount, like the hidden columns below, and again when the key changes (another user).
   useLayoutEffect(() => {
     if (props.sortStorageKey && !manual) setLocalSort(readSort(props.sortStorageKey));
@@ -289,6 +332,11 @@ export function DataTable<T>(props: DataTableProps<T>) {
     setHidden(new Set(stored ?? props.columns.filter((c) => c.defaultHidden && c.hideable !== false).map((c) => c.id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per storage key; a re-render with new column objects must not reset the user's toggles
   }, [props.columnStorageKey]);
+  const saveUserColumns = useUserChoice<string[]>(props.userStorage, props.columnStorageKey, {
+    parse: parseHiddenColumns,
+    own: () => readHiddenColumns(props.columnStorageKey!),
+    apply: (v) => { setHidden(new Set(v)); saveHiddenColumns(props.columnStorageKey!, v); },
+  });
 
   // F094.2 — a row being moved; `from`/`over` are indices within the current page.
   type Drag = { id: string; from: number; over: number; via: "pointer" | "keyboard" };
@@ -451,6 +499,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
     else next.add(id);
     setHidden(next);
     if (props.columnStorageKey) saveHiddenColumns(props.columnStorageKey, [...next]);
+    saveUserColumns([...next]);
   };
 
   const renderCell = (col: Column<T>, row: T, rowId: string): ComponentChild => {

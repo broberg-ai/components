@@ -1,6 +1,6 @@
 // @broberg/data-table — F094.10. The table's public model (columns, props, labels), framework-free.
 // ./preact and ./react bind `Node` to their own renderable type; nothing here imports a UI library.
-import type { SortState } from "./index";
+import type { SortState, UserStorage } from "./index";
 
 export type StatusTone = "done" | "progress" | "pending" | "error";
 
@@ -161,6 +161,12 @@ export interface DataTableProps<T, Node = unknown> {
    * the key when people share a computer. No effect with `manual`: there the app owns the sorting.
    */
   sortStorageKey?: string;
+  /**
+   * F094.14 — makes the choices under the two keys above follow the signed-in user to every device. The table
+   * opens at once with the browser's copy, then takes the user's stored choice, unless they have chosen again
+   * meanwhile. Without it, everything stays in the browser.
+   */
+  userStorage?: UserStorage;
   pageSizes?: number[];
   initialPageSize?: number;
   /**

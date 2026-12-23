@@ -187,3 +187,24 @@ describe("F094.13 — sortStorageKey in ./react", () => {
     expect([...host.querySelectorAll("[data-testid^='data-table-row-']")].map((e) => e.getAttribute("data-testid")!.slice(15))).toEqual(["r3", "r2", "r1"]);
   });
 });
+
+describe("F094.14 — userStorage in ./react", () => {
+  it("SSR + hydrate stays clean, the user's stored choices are applied, and a new one is saved", async () => {
+    const errors: unknown[] = [], saved: unknown[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...a) => { errors.push(a); });
+    const db: Record<string, unknown> = { s: { columnId: "when", dir: "desc" }, c: ["who", "field"] };
+    const userStorage = { load: async (k: string) => db[k] ?? null, save: async (k: string, v: unknown) => { saved.push([k, v]); }, onError: (e: unknown) => { errors.push(e); } };
+    const props = { rows: REVS.slice(0, 3), sortStorageKey: "s", columnStorageKey: "c", userStorage };
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(el(props));
+    document.body.appendChild(host);
+    await act(async () => { hydrateRoot(host, el(props), { onRecoverableError: (e) => errors.push(e) }); });
+    const ids = (prefix: string) => [...host.querySelectorAll(`[data-testid^='${prefix}']`)].map((e) => e.getAttribute("data-testid")!.slice(prefix.length));
+    expect(ids("data-table-row-")).toEqual(["r3", "r2", "r1"]);
+    expect(ids("data-table-header-")).not.toContain("who");
+    await act(async () => { fireEvent.click(host.querySelector("[data-testid='data-table-sort-when']")!); });
+    spy.mockRestore();
+    expect(saved).toEqual([["s", "unsorted"]]);
+    expect(errors).toEqual([]);
+  });
+});

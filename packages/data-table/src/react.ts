@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { DataTable as Impl } from "./preact";
 import type { Column as ColumnOf, DataTableProps as DataTablePropsOf } from "./model";
 
-export type { SortState } from "./index";
+export type { SortState, UserStorage } from "./index";
 export { DEFAULT_LABELS, LABELS_DA, LABELS_EN, type DataTableLabels, type DataTableLocale, type RowAction, type SelectOption, type StatusTone } from "./model";
 export type Column<T> = ColumnOf<T, ReactNode>;
 export type DataTableProps<T> = DataTablePropsOf<T, ReactNode>;

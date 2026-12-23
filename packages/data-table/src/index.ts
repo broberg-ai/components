@@ -195,3 +195,53 @@ export function saveSort(key: string, sort: SortState | null, storage: SortStora
     return false;
   }
 }
+
+// ---- F094.14: the choice follows the user -----------------------------------------------------------
+
+/**
+ * The signed-in user's own settings, kept by YOUR server: localStorage is one browser on one device. Create it
+ * once, outside the component. The server must take the user from the session, never from the key.
+ */
+export interface UserStorage {
+  /** What was last saved under `key`; null or undefined when nothing ever was. */
+  load(key: string): Promise<unknown>;
+  /** Hidden columns: `string[]`. Sorting: `{ columnId, dir }` or `"unsorted"`. Plain JSON. */
+  save(key: string, value: unknown): Promise<unknown>;
+  /** A load or save failed, or the server answered something else than above. The table goes on with the browser's copy. */
+  onError(error: unknown, key: string): void;
+}
+
+/** One save at a time per key, so an early one that is slow cannot land on top of a later one. */
+const saving = new WeakMap<UserStorage, Map<string, { next?: { value: unknown }; done: Promise<void> }>>();
+
+export function saveUserValue(storage: UserStorage, key: string, value: unknown): void {
+  let keys = saving.get(storage);
+  if (!keys) saving.set(storage, (keys = new Map()));
+  const running = keys.get(key);
+  if (running) { running.next = { value }; return; } // only the latest choice matters
+  const mine: { next?: { value: unknown }; done: Promise<void> } = { done: Promise.resolve() };
+  keys.set(key, mine);
+  mine.done = (async () => {
+    for (let now: { value: unknown } | undefined = { value }; now; now = mine.next) {
+      mine.next = undefined;
+      try { await storage.save(key, now.value); } catch (e) { storage.onError(e, key); }
+    }
+    keys.delete(key);
+  })();
+}
+
+/** Waits for a save that is under way: a table opened again at once must not get the choice before last. */
+export async function loadUserValue(storage: UserStorage, key: string): Promise<unknown> {
+  await saving.get(storage)?.get(key)?.done;
+  return storage.load(key);
+}
+
+/** undefined = not something this package saved. */
+export function parseHiddenColumns(v: unknown): string[] | undefined {
+  return Array.isArray(v) && v.every((x) => typeof x === "string") ? v : undefined;
+}
+export function parseSort(v: unknown): SortState | "unsorted" | undefined {
+  if (v === "unsorted") return v;
+  const s = v as Partial<SortState> | null;
+  return typeof s?.columnId === "string" && (s.dir === "asc" || s.dir === "desc") ? { columnId: s.columnId, dir: s.dir } : undefined;
+}
