@@ -133,6 +133,8 @@ upright, EXIF gone unless you ask for `keepMetadata`.
   one flat gradient) that held it for 1.7 s on Ubuntu and 7 s on a busy Mac, so an upload limit does not protect a public form.
 - bid runs it in production on a public form (Fly, 512 MB, `oven/bun:1-slim`): 12 MP in 557 ms, the longest pause on the server's own
   thread 15 ms, every health check answered meanwhile. It also runs as the unprivileged user `bun`.
+- helpdesk measured how long the server's own thread stood still, in a container with 512 MB and one CPU: 5, 10 and 20 s with the
+  built-in decoder at 12, 24 and 48 MP, and 22 ms with `heif-convert`. Made-up fractal pictures, not iPhone photos.
 - **It never falls back to the built-in decoder.** It throws `HeicDecoderError` with a `code`: `not-installed`,
   `failed` (the photo could not be read) or `timeout` (`heicTimeoutMs`, default 30 000 ms per photo).
 - The limit «one at a time» is per process. Resizing afterwards is still `sharp`, on its own threads.
