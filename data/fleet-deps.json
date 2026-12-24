@@ -1,8 +1,8 @@
 {
- "scanned_at": "2026-12-23T11:36:45.559Z",
+ "scanned_at": "2026-12-24T11:38:38.059Z",
  "repos_scanned": 101,
  "repos_failed": 0,
- "manifests_read": 402,
+ "manifests_read": 403,
  "manifests_unreadable": 0,
  "edges": 580,
  "repos": {
@@ -2881,7 +2881,7 @@
   },
   "broberg-ai/fysio.work": {
    "branch": "main",
-   "manifests": 4,
+   "manifests": 5,
    "unreadable": 0,
    "deps": {
     "@broberg/lens": [
@@ -2940,6 +2940,12 @@
       "field": "dependencies",
       "at": "apps/landing/package.json",
       "installed": "0.88.0"
+     },
+     {
+      "range": "0.88.1",
+      "field": "dependencies",
+      "at": "packages/powerbi-bridge/package.json",
+      "installed": "0.88.1"
      }
     ],
     "@broberg/legal": [
@@ -3322,10 +3328,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.2.0",
+      "range": "0.5.0",
       "field": "dependencies",
       "at": "apps/core/package.json",
-      "installed": "0.2.0"
+      "installed": "0.5.0"
      }
     ],
     "@broberg/realtime": [
@@ -3391,22 +3397,22 @@
    "deps": {
     "@broberg/clinic-admin": [
      {
-      "range": "0.54.0",
+      "range": "0.62.0",
       "field": "dependencies",
       "at": "apps/admin/package.json",
-      "installed": "0.54.0"
+      "installed": "0.62.0"
      },
      {
-      "range": "0.54.0",
+      "range": "0.62.0",
       "field": "dependencies",
       "at": "apps/site/package.json",
-      "installed": "0.54.0"
+      "installed": "0.62.0"
      },
      {
-      "range": "0.54.0",
+      "range": "0.62.0",
       "field": "dependencies",
       "at": "packages/db/package.json",
-      "installed": "0.54.0"
+      "installed": "0.62.0"
      }
     ],
     "@broberg/receipt-pdf": [
