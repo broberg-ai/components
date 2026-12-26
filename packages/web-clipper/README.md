@@ -32,6 +32,14 @@ const clip = await extractClip(document, new URL(location.href), [chatgpt]);  //
 - Your extractors are tried in the order you pass them; the first match wins. Nothing matches → the article extractor.
 - **Deterministic, always:** the same DOM must give byte-identical markdown, or a reload looks like an edit and the fingerprint engine opens a false branch. That rule binds your extractors too.
 - A page with nothing to clip throws `NothingToClipError` — never an empty clip.
+- **A page nested too deeply throws `PageTooComplexError` (0.28.0, F099.29)**, which is also a `NothingToClipError`, before the slow work
+  starts. In 0.27.2 a 5 KB page of 1,000 nested tags took over 10 s, and 15 KB overflowed the stack (jam). The measure is the sum of every
+  element's depth squared; eight large real pages are at most 13 million, and the default limit is 50 million. Set your own with
+  `extractArticle(doc, { maxWork })` or `createArticleExtractor({ maxWork })`.
+- **On a server, run the extractor in a worker with a time limit, as Jam does.** The limit stops the extreme pages, not all slow ones: a
+  5 KB page just under it takes 4 to 8 s with linkedom, and an ordinary page of 49,000 elements about 3 s. On the server's own thread
+  nobody else is answered meanwhile. A lower `maxWork` (15 million is just above the largest real page we measured) and a limit on the
+  page's size help as well.
 
 ## `@broberg/web-clipper/transport` — destinations and the sender (F099.4)
 

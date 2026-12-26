@@ -153,15 +153,46 @@ export class NothingToClipError extends Error {
   }
 }
 
+/** F099.29 — thrown before the work starts: reading this page would take far longer than any real page does. */
+export class PageTooComplexError extends NothingToClipError {
+  constructor(url: string, maxWork: number) {
+    super(url);
+    this.name = "PageTooComplexError";
+    this.message = `could not clip ${url} — the page's tags are nested too deeply to read (over the limit of ${maxWork})`;
+  }
+}
+
+/**
+ * How much nesting is read: the sum over all elements of their depth squared, which is what the time in
+ * Readability follows. Eight large real pages are at most 13 million; 1,000 nested tags are 333 million
+ * and took over 10 seconds.
+ */
+export const DEFAULT_MAX_WORK = 50_000_000;
+
+export interface ArticleLimits {
+  /** Default DEFAULT_MAX_WORK. Over it: PageTooComplexError. `Infinity` turns the limit off. */
+  maxWork?: number;
+}
+
+/** Readability on a clone (it changes the document it parses), after a walk that stops at the limit. */
+function readArticle(doc: Document, maxWork = DEFAULT_MAX_WORK) {
+  let work = 0, depth = 1;
+  // Not recursive: a page deep enough to matter is deep enough to overflow the stack.
+  for (let el: Element | null = doc.documentElement; el; ) {
+    if ((work += depth * depth) > maxWork) throw new PageTooComplexError(doc.URL || "this page", maxWork);
+    if (el.firstElementChild) { el = el.firstElementChild; depth++; continue; }
+    while (el && !el.nextElementSibling) { el = el.parentElement; depth--; }
+    el = el && el.nextElementSibling;
+  }
+  return new Readability(doc.cloneNode(true) as Document, { keepClasses: false, charThreshold: 0 }).parse();
+}
+
 /**
  * Trail's extraction, unchanged: { title, markdown } or null when Readability
- * finds no article. Readability mutates the document it parses, so it gets a clone.
+ * finds no article. Throws PageTooComplexError on a page over the limit (F099.29).
  */
-export function extractArticle(doc: Document): { title: string; markdown: string } | null {
-  const article = new Readability(doc.cloneNode(true) as Document, {
-    keepClasses: false,
-    charThreshold: 0,
-  }).parse();
+export function extractArticle(doc: Document, limits: ArticleLimits = {}): { title: string; markdown: string } | null {
+  const article = readArticle(doc, limits.maxWork);
   if (!article) return null;
   return {
     title: article.title || doc.title || "Untitled",
@@ -188,17 +219,21 @@ export function htmlToMarkdown(html: string): string {
 }
 
 /** The generic extractor: matches every page, yields one "page" unit. Text only — see createArticleExtractor for images. */
-export const articleExtractor: Extractor = {
-  id: "article",
-  matches: () => true,
-  async extract(doc, url) {
-    const a = extractArticle(doc);
-    if (!a) throw new NothingToClipError(url.href);
-    return { url: url.href, title: a.title, units: [{ kind: "page", content: a.markdown, position: 0 }] };
-  },
-};
+export const articleExtractor: Extractor = textExtractor();
 
-export interface ArticleExtractorOptions {
+function textExtractor(limits?: ArticleLimits): Extractor {
+  return {
+    id: "article",
+    matches: () => true,
+    async extract(doc, url) {
+      const a = extractArticle(doc, limits);
+      if (!a) throw new NothingToClipError(url.href);
+      return { url: url.href, title: a.title, units: [{ kind: "page", content: a.markdown, position: 0 }] };
+    },
+  };
+}
+
+export interface ArticleExtractorOptions extends ArticleLimits {
   /** F099.23 — fetch the article's content images into the page unit's assets. Off by default. */
   images?: boolean;
   /** Most images per clip. Default 50 (owner 15/10) — the consumer's own setting goes here. */
@@ -224,12 +259,12 @@ export const DEFAULT_MIN_IMAGE_SIZE = 64;
  * `completeness.missingFiles` (complete: false, missing: "files").
  */
 export function createArticleExtractor(o: ArticleExtractorOptions = {}): Extractor {
-  if (!o.images) return articleExtractor;
+  if (!o.images) return o.maxWork === undefined ? articleExtractor : textExtractor(o);
   return {
     id: "article",
     matches: () => true,
     async extract(doc, url) {
-      const article = new Readability(doc.cloneNode(true) as Document, { keepClasses: false, charThreshold: 0 }).parse();
+      const article = readArticle(doc, o.maxWork);
       if (!article) throw new NothingToClipError(url.href);
       const html = article.content ?? "";
       let markdown = htmlToMarkdown(html);
