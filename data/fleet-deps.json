@@ -1,5 +1,5 @@
 {
- "scanned_at": "2026-12-25T11:38:43.580Z",
+ "scanned_at": "2026-12-26T11:04:18.196Z",
  "repos_scanned": 101,
  "repos_failed": 0,
  "manifests_read": 403,
@@ -3641,10 +3641,10 @@
       "installed": "0.27.2"
      },
      {
-      "range": "0.27.2",
+      "range": "0.28.0",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.27.2"
+      "installed": "0.28.0"
      }
     ],
     "@broberg/ai-sdk": [
