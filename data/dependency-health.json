@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-25T08:01:21.023Z",
+ "checked_at": "2026-12-26T01:47:38.107Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -2248,7 +2248,7 @@
    "verdict": "OK"
   },
   "@broberg/web-clipper": {
-   "version": "0.27.2",
+   "version": "0.28.0",
    "status": "ok",
    "prod": {
     "critical": 0,
@@ -2269,8 +2269,8 @@
     "low": 0
    },
    "outdated": {
-    "total": 11,
-    "shipped": 1,
+    "total": 10,
+    "shipped": 0,
     "deprecated": 0
    },
    "osv": {
