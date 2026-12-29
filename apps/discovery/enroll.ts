@@ -111,6 +111,15 @@ export interface EnrollStore {
   ping(): Promise<void>;
 }
 
+/**
+ * F039.12 — a row that never named its repo, unless the same session has since named one for that package:
+ * re-enrolling with a repo is how such a row is fixed, and it lands in the other table. Hidden, not deleted.
+ * A NEWER row without a repo is shown: it may be another codebase under the same name.
+ */
+const UNNAMED = `SELECT e.*, NULL AS repo FROM enrollments e WHERE NOT EXISTS (
+  SELECT 1 FROM enrollments_by_repo r WHERE r.session = e.session AND r.pkg = e.pkg AND r.updated_at >= e.updated_at)`;
+const NAMED = "SELECT session, pkg, version, role, commit_sha, notes, updated_at, repo FROM enrollments_by_repo";
+
 export function makeEnrollStore(client: Client): EnrollStore {
   return {
     async upsert(input) {
@@ -144,13 +153,13 @@ export function makeEnrollStore(client: Client): EnrollStore {
     },
     async list() {
       const rs = await client.execute(
-        "SELECT *, NULL AS repo FROM enrollments UNION ALL SELECT session, pkg, version, role, commit_sha, notes, updated_at, repo FROM enrollments_by_repo ORDER BY updated_at DESC",
+        `${UNNAMED} UNION ALL ${NAMED} ORDER BY updated_at DESC`,
       );
       return rs.rows.map(rowToEnrollment);
     },
     async bySession(session) {
       const rs = await client.execute({
-        sql: "SELECT *, NULL AS repo FROM enrollments WHERE session = ? UNION ALL SELECT session, pkg, version, role, commit_sha, notes, updated_at, repo FROM enrollments_by_repo WHERE session = ? ORDER BY pkg",
+        sql: `${UNNAMED} AND e.session = ? UNION ALL ${NAMED} WHERE session = ? ORDER BY pkg`,
         args: [session, session],
       });
       return rs.rows.map(rowToEnrollment);

@@ -602,6 +602,30 @@ describe("auto-enrollment (F039) — registered sessions only (F038.21)", () => 
     expect(status.repos_note).toMatch(/never named their repo \(repo: null\) — nothing is inferred/);
   });
 
+  it("re-enrolling with a repo replaces the row that never named one; other packages and sessions keep theirs", async () => {
+    await register("late-repo-test", KEY); await register("late-repo-other", KEY);
+    const say = async (session: string, pkg: string, version: string, repo?: string) =>
+      expect((await enroll({ session, pkg, version, ...(repo ? { repo } : {}) })).status).toBe(200);
+    await say("late-repo-test", "@broberg/mail", "0.1.0");
+    await say("late-repo-test", "@broberg/theme", "0.1.0");
+    await say("late-repo-other", "@broberg/mail", "0.1.0");
+    await say("late-repo-test", "@broberg/mail", "0.2.0", "broberg-ai/late-repo");
+    const rows = async (session: string) => {
+      const all = (await (await fleet("/api/enrollments")).json()).enrollments as { session: string; pkg: string; version: string; repo: string | null }[];
+      const status = (await (await fleet(`/api/sessions/${session}`)).json()).enrolled as typeof all;
+      const show = (l: typeof all) => l.map((e) => `${e.pkg}@${e.version} ${e.repo}`).sort();
+      const mine = show(all.filter((e) => e.session === session));
+      expect(show(status)).toStrictEqual(mine); // the roster and the session's own page say the same
+      return mine;
+    };
+    expect(await rows("late-repo-test")).toStrictEqual(["@broberg/mail@0.2.0 broberg-ai/late-repo", "@broberg/theme@0.1.0 null"]);
+    expect(await rows("late-repo-other")).toStrictEqual(["@broberg/mail@0.1.0 null"]);
+    // A NEWER report without a repo may be another codebase under the same name (F039.8): it is shown, not swallowed.
+    for (const now = Date.now(); Date.now() === now; ); // the next millisecond, so «newer» is newer
+    await say("late-repo-test", "@broberg/mail", "0.3.0");
+    expect(await rows("late-repo-test")).toStrictEqual(["@broberg/mail@0.2.0 broberg-ai/late-repo", "@broberg/mail@0.3.0 null", "@broberg/theme@0.1.0 null"]);
+  });
+
   it("F039.8: a malformed repo is refused (400), never stored as if resolved", async () => {
     await register("bad-repo-test", KEY);
     for (const repo of ["sanne", "a/b/c", "https://github.com/a/b", 42]) {
