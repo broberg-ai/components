@@ -325,8 +325,8 @@
  },
  "@broberg/sso": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/sso",
-  "version": "0.30.0",
-  "publishedAt": "2026-11-27T10:02:18.649Z",
+  "version": "0.31.0",
+  "publishedAt": "2026-12-29T03:04:00.895Z",
   "provenance": "yes"
  },
  "@broberg/seal": {
