@@ -11,16 +11,25 @@ name: fly-server-deploy
 #
 #   jobs:
 #     test:
-#       runs-on: ubuntu-latest
+#       runs-on: broberg-runner           # a PUBLIC repo: ubuntu-latest
 #       steps: [ ... your tests ... ]
 #     deploy:
 #       needs: test
-#       uses: broberg-ai/components/.github/workflows/fly-server-deploy.yml@main
+#       uses: broberg-ai/components/.github/workflows/fly-server-deploy.yml@<commit sha>
 #       with:
+#         runs-on: broberg-runner         # a PUBLIC repo: leave this line out
 #         app: my-app
 #         health_url: https://my-app.fly.dev/health
 #       secrets:
 #         FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+#
+# A PRIVATE broberg-ai repo runs on broberg-runner (CIrkus, D-798f37). Without the
+# `runs-on` input the deploy runs on GitHub's paid machines: the default stays
+# ubuntu-latest because CIrkus refuses public repos. Two limits on CIrkus (runner,
+# 29 Dec 2026): with `build_runtime: bun`, corepack is not on PATH — start
+# build_command with
+#   export PATH="$(dirname "$(readlink -f "$(command -v node)")"):$PATH" && corepack enable
+# and the image has unzip but no zip (python3 -m zipfile -c works).
 #
 # F033.10 — IF YOUR APP KEEPS ITS DATA IN A FILE ON A FLY VOLUME, READ THIS:
 #

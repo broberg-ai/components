@@ -399,7 +399,9 @@ const verdict = lettermintVerdict(v.event); // delivered | failed | pending | un
   `suppressed`/`spam_complaint` → failed; `soft_bounced` → pending (Lettermint is still retrying).
 - Domain checks (`verifySendingDomain`, `checkSendingPermission`) are Resend-shaped and do not cover
   Lettermint's DNS records yet.
-- **Not proven by us:** a real send and a real webhook — that is firstcoat's test with its own key.
+- **Proven live by beacon** (22 Dec 2026, 0.27.1): real sends read over IMAP, and real `message.delivered` webhooks accepted by
+  `verifyLettermintWebhook`. Lettermint's own test events for a hard bounce and a spam complaint verified too. **Not proven:** a
+  bounce or complaint from a real mailbox. Those two events carry `data.message_id` and `data.recipient`, but no from address.
 
 ## `checkSendingPermission()` (0.25.0, F005.14) — may I send from this domain?
 
