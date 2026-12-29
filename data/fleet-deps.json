@@ -1,5 +1,5 @@
 {
- "scanned_at": "2026-12-26T11:04:18.196Z",
+ "scanned_at": "2026-12-29T12:43:18.107Z",
  "repos_scanned": 101,
  "repos_failed": 0,
  "manifests_read": 403,
@@ -1128,10 +1128,10 @@
     ],
     "@broberg/lens-daemon": [
      {
-      "range": "0.1.105",
+      "range": "0.1.107",
       "field": "dependencies",
       "at": "apps/agent/package.json",
-      "installed": "0.1.105"
+      "installed": "0.1.107"
      }
     ],
     "@broberg/lens-engine": [
@@ -2406,10 +2406,10 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.30.0",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.30.0"
+      "installed": "0.31.0"
      }
     ],
     "@broberg/webpush": [
@@ -2481,10 +2481,10 @@
     ],
     "@broberg/clinic-admin": [
      {
-      "range": "0.55.2",
+      "range": "0.55.3",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.55.2"
+      "installed": "0.55.3"
      }
     ],
     "@broberg/cms-inline-edit": [
