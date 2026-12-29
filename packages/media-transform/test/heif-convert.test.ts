@@ -5,7 +5,7 @@ import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { delimiter, join } from "node:path";
 import { tmpdir } from "node:os";
 import sharp from "sharp";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HeicDecoderError, transformImage } from "../src/index";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
@@ -48,14 +48,17 @@ describe("with a stand-in for heif-convert", () => {
   });
 
   it("one photo at a time, and the server answers meanwhile", async () => {
-    standIn('log("start"); setTimeout(() => { fs.copyFileSync(jpeg, out); log("end"); }, 250);');
-    let ticks = 0;
-    const timer = setInterval(() => ticks++, 10);
-    await Promise.all([1, 2, 3].map(() => transformImage(fixture("sample.heic"), OWN)));
-    clearInterval(timer);
-    expect(readFileSync(join(dir, "log"), "utf8").trim().split("\n")).toEqual(["start", "end", "start", "end", "start", "end"]);
-    expect(ticks).toBeGreaterThan(20);
-  });
+    // The first program is held until we let it go, so nothing here depends on how fast a program starts. Each photo
+    // gets its folder before its program does: a second folder while the first program runs is a second photo under way.
+    standIn(`log("start"); const go = () => { if (!fs.existsSync(${JSON.stringify(join(dir, "go"))})) return setTimeout(go, 10); fs.copyFileSync(jpeg, out); log("end"); }; go();`);
+    const log = () => { try { return readFileSync(join(dir, "log"), "utf8").trim().split("\n"); } catch { return []; } };
+    const all = Promise.all([1, 2, 3].map(() => transformImage(fixture("sample.heic"), OWN)));
+    await vi.waitFor(() => expect(log()).toContain("start"), { timeout: 20_000 }); // we get to look while it runs: the thread is free
+    const under = leftovers().length;
+    writeFileSync(join(dir, "go"), "");
+    await all;
+    expect([under, log()]).toEqual([1, ["start", "end", "start", "end", "start", "end"]]);
+  }, 30_000);
 
   it("fails: says why, and does not fall back to the built-in decoder", async () => {
     standIn('console.error("Could not read HEIF file"); process.exit(1);');
