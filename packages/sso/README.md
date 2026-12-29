@@ -70,6 +70,8 @@ minute. Without a refresh token BID is not asked.
 renewal BID refused delete the row, but the browser's cookie is only a copy: up to 0.30.0 an old copy of it was let in
 again, and renewed. Now `attach` and `require` refuse it. What it asks of your store:
 
+- **Give back every field you were given, `checkedAt` too.** Without it every request looks like an hour since the last
+  check, so BID is asked on each one.
 - **A row must live as long as the session**, not as long as the access token. Do not expire it at `expiresAt`; 7 days
   after the last write (`sensitive`: 12 hours) is right. A session in use is written again every hour.
 - **`memoryTokenStore()` in production now logs everybody out on a restart**, and at random with two machines.
@@ -520,7 +522,7 @@ import type { TokenStore } from "@broberg/sso";
 
 const tokenStore: TokenStore = {            // backed by YOUR database (SQLite, Postgres, Redis …)
   get: (sid) => db.tokens.get(sid),
-  set: (sid, t) => db.tokens.put(sid, t),   // t = { sub, accessToken, refreshToken?, expiresAt }
+  set: (sid, t) => db.tokens.put(sid, t),   // the WHOLE row: { sub, accessToken, refreshToken?, expiresAt, checkedAt? }
   delete: (sid) => db.tokens.delete(sid),
   deleteSub: (sub) => db.tokens.deleteWhere({ sub }),
 };
