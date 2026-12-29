@@ -79,8 +79,8 @@
  },
  "@broberg/chat": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/chat",
-  "version": "0.11.1",
-  "publishedAt": "2026-12-23T04:41:13.377Z",
+  "version": "0.11.2",
+  "publishedAt": "2026-12-29T03:04:19.542Z",
   "provenance": "yes"
  },
  "@broberg/webpush": {
