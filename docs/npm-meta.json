@@ -121,8 +121,8 @@
  },
  "@broberg/auth": {
   "npmUrl": "https://www.npmjs.com/package/@broberg/auth",
-  "version": "0.7.1",
-  "publishedAt": "2026-10-16T09:05:22.404Z",
+  "version": "0.8.0",
+  "publishedAt": "2026-12-29T03:10:15.141Z",
   "provenance": "yes"
  },
  "@broberg/apikey": {

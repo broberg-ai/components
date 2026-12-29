@@ -71,7 +71,7 @@ Kaldet venter, til han svarer i ét lokalt vindue, og kun DU får svaret, én ga
 - **@broberg/lens** v0.3.3 — Udgives fra github.com/broberg-ai/lens (lens F001.3). `npm i @broberg/lens` · https://www.npmjs.com/package/@broberg/lens · udgivet 28.10.2026 kl. 10.48 (dansk tid) · Trusted Publisher ✓
 
 ### L1 — Identity (who the user is)
-- **@broberg/auth** v0.7.1 — v0.8.0 (security, 29 Dec 2026): two-factor also stops a magic link and a social login. `npm i @broberg/auth` · https://www.npmjs.com/package/@broberg/auth · udgivet 16.10.2026 kl. 11.05 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
+- **@broberg/auth** v0.8.0 — v0.8.0 (security, 29 Dec 2026): two-factor also stops a magic link and a social login. `npm i @broberg/auth` · https://www.npmjs.com/package/@broberg/auth · udgivet 29.12.2026 kl. 04.10 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
 - **@broberg/apikey** v0.4.0 — v0.4.0: SlidingWindowRateLimiter.peek(key) answers { limited, retryAfterMs } WITHOUT recording a hit and hit(key) records. `npm i @broberg/apikey` · https://www.npmjs.com/package/@broberg/apikey · udgivet 21.12.2026 kl. 14.25 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
 - **@broberg/receipt-pdf** v0.1.0 — renderReceiptPdf(doc, { format: "a4" | "80mm", logo?, producer?, creationDate? }) -> Promise<Uint8Array>: a receipt voucher as a REAL PDF from data. `npm i @broberg/receipt-pdf` · https://www.npmjs.com/package/@broberg/receipt-pdf · udgivet 21.12.2026 kl. 15.31 (dansk tid) · ingen provenance · afhængigheder: OK
 - **@broberg/event-log** v0.3.0 — A GDPR-aware event and activity log. `npm i @broberg/event-log` · https://www.npmjs.com/package/@broberg/event-log · udgivet 22.10.2026 kl. 18.19 (dansk tid) · Trusted Publisher ✓ · afhængigheder: OK
