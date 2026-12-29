@@ -64,7 +64,18 @@ login still stands, by renewing its refresh token (`grant_type=refresh_token`,
 request. So an app whose back-channel logout endpoint was down is still logged
 out within an hour. **BID being down never logs anyone out**: a 5xx, a network
 error or an unreadable answer keeps the session, and the check retries after a
-minute. Without a refresh token nothing changes from 0.23.
+minute. Without a refresh token BID is not asked.
+
+**SECURITY, 0.31.0 — with a `tokenStore`, a session whose stored row is gone is over (2026-W53).** «Log ud» and a
+renewal BID refused delete the row, but the browser's cookie is only a copy: up to 0.30.0 an old copy of it was let in
+again, and renewed. Now `attach` and `require` refuse it. What it asks of your store:
+
+- **A row must live as long as the session**, not as long as the access token. Do not expire it at `expiresAt`; 7 days
+  after the last write (`sensitive`: 12 hours) is right. A session in use is written again every hour.
+- **`memoryTokenStore()` in production now logs everybody out on a restart**, and at random with two machines.
+- On upgrade, a session whose row is already gone has to log in once more.
+- Without a `tokenStore` the cookie is all there is, so an old copy works until it expires. «Log ud overalt»
+  (`backchannel`) ends it in both cases.
 
 **The tokens are encrypted before your store sees them** (AES-256-GCM, key
 derived from `SSO_COOKIE_SECRET`, stored as `enc:v1:…`). Rows written by 0.23 are
@@ -530,8 +541,8 @@ app.get("/api/something", sso.require, async (c) => {
   share one renewal (with rotation, a second one would be refused).
 - **It throws `SsoError`, never returns a stale or empty token** — no live
   session, a session from before you configured a store, no tokens, or a refused
-  renewal. A refused renewal also deletes the dead pair. The message names the
-  status and BID's error code, never a token.
+  renewal. A renewal BID refused also deletes the pair, which ends the session; when BID is
+  down the pair stays (0.31.0). The message names the status and BID's error code, never a token.
 - **The tokens die with the session:** «Log ud» deletes the pair, and «Log ud
   overalt» (the back channel) calls `deleteSub(sub)` — inside the same step, so
   a failure is reported to BID as not done.
@@ -541,8 +552,8 @@ app.get("/api/something", sso.require, async (c) => {
   Delete rows not WRITTEN for 7 days (`sensitive`: 12 hours) with a periodic job
   or a TTL — e.g. keep an `updatedAt` beside the row and
   `DELETE FROM tokens WHERE updated_at < now - 7 days`, or a Redis `EX` renewed on
-  every `set`. A live session with a refresh token is rewritten by the hourly
-  check, so it is never purged while in use (0.24.0). It matters because with `offline_access` the row holds a
+  every `set`. A live session is rewritten by the hourly
+  check, so it is never purged while in use (0.24.0; without a refresh token since 0.31.0). It matters because with `offline_access` the row holds a
   **refresh token**, and a forgotten refresh token is a live credential until
   the user's BID sign-in ends.
 - **Since 0.10.0 the failures are `SsoReauthError`** (a subclass of `SsoError`,
@@ -550,7 +561,7 @@ app.get("/api/something", sso.require, async (c) => {
   `no_tokens`, `expired` or `refresh_failed`. Every one of them means "log in
   again".
 - **`memoryTokenStore()`** is the reference implementation for tests and one
-  dev process. It warns once: in production it loses every user's tokens on a
+  dev process. It warns once: in production it logs every user out on a
   restart and is not shared between machines.
 - **Without `tokenStore`, nothing changes** — login behaves exactly as in 0.8.0.
 

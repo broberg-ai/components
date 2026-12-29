@@ -1,3 +1,4 @@
+import { APIError } from "better-auth/api";
 import { twoFactor as twoFactorPlugin } from "better-auth/plugins/two-factor";
 import { renderSVG } from "uqr";
 
@@ -39,18 +40,82 @@ export interface TwoFactorConfig {
    * entries in their app, and a default would brand every consumer the same.
    */
   issuer: string;
+  /**
+   * Your page that asks for the code, e.g. "/two-factor". A magic link and a social login are
+   * page loads, so a user with 2FA must be SENT to that page. It gets `?callbackURL=…` (where the
+   * login was going) and `&twoFactorRedirect=true`. Unset: the user lands on the callback page,
+   * not signed in, with `twoFactorRedirect=true` in its address.
+   */
+  challengeURL?: string;
   /** Advanced options passed straight to Better Auth's two-factor plugin. */
   options?: Omit<Parameters<typeof twoFactorPlugin>[0], "issuer">;
 }
 
-/** Build the Better Auth two-factor plugin from `cfg`. Return type annotated to
- *  keep emitted declarations portable (the inferred type otherwise leaks a
- *  pnpm-internal path — TS2742), matching `buildPasskeyPlugin`. */
-export function buildTwoFactorPlugin(cfg: TwoFactorConfig): ReturnType<typeof twoFactorPlugin> {
-  return twoFactorPlugin({
+/**
+ * Sign-ins Better Auth lets past 2FA (security review 2026-W53): its own check covers only a password
+ * (`/sign-in/email`, `/username`, `/phone-number`). Each of these proves one thing, a mailbox, a phone
+ * or an account elsewhere, so each needs the second factor too. Passkeys are left out on purpose: a
+ * passkey is something you have, unlocked by something you know or are (`requireUserVerification`).
+ */
+export const SECOND_FACTOR_PATHS: readonly string[] = [
+  "/magic-link/verify",
+  "/sign-in/email-otp",
+  "/phone-number/verify",
+  "/callback/:id",
+  "/sign-in/social",
+  "/oauth2/callback/:providerId",
+  "/one-tap/callback",
+  "/siwe/verify",
+];
+
+type TwoFactorPlugin = ReturnType<typeof twoFactorPlugin>;
+type AfterHook = TwoFactorPlugin["hooks"]["after"][number];
+
+/** Build the Better Auth two-factor plugin from `cfg`, with its sign-in check on every path in
+ *  {@link SECOND_FACTOR_PATHS} as well. Return type annotated to keep emitted declarations portable
+ *  (the inferred type otherwise leaks a pnpm-internal path — TS2742), matching `buildPasskeyPlugin`. */
+export function buildTwoFactorPlugin(cfg: TwoFactorConfig): TwoFactorPlugin {
+  const plugin = twoFactorPlugin({
     issuer: cfg.issuer,
     ...cfg.options,
   });
+  const own = plugin.hooks?.after?.[0];
+  // Better Auth's own check is what we reuse. If a later version moves it, say so at boot, not by letting people in.
+  if (!own) throw new Error("@broberg/auth: this Better Auth version has no two-factor sign-in hook to extend");
+  return { ...plugin, hooks: { ...plugin.hooks, after: [...plugin.hooks.after, alsoOn(SECOND_FACTOR_PATHS, own, cfg.challengeURL)] } } as TwoFactorPlugin;
+}
+
+/** Better Auth's check on more paths. It ends the new session and starts the challenge; here the answer is made to fit. */
+function alsoOn(paths: readonly string[], own: AfterHook, challengeURL: string | undefined): AfterHook {
+  const handler = async (ctx: HookContext) => {
+    const wanted = location(ctx.context.returned);
+    const result = await (own.handler as unknown as (c: HookContext) => Promise<HookResult>)(ctx);
+    if (!(result?.response as { twoFactorRedirect?: boolean } | undefined)?.twoFactorRedirect) return result;
+    if (!wanted) return result;
+    // A page load: JSON would be shown as text, and the page it was going to needs a session.
+    const to = new URL(challengeURL ?? wanted, ctx.context.baseURL);
+    if (challengeURL) to.searchParams.set("callbackURL", new URL(wanted, ctx.context.baseURL).href);
+    to.searchParams.set("twoFactorRedirect", "true");
+    // Better Auth merges these over the headers the sign-in left, its own `location` among them.
+    const headers = new Headers(result?.headers ?? undefined);
+    headers.set("location", to.href);
+    return { response: new APIError("FOUND", undefined, { location: to.href }), headers };
+  };
+  return { matcher: (ctx) => paths.includes(ctx.path ?? ""), handler: handler as unknown as AfterHook["handler"] };
+}
+
+interface HookContext {
+  context: {
+    returned?: unknown;
+    baseURL: string;
+  };
+}
+type HookResult = { response?: unknown; headers?: Headers | null } | undefined;
+
+/** Where the sign-in was about to send the browser, if it was. */
+function location(returned: unknown): string | null {
+  const headers = (returned as { headers?: HeadersInit } | undefined)?.headers;
+  return returned instanceof Error && headers ? new Headers(headers).get("location") : null;
 }
 
 /**

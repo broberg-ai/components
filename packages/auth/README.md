@@ -58,6 +58,23 @@ the build fails.
 > The claim was written in two places and true in neither, and nothing checked
 > that the manifest and the code agreed. See **Versioning** for the 0.2.0 move.
 
+## SECURITY — 0.8.0: two-factor also stops a magic link and a social login (2026-W53)
+
+Better Auth asks for the second factor only after a **password**. In this package a magic link or a social login
+therefore signed a 2FA user straight in, so whoever could read the user's mail needed nothing else. With
+`buildTwoFactorPlugin` 0.8.0 every path in `SECOND_FACTOR_PATHS` (magic link, e-mail code, phone code, social and
+OAuth login, One Tap, wallet) stops at the same challenge as a password. No session is made before the code is right.
+
+- **You must have a page that asks for the code, and tell us where:**
+  `buildTwoFactorPlugin({ issuer: "WebHouse", challengeURL: "/two-factor" })`. A magic link and a social login are page
+  loads, so the user is sent there with `?callbackURL=…&twoFactorRedirect=true`. The page calls
+  `authClient.twoFactor.verifyTotp` and then goes to `callbackURL` (check that it is your own address first).
+  Without `challengeURL` the user lands on the page the login was going to, NOT signed in, with `twoFactorRedirect=true`.
+- Users without 2FA, trusted devices and password logins work as before.
+- **Passkeys are not asked for a code.** Use `requireUserVerification: true`, so the passkey itself is two factors.
+- **Not covered:** Better Auth's own `twoFactor()` used directly instead of `buildTwoFactorPlugin`, a sign-in endpoint
+  of your own, and `emailVerification.autoSignInAfterVerification`.
+
 ## SECURITY — 0.7.1: the rate limit counts per real client IP, and 2FA guessing is capped (2026-W41 H2)
 
 Up to 0.6.x this package allowed Better Auth 1.6.0, which read the client's IP from the leftmost
@@ -466,7 +483,7 @@ const auth = createTypedAuth(
     secrets: secretsFrom({ 1: process.env.AUTH_KEY_V1! }),
     secret: process.env.BETTER_AUTH_SECRET,   // legacy fallback — see below
   },
-  [buildTwoFactorPlugin({ issuer: "WebHouse" })],
+  [buildTwoFactorPlugin({ issuer: "WebHouse", challengeURL: "/two-factor" })],   // your page that asks for the code
 );
 
 const { totpURI, backupCodes } = await auth.api.enableTwoFactor({ body: { password } });

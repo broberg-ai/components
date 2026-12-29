@@ -254,6 +254,14 @@ describe("both", () => {
     expect(await quick(read("a.docx", zip({ "word/document.xml": `<w:document><w:body><w:tbl><w:tr><w:tc>${paragraphs}</w:tc></w:tr></w:tbl></w:body></w:document>` })))).toMatchObject({ ok: true, truncated: true });
   });
 
+  it("a closing cell tag with no open cell does nothing: the value is neither read nor counted again", async () => {
+    const stray = (value: string, n: number) => book([{ name: "A", rows: row(1, str("A1", value) + "</c>".repeat(n), num("B1", 7)) }]);
+    expect(body((await ok(quick(read("a.xlsx", stray("x".repeat(1000), 70_000))) as ReturnType<typeof readAttachment>)).text).split("\n")[1]).toBe(`${"x".repeat(1000)},7`);
+    expect(body((await ok(quick(read("a.xlsx", stray(" ".repeat(4_000_000), 3000))) as ReturnType<typeof readAttachment>)).text).split("\n")[1]).toBe("7");
+    // A self-closed cell is not open either.
+    expect(body((await ok(read("a.xlsx", book([{ name: "A", rows: row(1, num("A1", 1), `<c r="B1"/></c>`, num("C1", 3)) }])))).text).split("\n")[1]).toBe("1,3");
+  });
+
   it("types: by MIME type and by name; the old formats stay unsupported", () => {
     const k = (name: string, mime: string) => attachmentKind({ name, mime });
     const X = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", P = "application/vnd.openxmlformats-officedocument.presentationml.presentation";

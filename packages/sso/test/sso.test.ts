@@ -2043,14 +2043,14 @@ describe("F095.1 — the user's tokens are kept server-side, renewed, and die wi
     expect(await t.store.get(sid)).toBeUndefined();
   });
 
-  test("no refresh token and expired → named error, pair deleted", async () => {
+  test("no refresh token and expired → named error; the row stays, because a session without one is over (W53 H2)", async () => {
     const t = await setup();
     const sid = t.session!.sid!;
     const { refreshToken: _drop, ...rest } = (await t.store.get(sid))!;
     await t.store.set(sid, { ...rest, expiresAt: 0 });
     const r = await token(t);
     expect(await r.text()).toBe("ERR the access token has expired and there is no refresh token — log in again.");
-    expect(await t.store.get(sid)).toBeUndefined();
+    expect(await t.store.get(sid)).toBeDefined();
   });
 
   test("local logout deletes the pair (read back from the store)", async () => {
@@ -2343,6 +2343,95 @@ describe("F084.163 — one knob, the owner's numbers, renewed on use, checked ho
     vi.setSystemTime(T0 + 5 * 3600_000);
     const r = await app.request("https://app.example/me", { headers: { cookie: jar(cookies) } });
     expect([await r.json(), b.renewals.length]).toEqual([{ sub: "user-1" }, 0]);
+  });
+
+  /* Security review 2026-W53, H2 — the cookie alone is not a session once its tokens are gone. */
+  const replay = async (app: Hono, cookie: string) => {
+    const me = await app.request("https://app.example/me", { headers: { cookie } });
+    const priv = await app.request("https://app.example/private", { headers: { cookie } });
+    const renewed = [...me.headers.getSetCookie(), ...priv.headers.getSetCookie()].filter((c) => c.startsWith("bid_session=") && !/Max-Age=0/.test(c));
+    return [((await me.json()) as { sub: string | null }).sub, priv.status, renewed.length];
+  };
+
+  test("W53 H2: after «Log ud» the old cookie is refused, every time, and never renewed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(T0);
+    const b = await bid(); const { app } = harness(b);
+    const old = jar(await login(app, b));
+    vi.setSystemTime(T0 + 5 * 60_000);
+    expect(await replay(app, old)).toEqual(["user-1", 200, 2]); // control: it works before
+    await app.request("https://app.example/auth/logout", { headers: { cookie: old } });
+    expect(await replay(app, old)).toEqual([null, 302, 0]);
+    vi.setSystemTime(T0 + 6 * 86400_000);
+    expect(await replay(app, old)).toEqual([null, 302, 0]);
+  });
+
+  test("W53 H2: after BID refused the renewal the old cookie is refused, every time, and never renewed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(T0);
+    const b = await bid(); const { app } = harness(b);
+    const old = jar(await login(app, b));
+    b.answerWith(() => Response.json({ error: "invalid_grant" }, { status: 400 }));
+    vi.setSystemTime(T0 + 61 * 60_000);
+    expect(await replay(app, old)).toEqual([null, 302, 0]);
+    expect(await replay(app, old)).toEqual([null, 302, 0]);
+    expect(b.renewals.length).toBe(1);
+  });
+
+  test("W53 H2: a refusal counts also from a client built by the package's other entry, whose error class is another copy", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(T0);
+    const b = await bid(); const { app, sso } = harness(b);
+    app.get("/token", async (c) => c.text(await sso.getAccessToken(c).catch((e: Error & { reason?: string }) => `ERR ${e.reason}`)));
+    (sso.client as { refreshTokens: unknown }).refreshTokens = async () => { throw Object.assign(new Error("refused"), { name: "SsoRefreshError", refused: true }); };
+    const first = jar(await login(app, b)), second = jar(await login(app, b));
+    vi.setSystemTime(T0 + 10 * 60_000);
+    expect(await (await app.request("https://app.example/token", { headers: { cookie: first } })).text()).toBe("ERR refresh_failed");
+    expect(await replay(app, first)).toEqual([null, 302, 0]);
+    vi.setSystemTime(T0 + 61 * 60_000);
+    expect(await replay(app, second)).toEqual([null, 302, 0]);
+  });
+
+  test("W53 H2: a renewal under way during «Log ud» does not bring the session back", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(T0);
+    const b = await bid(); const { app, raw } = harness(b);
+    const cookies = await login(app, b); const old = jar(cookies);
+    const sid = (await stored(cookies))!.sid!;
+    let release!: () => void; const asked = new Promise<void>((started) => {
+      b.answerWith(() => { started(); return new Promise<Response>((done) => { release = () => done(Response.json({ access_token: "at-2", refresh_token: "rt-2", expires_in: 300 })); }); });
+    });
+    vi.setSystemTime(T0 + 61 * 60_000);
+    const running = app.request("https://app.example/me", { headers: { cookie: old } });
+    await asked;
+    await raw.delete(sid); // «Log ud» on another machine
+    release();
+    expect(((await (await running).json()) as { sub: string | null }).sub).toBe(null);
+    expect(await raw.get(sid)).toBeUndefined();
+    expect(await replay(app, old)).toEqual([null, 302, 0]);
+  });
+
+  test("W53 H2: BID down while an app call needs a new token does not end the session", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(T0);
+    const b = await bid(); const { app, sso } = harness(b);
+    app.get("/token", async (c) => c.text(await sso.getAccessToken(c).catch((e: Error & { reason?: string }) => `ERR ${e.reason}`)));
+    const old = jar(await login(app, b));
+    b.answerWith(() => new Response("down", { status: 503 }));
+    vi.setSystemTime(T0 + 10 * 60_000);
+    expect(await (await app.request("https://app.example/token", { headers: { cookie: old } })).text()).toBe("ERR refresh_failed");
+    expect((await replay(app, old)).slice(0, 2)).toEqual(["user-1", 200]);
+    b.answerWith(() => Response.json({ access_token: "at-3", expires_in: 300 }));
+    expect(await (await app.request("https://app.example/token", { headers: { cookie: old } })).text()).toBe("at-3");
+  });
+
+  test("W53 H2: an app without a refresh token keeps its session when the access token runs out, and its row stays fresh", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(T0);
+    const b = await bid(); const { app, raw, sso } = harness(b);
+    app.get("/token", async (c) => c.text(await sso.getAccessToken(c).catch((e: Error & { reason?: string }) => `ERR ${e.reason}`)));
+    const cookies = await login(app, b); const old = jar(cookies);
+    const sid = (await stored(cookies))!.sid!;
+    const { refreshToken: _none, ...row } = (await raw.get(sid))!;
+    await raw.set(sid, row);
+    vi.setSystemTime(T0 + 2 * 3600_000);
+    expect(await (await app.request("https://app.example/token", { headers: { cookie: old } })).text()).toBe("ERR expired");
+    expect((await replay(app, old)).slice(0, 2)).toEqual(["user-1", 200]);
+    expect([(await raw.get(sid))!.checkedAt, b.renewals.length]).toEqual([s(T0) + 2 * 3600, 0]);
   });
 
   /* AC3 — the refresh token only server-side, and sealed */

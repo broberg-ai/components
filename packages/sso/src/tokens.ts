@@ -46,15 +46,14 @@ let warned = false;
 
 /**
  * An in-process TokenStore. Fine for tests and a single dev process. In
- * production it LOSES every user's tokens on a restart (they must log in again
- * before the account page works) and is not shared between machines — so it
- * says so, once, when created.
+ * production a restart LOSES every row, which logs every user out, and it is not
+ * shared between machines — so it says so, once, when created.
  */
 export function memoryTokenStore(options: { quiet?: boolean } = {}): TokenStore & { readonly size: number } {
   if (!options.quiet && !warned) {
     warned = true;
     console.warn(
-      "@broberg/sso: memoryTokenStore() keeps tokens in this process only — they are lost on restart and not shared " +
+      "@broberg/sso: memoryTokenStore() keeps tokens in this process only — a restart logs everybody out, and they are not shared " +
         "between instances. Give ssoRoutes a TokenStore backed by your database in production.",
     );
   }
@@ -111,7 +110,7 @@ export function newSid(): string {
  * MIGRATION WITHOUT A LOGOUT: a row written by 0.23 or earlier is plaintext and
  * is read as it is; the next write encrypts it. A value that LOOKS encrypted but
  * does not open (the secret was rotated) reads as "no tokens" — the session then
- * behaves exactly like one that never had any, which is the honest answer.
+ * is over (0.31.0). Its cookie, signed with the same secret, no longer opens either.
  */
 const SEALED = "enc:v1:";
 const keys = new Map<string, Promise<CryptoKey>>();

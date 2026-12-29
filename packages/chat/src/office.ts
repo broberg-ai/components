@@ -305,8 +305,11 @@ function readSheet(xml: string, strings: string[], formats: Format[], from1904: 
   const merged: string[] = [];
   let total = 0, hiddenRows = 0, size = 0, rowSize = 0;
   let row = new Map<number, string>(), rowHidden = false, column = -1, type = "", style = 0;
-  let value = "", formula: string | null = null, into: "v" | "f" | "t" | null = null, phonetic = false, hasValue = false;
+  let open = false, value = "", formula: string | null = null, into: "v" | "f" | "t" | null = null, phonetic = false, hasValue = false;
   const endCell = () => {
+    // A cell ends once. A closing tag with no open cell would work on the same value again, as often as the file says.
+    if (!open) return;
+    open = false;
     let text = "";
     if (type === "s") text = strings[Number(value)] ?? "";
     else if (type === "b") text = value === "1" ? "TRUE" : value === "0" ? "FALSE" : "";
@@ -326,7 +329,7 @@ function readSheet(xml: string, strings: string[], formats: Format[], from1904: 
         const ref = attr(tag, "r");
         column = ref ? columnOf(ref) : column + 1;
         type = attr(tag, "t") ?? ""; style = Number(attr(tag, "s") ?? 0);
-        value = ""; formula = null; hasValue = false;
+        value = ""; formula = null; hasValue = false; open = !selfClosing;
       } else endCell();
     } else if (name === "v") into = ending || selfClosing ? null : "v";
     else if (name === "f") { if (!ending) formula ??= ""; into = ending || selfClosing ? null : "f"; }

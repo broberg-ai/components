@@ -15,7 +15,6 @@ import {
   mediaType,
   SsoError,
   SsoReauthError,
-  SsoRefreshError,
   type BidProfile,
   type SsoClient,
 } from "./client.js";
@@ -315,6 +314,13 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
     c.set(SESSION_KEY, next);
   }
 
+  /** Write a session's new tokens, unless it ended meanwhile: «Log ud» during a renewal must not be undone by it. */
+  async function replaceTokens(sid: string, row: TokenSet): Promise<boolean> {
+    if (!(await tokenStore!.get(sid))) return false;
+    await tokenStore!.set(sid, row);
+    return true;
+  }
+
   /**
    * components-F084.163 — the hourly silent check, the net under back-channel
    * logout. Not a new endpoint and not a redirect: a refresh-token renewal,
@@ -323,8 +329,13 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
    *   refused (4xx)       → the session ends here, tokens and cookies deleted.
    *   granted             → rotated tokens stored, checkedAt = now.
    *   BID down (5xx/net)  → the session stands; retried after CHECK_RETRY.
-   * Only runs for a session with a stored refresh token — an app BID has not
-   * given offline_access keeps exactly its old behaviour.
+   * Only asks BID for a session with a stored refresh token — an app BID has not
+   * given offline_access has nothing to ask with.
+   *
+   * A `sid` WITHOUT a stored row is a session that has ended (security review
+   * 2026-W53): the row is written before the cookie is, and deleted by «Log ud»
+   * and by a refusal. The cookie is only a copy and may still be out there, so
+   * it must not count on its own.
    */
   const CHECK_RETRY = 60;
   const checking = new Map<string, Promise<boolean>>();
@@ -337,9 +348,12 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
     // REFUSED — and that refusal would log the user out for nothing.
     await refreshing.get(sid)?.catch(() => undefined);
     const tokens = await tokenStore.get(sid);
-    if (!tokens?.refreshToken) return true;
+    if (!tokens) return false;
     const now = Math.floor(Date.now() / 1000);
     if (now - (tokens.checkedAt ?? 0) < SILENT_CHECK_INTERVAL) return true;
+    // Nothing to ask BID with. The row is written again, so a store that purges
+    // rows by age does not end a session in use.
+    if (!tokens.refreshToken) return replaceTokens(sid, { ...tokens, checkedAt: now });
     if (now - (checkFailedAt.get(sid) ?? 0) < CHECK_RETRY) return true;
     const running = checking.get(sid);
     if (running) return running;
@@ -348,7 +362,7 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
       try {
         next = await client.refreshTokens(tokens.refreshToken!);
       } catch (e) {
-        if (e instanceof SsoRefreshError && e.refused) {
+        if (refusedByBid(e)) {
           await tokenStore.delete(sid);
           return false;
         }
@@ -364,8 +378,7 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
         expiresAt: expiresAtFrom(next.expiresIn, next.accessToken, at),
         checkedAt: at,
       };
-      await tokenStore.set(sid, row);
-      return true;
+      return replaceTokens(sid, row);
     })();
     checking.set(sid, p);
     try {
@@ -658,8 +671,8 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
    * F095.1 — the user's access token for calling BID's app API, renewed with the
    * refresh token when it has expired (or is within 30 s of it). Throws SsoError
    * — never returns a stale or empty token — when there is no live session, no
-   * stored tokens, or the renewal is refused; a refused renewal also deletes the
-   * dead pair so the next call does not try it again.
+   * stored tokens, or the renewal fails. A renewal BID REFUSED also deletes the
+   * pair, which ends the session; BID being down leaves it for the next call.
    */
   const refreshing = new Map<string, Promise<string>>();
   async function getAccessToken(c: Context): Promise<string> {
@@ -679,7 +692,7 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
     const now = Math.floor(Date.now() / 1000);
     if (tokens.expiresAt - 30 > now) return tokens.accessToken;
     if (!tokens.refreshToken) {
-      await tokenStore.delete(sid);
+      // The row stays: without one the session itself is over (see stillValid).
       throw new SsoReauthError("the access token has expired and there is no refresh token — log in again.", "expired");
     }
     // One renewal per session at a time: with refresh-token rotation, a second
@@ -700,10 +713,10 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
       try {
         next = await client.refreshTokens(tokens.refreshToken!);
       } catch (e) {
-        await tokenStore.delete(sid);
+        if (refusedByBid(e)) await tokenStore.delete(sid);
         throw new SsoReauthError(e instanceof SsoError ? e.message : "token refresh failed", "refresh_failed");
       }
-      await tokenStore.set(sid, {
+      const alive = await replaceTokens(sid, {
         sub: tokens.sub,
         accessToken: next.accessToken,
         // Rotation: use the new one if BID issued one, else keep the old.
@@ -712,6 +725,7 @@ export function ssoRoutes(options: SsoRoutesOptions = {}) {
         // A granted renewal IS BID confirming the login (components-F084.163).
         checkedAt: Math.floor(Date.now() / 1000),
       });
+      if (!alive) throw new SsoReauthError("this session ended while its token was renewed — log in again.", "no_tokens");
       return next.accessToken;
     })();
     refreshing.set(sid, p);
@@ -837,6 +851,11 @@ async function parseTransaction(raw: string | undefined, secret: string): Promis
   } catch {
     return { ok: false, reason: "unreadable" };
   }
+}
+
+/** BID said no, as opposed to not answering. By NAME: the app's client may come from the other bundle (see errName). */
+function refusedByBid(e: unknown): boolean {
+  return errName(e) === "SsoRefreshError" && (e as { refused?: unknown }).refused === true;
 }
 
 /** Read the session a middleware attached. */

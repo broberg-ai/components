@@ -19,6 +19,13 @@ const originals = { [CORE]: readFileSync(CORE, "utf8"), [TIME]: readFileSync(TIM
 
 const MUTATIONS = [
   {
+    name: "a closing cell tag with no open cell reads the last value again (security review 2026-W53)",
+    file: OFFICE,
+    find: "if (!open) return;",
+    replace: "",
+    expect: ["a closing cell tag with no open cell does nothing"],
+  },
+  {
     name: "default Aidan — the package names a persona again",
     file: CORE,
     find: 'export const DEFAULT_BOT_NAME = "Assistant";',
