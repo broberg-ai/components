@@ -131,6 +131,14 @@ await transformImage(bytes, {
 - **The default is for ordinary pictures, not for a small machine.** bid measured the extra memory in a container, for 24 MP with
   `keepOriginal`: JPEG 146 MB, turned by EXIF 217, progressive 214, WebP 277. With `maxEdge: 4096` and JPEG out: 94 to 161 MB.
   Writing 12 MP of noise as WebP took 447 MB and 18 s. Photoshop costs about 12 bytes for each pixel, 600 MB at the default limit.
+- **An ordinary photo can stop a 512 MB machine under the default limit.** jam measured on Linux with one CPU and a hard limit of
+  300 MB, with `keepOriginal`: killed by a 24 MP JPEG turned by EXIF, a 48 MP JPEG and a 24 MP WebP; a 48 MP PNG (123 MB), a 24 MP
+  JPEG (186) and a 12 MP WebP (152) passed. JPEG out at 4000 px instead of `keepOriginal` brought them to 147 to 177 MB, but not a
+  progressive JPEG: 256 MB at 24 MP, killed at 48. `maxPixels` is one number for all formats, so set it for the worst you accept.
+- **Memory can also pile up between pictures, one at a time too.** On Debian the C library keeps it: jam saw 90 → 463 MB over six
+  pictures in a row, and the sixth stopped the server. With this in the image it fell back to about 200 MB each time;
+  `sharp.cache(false)` alone did not help:
+  `ENV MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 MALLOC_MMAP_THRESHOLD_=131072`
 - **Without `oneAtATime`, pictures sent at the same moment add up.** It counts per process, not per user: limit the number of
   uploads too.
 - **Not covered:** the size of the file itself (stop it while you read the request), and `/pdf`, which has no pixel limit yet.
