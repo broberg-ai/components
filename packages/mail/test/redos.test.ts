@@ -37,7 +37,9 @@ describe("checkMailIntegrity on tags that never close", () => {
       const found = check(html).findings;
       const oldImages = [...html.matchAll(IMG)].map((m) => (m[1] ?? m[2] ?? m[3] ?? "").trim()).filter((v) => !/^(?:https?:|cid:|data:|\/\/)/i.test(v)).map((v) => v || "(empty src)");
       expect([html, found.filter((f) => f.check === "images").map((f) => f.value)]).toEqual([html, oldImages]);
-      const kept = html.replace(STYLE, "");
+      let kept = "", at = 0;
+      for (const m of html.matchAll(STYLE)) { kept += html.slice(at, m.index); at = m.index + m[0].length; }
+      kept += html.slice(at);
       expect([html, found.filter((f) => f.check === "single-brace").length, found.filter((f) => f.check === "object-value").length]).toEqual([html, kept.split("{navn}").length - 1 - (kept.match(/[{$]\{navn\}|\{navn\}\}/g)?.length ?? 0), kept.split("[object Object]").length - 1]);
       images += oldImages.length; styles += Number(kept !== html);
     }
