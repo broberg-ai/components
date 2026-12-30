@@ -26,7 +26,7 @@ describe("F039.9 — behind on a security release is its own signal", () => {
   });
 
   it("NEGATIVE CONTROL: an UNMARKED package yields nothing — and nothing claims it is clean", () => {
-    const r = securityBehind([{ pkg: "@broberg/mail", version: "0.1.0" }], rows);
+    const r = securityBehind([{ pkg: "@broberg/theme", version: "0.1.0" }], rows);
     expect(r).toStrictEqual([]);
     expect(SECURITY_NOTE).not.toMatch(/no (known )?security (issues|problems)|is (safe|secure|clean)/i);
   });

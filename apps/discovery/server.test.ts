@@ -707,7 +707,7 @@ describe("F039.9 — /api/sessions/:session carries security_behind only when th
 
   it("a CURRENT session, or one on only unmarked packages, gets no security field at all", async () => {
     const store = (await getEnrollStore())!;
-    await store.upsert({ session: "sec-current-test", pkg: "@broberg/mail", version: "0.1.0", role: "uses" });
+    await store.upsert({ session: "sec-current-test", pkg: "@broberg/theme", version: "0.1.0", role: "uses" });
     const s = await (await fleet("/api/sessions/sec-current-test")).json();
     expect("security_behind" in s).toBe(false);
     expect("security_note" in s).toBe(false);
