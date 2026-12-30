@@ -551,6 +551,10 @@ app.get("/api/something", sso.require, async (c) => {
 - **A door of your own must use `sso.require` or `sso.attach`, never `verifySession` alone.** `verifySession` reads only the
   cookie's signature and age, not your store, so an old copy of the cookie still opens that door after «Log ud», also with
   0.31.0 (found by mailworker, 30 Dec 2026).
+- **Adding a `tokenStore` to an app that had none: cookies from before have no `sid`,** so there is no row to ask for. They are
+  still let in, and with «standard» renewed for 7 days on every use, so an old copy never ends. Refuse a session without a `sid`
+  behind `attach`; everyone then logs in once more. A login you sign yourself (a test login) then needs a `sid` and a row too
+  (found by buzzalert, 30 Dec 2026).
 - **Purge old rows yourself — the package cannot.** A session that simply
   expires (no «Log ud»), or a new login that replaces one without a logout,
   leaves its row in your store indefinitely; nothing ever calls `delete` for it.
