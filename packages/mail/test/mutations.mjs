@@ -494,6 +494,14 @@ const MUTATIONS = [
     expect: ["\u00ab[object Object]\u00bb anywhere"],
   },
   {
+    // F005.32
+    name: "an image is given the src of a later tag",
+    file: "integrity",
+    from: "    if (e && e.index < s.index) i = e.index + 1;",
+    to: "    if (false) i = e!.index + 1;",
+    expect: ["finds what the patterns it replaced found"],
+  },
+  {
     // F005.22 — a relative image passes as if it could load.
     name: "relative images are let through",
     file: "integrity",

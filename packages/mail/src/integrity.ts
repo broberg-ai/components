@@ -120,12 +120,53 @@ const UNDEFINED_HTML = />\s*undefined\s*<|=\s*"undefined"|=\s*'undefined'/g;
 /** …or in plain text where a value goes: «Hej undefined,» / «Pris: undefined» / alone on a line. A sentence ABOUT undefined continues with a word and is left alone. */
 const UNDEFINED_TEXT = /(?<![\w-])undefined(?=\s*(?:[,.!?;:)]|$))/gm;
 const OBJECT_OBJECT = /\[object Object\]/g;
-/** `<img … src="…">` — the src a mail client cannot fetch. */
-const IMG_SRC = /<img\b[^>]*?\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+const SRC = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
 const SAFE_IMG = /^(?:https?:|cid:|data:|\/\/)/i;
 
-/** Text outside `<style>` / `<script>` — CSS and code are not content and are not judged as such. */
-const withoutStyle = (html: string) => html.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, "");
+/**
+ * The first match of `re` (a /g pattern) at or after a place, for places that only move forward. A match is kept until
+ * it is passed, so all the questions together read the text once. Asking from the start for every tag is what took
+ * 30 s on 400 KB of tags that never close (F005.32, beacon #102462).
+ */
+function forward(re: RegExp, text: string): (from: number) => RegExpExecArray | null {
+  let hit: RegExpExecArray | null | undefined;
+  return (from) => {
+    if (hit === undefined || (hit && hit.index < from)) {
+      re.lastIndex = from;
+      hit = re.exec(text);
+    }
+    return hit;
+  };
+}
+
+/** Every `<img … src="…">`: the src that stands before the tag's first «>». */
+function imageSources(html: string): string[] {
+  const out: string[] = [];
+  const tag = forward(/<img\b/gi, html), end = forward(/>/g, html), src = forward(SRC, html);
+  for (let i = 0, t; (t = tag(i)); ) {
+    i = t.index + 4;
+    const s = src(i), e = end(i);
+    if (!s) break;
+    if (e && e.index < s.index) i = e.index + 1; // this tag has none, nor has one that began inside it
+    else { out.push((s[1] ?? s[2] ?? s[3] ?? "").trim()); i = s.index + s[0].length; }
+  }
+  return out;
+}
+
+/** Text outside `<style>` / `<script>` — CSS and code are not content and are not judged as such. One that never closes stays. */
+function withoutStyle(html: string): string {
+  let out = "", kept = 0;
+  const open = forward(/<(style|script)\b/gi, html);
+  const close = { style: forward(/<\/style>/gi, html), script: forward(/<\/script>/gi, html) };
+  for (let i = 0, o; (o = open(i)); ) {
+    i = o.index + o[0].length;
+    const c = close[o[1]!.toLowerCase() as "style" | "script"](i);
+    if (!c) continue;
+    out += html.slice(kept, o.index);
+    i = kept = c.index + c[0].length;
+  }
+  return out + html.slice(kept);
+}
 
 /** `src="cid:sa-logo"` and every other form a content-id reference takes. */
 const CID_REF = /\bcid:([A-Za-z0-9._@+-]+)/gi;
@@ -229,8 +270,7 @@ export function checkMailIntegrity(
     skipped.push({ check: "images", reason: "no html body — there are no images to read" });
   } else {
     checked.push("images");
-    for (const m of html.matchAll(IMG_SRC)) {
-      const src = (m[1] ?? m[2] ?? m[3] ?? "").trim();
+    for (const src of imageSources(html)) {
       if (SAFE_IMG.test(src)) continue;
       findings.push({
         check: "images",
