@@ -1,5 +1,5 @@
 {
- "scanned_at": "2026-12-29T12:43:18.107Z",
+ "scanned_at": "2026-12-30T12:01:00.804Z",
  "repos_scanned": 101,
  "repos_failed": 0,
  "manifests_read": 403,
@@ -512,16 +512,16 @@
       "installed_unknown": "no lockfile committed"
      },
      {
-      "range": "0.3.0",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "examples/minimal-app/package.json",
-      "installed": "0.3.0"
+      "installed": "0.31.0"
      },
      {
-      "range": "0.3.0",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "examples/nextjs-app/package.json",
-      "installed": "0.3.0"
+      "installed": "0.31.0"
      }
     ]
    }
@@ -625,16 +625,16 @@
       "installed_unknown": "manifest not a workspace in bun.lock"
      },
      {
-      "range": "0.3.0",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "examples/minimal-app/package.json",
-      "installed": "0.3.0"
+      "installed": "0.31.0"
      },
      {
-      "range": "0.3.0",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "examples/nextjs-app/package.json",
-      "installed": "0.3.0"
+      "installed": "0.31.0"
      },
      {
       "range": "0.18.0",
@@ -916,16 +916,16 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.21.2",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "apps/admin/package.json",
-      "installed": "0.21.2"
+      "installed": "0.31.0"
      },
      {
-      "range": "0.21.0",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "apps/core/package.json",
-      "installed": "0.21.0"
+      "installed": "0.31.0"
      },
      {
       "range": "0.23.0",
@@ -2076,10 +2076,10 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.27.1",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "apps/server/package.json",
-      "installed": "0.27.1"
+      "installed": "0.31.0"
      }
     ],
     "@broberg/tenant": [
@@ -2358,10 +2358,10 @@
     ],
     "@broberg/mail": [
      {
-      "range": "0.26.1",
+      "range": "0.27.2",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.26.1"
+      "installed": "0.27.2"
      }
     ],
     "@broberg/media": [
@@ -2374,10 +2374,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.2.0",
+      "range": "0.6.1",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.2.0"
+      "installed": "0.6.1"
      }
     ],
     "@broberg/pwa": [
@@ -2664,10 +2664,10 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.27.1",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.27.1"
+      "installed": "0.31.0"
      }
     ],
     "@broberg/theme": [
@@ -2725,10 +2725,10 @@
     ],
     "@broberg/chat": [
      {
-      "range": "0.11.1",
+      "range": "0.11.2",
       "field": "dependencies",
       "at": "apps/bridge/package.json",
-      "installed": "0.11.1"
+      "installed": "0.11.2"
      }
     ],
     "@broberg/data-table": [
@@ -3296,10 +3296,10 @@
     ],
     "@broberg/mail": [
      {
-      "range": "0.25.0",
+      "range": "0.27.2",
       "field": "dependencies",
       "at": "apps/core/package.json",
-      "installed": "0.25.0"
+      "installed": "0.27.2"
      }
     ],
     "@broberg/mail-core": [
@@ -3328,10 +3328,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.5.0",
+      "range": "0.6.1",
       "field": "dependencies",
       "at": "apps/core/package.json",
-      "installed": "0.5.0"
+      "installed": "0.6.1"
      }
     ],
     "@broberg/realtime": [
@@ -3711,10 +3711,10 @@
     ],
     "@broberg/mail": [
      {
-      "range": "0.26.1",
+      "range": "0.27.2",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.26.1"
+      "installed": "0.27.2"
      }
     ],
     "@broberg/mcp": [
@@ -3735,10 +3735,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.1.1",
+      "range": "0.6.1",
       "field": "dependencies",
       "at": "apps/web/package.json",
-      "installed": "0.1.1"
+      "installed": "0.6.1"
      }
     ],
     "@broberg/pwa": [
@@ -4008,10 +4008,10 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.27.1",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "apps/api/package.json",
-      "installed": "0.27.1"
+      "installed": "0.31.0"
      }
     ],
     "@broberg/tenant": [
@@ -4151,10 +4151,10 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.26.1",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.26.1"
+      "installed": "0.31.0"
      }
     ],
     "@broberg/tenant": [
@@ -4459,10 +4459,10 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.16.0",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.16.0"
+      "installed": "0.31.0"
      }
     ],
     "@broberg/tenant": [
@@ -5095,10 +5095,10 @@
     ],
     "@broberg/mail": [
      {
-      "range": "0.7.1",
+      "range": "0.27.2",
       "field": "dependencies",
       "at": "apps/server/package.json",
-      "installed": "0.7.1"
+      "installed": "0.27.2"
      }
     ],
     "@broberg/sms": [
@@ -5111,10 +5111,10 @@
     ],
     "@broberg/sso": [
      {
-      "range": "0.14.1",
+      "range": "0.31.0",
       "field": "dependencies",
       "at": "apps/server/package.json",
-      "installed": "0.14.1"
+      "installed": "0.31.0"
      }
     ],
     "@upmetrics/sdk": [
@@ -6126,10 +6126,10 @@
     ],
     "@broberg/mail": [
      {
-      "range": "0.26.0",
+      "range": "0.27.2",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.26.0"
+      "installed": "0.27.2"
      }
     ],
     "@broberg/mail-core": [
@@ -6150,10 +6150,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.3.1",
+      "range": "0.6.1",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.3.1"
+      "installed": "0.6.1"
      }
     ],
     "@broberg/pwa": [
