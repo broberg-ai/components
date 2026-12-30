@@ -548,6 +548,9 @@ app.get("/api/something", sso.require, async (c) => {
 - **The tokens die with the session:** «Log ud» deletes the pair, and «Log ud
   overalt» (the back channel) calls `deleteSub(sub)` — inside the same step, so
   a failure is reported to BID as not done.
+- **A door of your own must use `sso.require` or `sso.attach`, never `verifySession` alone.** `verifySession` reads only the
+  cookie's signature and age, not your store, so an old copy of the cookie still opens that door after «Log ud», also with
+  0.31.0 (found by mailworker, 30 Dec 2026).
 - **Purge old rows yourself — the package cannot.** A session that simply
   expires (no «Log ud»), or a new login that replaces one without a logout,
   leaves its row in your store indefinitely; nothing ever calls `delete` for it.
