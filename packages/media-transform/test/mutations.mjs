@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// F042.6 — mutation pass for the heif-convert decoder in @broberg/media-transform. Every one of these is
+// F042.6, F042.7 — mutation pass for the heif-convert decoder and the limits in @broberg/media-transform. Every one of these is
 // caught by the stand-in tests, so it holds on a machine without heif-convert too.
 // Same harness as packages/chat/test/mutations.mjs: each anchor must apply, the original is restored and
 // PROVEN restored, and no two mutations may share a red set.
@@ -14,9 +14,15 @@ const REPO = execFileSync("git", ["rev-parse", "--show-toplevel"]).toString().tr
 const PKG = join(REPO, "packages", "media-transform");
 const HEIF = join(PKG, "src", "heif-convert.ts");
 const TRANSFORM = join(PKG, "src", "transform.ts");
-const originals = { [HEIF]: readFileSync(HEIF, "utf8"), [TRANSFORM]: readFileSync(TRANSFORM, "utf8") };
+const LIMITS = join(PKG, "src", "limits.ts");
+const originals = { [LIMITS]: readFileSync(LIMITS, "utf8"), [HEIF]: readFileSync(HEIF, "utf8"), [TRANSFORM]: readFileSync(TRANSFORM, "utf8") };
 
 const MUTATIONS = [
+  { name: "a Photoshop file is read without being asked for (F042.7)", file: LIMITS, find: 'allow("psd");', replace: "", expect: ["Photoshop and SVG are refused"] },
+  { name: "a Photoshop file's size is not read from its header", file: LIMITS, find: "if (buf.length >= 22) checkSize(", replace: "if (false) checkSize(", expect: ["over the default"] },
+  { name: "a HEIC over the limit is unpacked before it is refused", file: LIMITS, find: "checkSize(meta.width, meta.height, maxPixels);", replace: "", expect: ["the app's own limit"] },
+  { name: "a HEIC is believed about its own size", file: TRANSFORM, find: 'if ("width" in meta) checkSize(meta.width, meta.height, maxPixels);', replace: "", expect: ["unpacks to more than its header said"] },
+  { name: "one failed picture stops every one after it", file: LIMITS, find: "queue = mine.catch(() => undefined);", replace: "queue = mine; mine.catch(() => undefined);", expect: ["the next starts when the one before is done"] },
   {
     name: "the tag heif-convert leaves behind turns the picture a second time",
     file: HEIF,

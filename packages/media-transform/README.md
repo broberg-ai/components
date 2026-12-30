@@ -44,7 +44,7 @@ for (const v of variants) {
 ```
 
 **Input:** image bytes (`Uint8Array` / `ArrayBuffer` / `Buffer`). Accepts
-HEIC/HEIF, JPEG, PNG, WebP.
+HEIC/HEIF, AVIF, JPEG, PNG, WebP, GIF and TIFF (the first frame or page); PSD and SVG when you ask.
 
 **Output:** `{ variants, orientationFixed }` where each variant is
 `{ name, bytes, contentType, width, height }` — the kept original (if requested)
@@ -77,7 +77,7 @@ const r = await transformImage(heic, { keepMetadata: true, keepOriginal: true })
 r.metadataKept; // true → the stored JPEG carries the source's EXIF incl. GPS
 ```
 
-6. **Photoshop PSD/PSB input (0.3.0+)** — detected by its magic bytes (`8BPS`);
+6. **Photoshop PSD/PSB input (0.3.0+; since 0.6.0 only with `"psd"` in `formats`)** — detected by its magic bytes (`8BPS`);
    the composite (flattened) image is read with `ag-psd` (pure JS), layers and
    thumbnail skipped, then goes through the same variants. 8- and 16-bit RGB,
    grayscale, indexed, bitmap and CMYK. A kept original becomes PNG.
@@ -90,10 +90,9 @@ r.metadataKept; // true → the stored JPEG carries the source's EXIF incl. GPS
    - **CMYK is approximate**: converted without the file's ICC profile — fine
      for a preview (C0 M100 Y100 K0 → about (255, 46, 23); Photoshop shows
      about (237, 28, 36)), not for colour-accurate output.
-   - **Memory**: the whole file is read into memory (layer pixels are not). A
-     header over 268 MP (sharp's own `limitInputPixels`) is refused with
-     `PsdUnsupportedError` before any decode (0.3.1+); the composite costs about
-     4 bytes × pixels, so check width × height yourself for a small machine.
+   - **Memory**: the whole file is read into memory (layer pixels are not), and
+     the composite costs about 12 bytes × pixels (1.9 GB measured at 169 MP).
+     `maxPixels` is checked first; over 268 MP it is always refused.
    - ag-psd's canvas factory is module-global: the first PSD sets a canvas-free
      one. An app that ALSO uses ag-psd with a real canvas (layer rendering) in
      the same process should call its own `initializeCanvas` again afterwards.
@@ -103,11 +102,38 @@ r.metadataKept; // true → the stored JPEG carries the source's EXIF incl. GPS
 ```ts
 import { transformImage, PsdNoCompositeError } from "@broberg/media-transform";
 try {
-  const { variants } = await transformImage(psdBytes, { variants: [{ name: "preview", maxEdge: 1600 }] });
+  const { variants } = await transformImage(psdBytes, { formats: ["psd"], variants: [{ name: "preview", maxEdge: 1600 }] });
 } catch (e) {
   if (e instanceof PsdNoCompositeError) log("re-save with Maximize Compatibility"); else throw e;
 }
 ```
+
+## Uploads from others: what is read, and how big it may be (SECURITY, 0.6.0, F042.7)
+
+A file of a few MB can unpack to gigabytes, and its name says nothing about what it is. Up to 0.5.0 there was no limit: an 8 MB
+Photoshop file, also one called `.png`, took 1.9 GB (found by bid). Since 0.6.0 the type and the size are read from the file's
+**header**, before anything is unpacked, and a refusal is an `ImageRefusedError` with a `code`:
+
+- **`type`** — not a picture, or a format that is not in `formats`. Default: JPEG, PNG, WebP, HEIC/AVIF, GIF, TIFF. **Photoshop and
+  SVG are off**; an app that takes them says so: `formats: [...DEFAULT_FORMATS, "psd"]`.
+- **`too_large`** — more than `maxPixels`, width × height. Default 50 million: a 48 MP phone photo is let through.
+
+```ts
+// A public form on a small machine
+await transformImage(bytes, {
+  maxPixels: 25_000_000,          // a 24 MP phone photo
+  oneAtATime: true,               // the others in this process wait their turn
+  heicDecoder: "heif-convert",
+  variants: [{ name: "photo", maxEdge: 4096, format: "jpeg", quality: 90 }], // not keepOriginal
+});
+```
+
+- **The default is for ordinary pictures, not for a small machine.** bid measured the extra memory in a container, for 24 MP with
+  `keepOriginal`: JPEG 146 MB, turned by EXIF 217, progressive 214, WebP 277. With `maxEdge: 4096` and JPEG out: 94 to 161 MB.
+  Writing 12 MP of noise as WebP took 447 MB and 18 s. Photoshop costs about 12 bytes for each pixel, 600 MB at the default limit.
+- **Without `oneAtATime`, pictures sent at the same moment add up.** It counts per process, not per user: limit the number of
+  uploads too.
+- **Not covered:** the size of the file itself (stop it while you read the request), and `/pdf`, which has no pixel limit yet.
 
 ## iPhone photos on a small server: `heicDecoder: "heif-convert"` (0.5.0, F042.6)
 

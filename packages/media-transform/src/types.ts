@@ -2,6 +2,8 @@
 // transformImage(bytes, opts) — no config, no state. Outputs are buffers you
 // hand straight to @broberg/media's upload(); this package never stores anything.
 
+import type { ImageFormat } from "./limits";
+
 /** A binary image payload. Anything we can wrap in a Buffer for the native engine. */
 export type ImageInput = Uint8Array | ArrayBuffer | Buffer;
 
@@ -21,6 +23,18 @@ export interface VariantSpec {
 }
 
 export interface TransformOptions {
+  /**
+   * The formats this app takes, read from the file's content, never its name. Default: jpeg, png, webp, heif (HEIC and
+   * AVIF), gif, tiff. `"psd"` and `"svg"` must be asked for. Anything else: `ImageRefusedError`, code `type`.
+   */
+  formats?: readonly ImageFormat[];
+  /**
+   * The most pixels (width × height), read from the header before anything is unpacked. Default 50 million, which lets a
+   * 48 MP phone photo through. Over it: `ImageRefusedError`, code `too_large`. Set it lower on a small machine.
+   */
+  maxPixels?: number;
+  /** One picture at a time in this process; the rest wait their turn. Default `false`: each call adds its memory to the others'. */
+  oneAtATime?: boolean;
   /** Responsive derivatives to emit. */
   variants?: VariantSpec[];
   /**

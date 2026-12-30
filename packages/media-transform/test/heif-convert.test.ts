@@ -6,7 +6,7 @@ import { delimiter, join } from "node:path";
 import { tmpdir } from "node:os";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HeicDecoderError, transformImage } from "../src/index";
+import { HeicDecoderError, ImageRefusedError, transformImage } from "../src/index";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
 const PATH = process.env.PATH!, TMP = process.env.TMPDIR;
@@ -68,6 +68,13 @@ describe("with a stand-in for heif-convert", () => {
     standIn("process.exit(0);"); // says it went well and wrote nothing
     expect(await codeOf(transformImage(fixture("sample.heic"), OWN))).toBe("failed");
     expect(leftovers()).toEqual([]);
+  });
+
+  it("a photo that unpacks to more than its header said is refused before it is worked on", async () => {
+    writeFileSync(join(dir, "in.jpg"), await sharp({ create: { width: 1300, height: 800, channels: 3, background: "#888" } }).jpeg().toBuffer());
+    standIn("fs.copyFileSync(jpeg, out);"); // the header says 1200 × 800
+    const e = await transformImage(fixture("sample.heic"), { ...OWN, maxPixels: 1_000_000 }).catch((x) => x);
+    expect([e instanceof ImageRefusedError, e.code]).toEqual([true, "too_large"]);
   });
 
   it("the photo after a failed one is read", async () => {

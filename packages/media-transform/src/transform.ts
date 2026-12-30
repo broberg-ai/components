@@ -1,7 +1,8 @@
 import sharp, { type Sharp } from "sharp";
 import convert from "heic-convert";
 import { jpegWithExif, withUprightOrientation } from "./exif";
-import { heifConvert } from "./heif-convert";
+import { HeicDecoderError, heifConvert } from "./heif-convert";
+import { checkHeader, checkSize, DEFAULT_FORMATS, DEFAULT_MAX_PIXELS, ImageRefusedError, inTurn } from "./limits";
 import { isPsd, psdComposite } from "./psd";
 import type {
   ImageInput,
@@ -65,15 +66,18 @@ const contentTypeFor = (format: OutputFormat): string =>
  * returns buffers + dimensions — pipe each `variant.bytes` into
  * `@broberg/media`'s `upload()`. Server-side only (native deps); Node + Bun.
  */
-export async function transformImage(
-  input: ImageInput,
-  opts: TransformOptions = {},
-): Promise<TransformResult> {
+export function transformImage(input: ImageInput, opts: TransformOptions = {}): Promise<TransformResult> {
+  return opts.oneAtATime ? inTurn(() => transform(input, opts)) : transform(input, opts);
+}
+
+async function transform(input: ImageInput, opts: TransformOptions): Promise<TransformResult> {
   const {
     variants = [],
     keepOriginal = false,
     originalName = "original",
     keepMetadata = false,
+    formats = DEFAULT_FORMATS,
+    maxPixels = DEFAULT_MAX_PIXELS,
   } = opts;
 
   if (variants.length === 0 && !keepOriginal) {
@@ -83,6 +87,13 @@ export async function transformImage(
   }
 
   const buf = toBuffer(input);
+  try {
+    await checkHeader(buf, formats, maxPixels);
+  } catch (e) {
+    // A damaged HEIC is «failed», as it was when only the decoder could tell.
+    if (e instanceof ImageRefusedError && e.code === "type" && isHeif(buf) && formats.includes("heif")) throw new HeicDecoderError("failed", e.message);
+    throw e;
+  }
   // PSD (F042.4): sharp cannot read it; its composite comes in as raw RGBA.
   // No EXIF, no orientation; a kept original becomes PNG so alpha survives.
   const psd = isPsd(buf) ? psdComposite(buf) : null;
@@ -92,6 +103,8 @@ export async function transformImage(
       ? sharp(psd.data, { raw: { width: psd.width, height: psd.height, channels: 4 } })
       : sharp(decodable!, { failOn: "none" });
   const meta = psd ? { format: "png" as const, orientation: 1, exif: undefined } : await sharp(decodable!).metadata();
+  // A HEIC was unpacked by another decoder, which does not have to give what the header said.
+  if ("width" in meta) checkSize(meta.width, meta.height, maxPixels);
   const orientationFixed = (meta.orientation ?? 1) > 1;
 
   // One decode, cloned per output. .rotate() (no args) bakes the EXIF

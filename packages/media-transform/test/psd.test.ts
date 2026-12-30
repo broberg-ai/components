@@ -7,7 +7,10 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { readPsd, writePsdBuffer } from "ag-psd";
-import { PsdNoCompositeError, PsdUnsupportedError, transformImage } from "../src/index";
+import { PsdNoCompositeError, PsdUnsupportedError, transformImage as transform, type TransformOptions } from "../src/index";
+
+/** Photoshop is off by default (F042.7). The app's own limit is off here, so the reader's is what is tested. */
+const transformImage = (bytes: Buffer, o: TransformOptions) => transform(bytes, { ...o, formats: ["psd"], maxPixels: Infinity });
 
 const W = 40;
 const H = 20;
