@@ -77,7 +77,7 @@ const r = await transformImage(heic, { keepMetadata: true, keepOriginal: true })
 r.metadataKept; // true → the stored JPEG carries the source's EXIF incl. GPS
 ```
 
-6. **Photoshop PSD/PSB input (0.3.0+; since 0.6.0 only with `"psd"` in `formats`)** — detected by its magic bytes (`8BPS`);
+6. **Photoshop PSD/PSB input (0.3.0+; since 0.6.1 only with `"psd"` in `formats`)** — detected by its magic bytes (`8BPS`);
    the composite (flattened) image is read with `ag-psd` (pure JS), layers and
    thumbnail skipped, then goes through the same variants. 8- and 16-bit RGB,
    grayscale, indexed, bitmap and CMYK. A kept original becomes PNG.
@@ -108,10 +108,10 @@ try {
 }
 ```
 
-## Uploads from others: what is read, and how big it may be (SECURITY, 0.6.0, F042.7)
+## Uploads from others: what is read, and how big it may be (SECURITY, 0.6.1, F042.7)
 
 A file of a few MB can unpack to gigabytes, and its name says nothing about what it is. Up to 0.5.0 there was no limit: an 8 MB
-Photoshop file, also one called `.png`, took 1.9 GB (found by bid). Since 0.6.0 the type and the size are read from the file's
+Photoshop file, also one called `.png`, took 1.9 GB (found by bid). Since 0.6.1 (0.6.0 was never published) the type and the size are read from the file's
 **header**, before anything is unpacked, and a refusal is an `ImageRefusedError` with a `code`:
 
 - **`type`** — not a picture, or a format that is not in `formats`. Default: JPEG, PNG, WebP, HEIC/AVIF, GIF, TIFF. **Photoshop and

@@ -20,7 +20,7 @@ const originals = { [LIMITS]: readFileSync(LIMITS, "utf8"), [HEIF]: readFileSync
 const MUTATIONS = [
   { name: "a Photoshop file is read without being asked for (F042.7)", file: LIMITS, find: 'allow("psd");', replace: "", expect: ["Photoshop and SVG are refused"] },
   { name: "a Photoshop file's size is not read from its header", file: LIMITS, find: "if (buf.length >= 22) checkSize(", replace: "if (false) checkSize(", expect: ["over the default"] },
-  { name: "a HEIC over the limit is unpacked before it is refused", file: LIMITS, find: "checkSize(meta.width, meta.height, maxPixels);", replace: "", expect: ["the app's own limit"] },
+  { name: "a HEIC over the limit is unpacked before it is refused", file: LIMITS, find: "checkSize(meta.width, meta.height, maxPixels);", replace: "", expect: ["refused without starting the program"] },
   { name: "a HEIC is believed about its own size", file: TRANSFORM, find: 'if ("width" in meta) checkSize(meta.width, meta.height, maxPixels);', replace: "", expect: ["unpacks to more than its header said"] },
   { name: "one failed picture stops every one after it", file: LIMITS, find: "queue = mine.catch(() => undefined);", replace: "queue = mine; mine.catch(() => undefined);", expect: ["the next starts when the one before is done"] },
   {

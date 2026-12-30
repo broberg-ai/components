@@ -27,15 +27,11 @@ describe("maxPixels", () => {
     expect([r.variants[0]!.width, r.variants[0]!.height]).toEqual([100, 75]);
   });
 
-  it("the app's own limit holds for every format, to the pixel; a HEIC is not decoded first", async () => {
+  it("the app's own limit holds for every format, to the pixel", async () => {
     for (const bytes of [await picture(100, 50).jpeg().toBuffer(), await picture(100, 50).webp().toBuffer(), await picture(100, 50).png().toBuffer()]) {
       expect(await refused(transformImage(bytes, { ...OUT, maxPixels: 4999 }))).toMatch(/^too_large/);
       expect(await refused(transformImage(bytes, { ...OUT, maxPixels: 5000 }))).toBe("read");
     }
-    const { width, height } = await sharp(heic).metadata();
-    // Only the container is left, so a decoder would say «failed».
-    const start = heic.subarray(0, heic.byteLength - 200);
-    expect(await refused(transformImage(start, { ...OUT, maxPixels: width * height - 1, heicDecoder: "heif-convert" }))).toMatch(/^too_large/);
   });
 
   it("a limit that is not a number above 0 is the app's mistake, not «no limit»", async () => {

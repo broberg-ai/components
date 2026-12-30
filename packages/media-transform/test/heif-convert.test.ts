@@ -70,6 +70,13 @@ describe("with a stand-in for heif-convert", () => {
     expect(leftovers()).toEqual([]);
   });
 
+  it("a photo over the limit is refused without starting the program", async () => {
+    standIn('log("start"); fs.copyFileSync(jpeg, out);');
+    const code = (maxPixels: number) => transformImage(fixture("sample.heic"), { ...OWN, maxPixels }).then(() => "read", (e) => e.code);
+    expect([await code(1200 * 800 - 1), readdirSync(dir).includes("log")]).toEqual(["too_large", false]);
+    expect([await code(1200 * 800), readdirSync(dir).includes("log")]).toEqual(["read", true]);
+  });
+
   it("a photo that unpacks to more than its header said is refused before it is worked on", async () => {
     writeFileSync(join(dir, "in.jpg"), await sharp({ create: { width: 1300, height: 800, channels: 3, background: "#888" } }).jpeg().toBuffer());
     standIn("fs.copyFileSync(jpeg, out);"); // the header says 1200 × 800
