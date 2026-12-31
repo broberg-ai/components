@@ -25,7 +25,7 @@
  * dates and every run deletes days 31-40 back — idempotent, so a night that
  * fell out is cleaned up by the next.
  */
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 export const BACKUP_PREFIX = "db-backup";
@@ -84,6 +84,67 @@ export function manifestKey(d: string, prefix: string = BACKUP_PREFIX): string {
   return `${prefix}/${d}.manifest.json`;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// F093.5 — A SIGNED MANIFEST (bid #102736). The copy is encrypted to a PUBLIC
+// key, so whoever can write to the storage can make a whole, valid-looking one.
+// The signature is made with a key the storage does not hold, over the manifest
+// AND its own name: a signed one copied to another day or prefix is not ours.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** The manifest is unsigned, changed, moved, or signed with another key. Do not restore from it. */
+export class BackupSignatureError extends Error {
+  override readonly name = "BackupSignatureError";
+}
+
+interface Signing {
+  /**
+   * At least 32 random characters (`openssl rand -hex 32`), never kept in the storage. The manifest is signed with it, and
+   * one that does not carry that signature is not ours. Passed but empty is an error: a lost setting must not mean unsigned.
+   */
+  signingKey?: string;
+}
+
+function signerOf(opts: Signing) {
+  if (!("signingKey" in opts)) return null;
+  const secret = opts.signingKey;
+  if (typeof secret !== "string" || secret.length < 32) throw new Error("signingKey must be at least 32 characters. Leave it out for an unsigned backup.");
+  const mac = (name: string, m: object) =>
+    createHmac("sha256", secret).update(`${name}\n${JSON.stringify({ ...m, signature: undefined })}`).digest();
+  return {
+    sign: <T extends object>(name: string, m: T) => ({ ...m, signature: mac(name, m).toString("base64") }),
+    /** The manifest, or null when it is not ours. */
+    open(name: string, bytes: Uint8Array): Record<string, unknown> | null {
+      try {
+        const m = JSON.parse(new TextDecoder().decode(bytes));
+        const given = Buffer.from(m.signature, "base64"), ours = mac(name, m);
+        return given.length === ours.length && timingSafeEqual(given, ours) ? m : null;
+      } catch {
+        return null; // not JSON, or no signature in it
+      }
+    },
+  };
+}
+
+/**
+ * The manifest of one day for a restore, given only when its signature holds; pass it on to openDbBackup or
+ * openDbBackupParts. Throws BackupSignatureError when it is not ours.
+ */
+export async function readSignedManifest(input: {
+  store: Pick<BackupStore, "get">;
+  /** «2026-12-31» */
+  day: string;
+  signingKey: string;
+  prefix?: string;
+}): Promise<{ iv: string } & BackupPartsManifest> {
+  const signer = signerOf(input)!;
+  const key = manifestKey(input.day, input.prefix);
+  const got = await input.store.get(key);
+  if (!got) throw new Error(`no manifest: ${key}`);
+  const m = signer.open(key, got.bytes);
+  if (!m) throw new BackupSignatureError(`the manifest is not signed with this key: ${key}`);
+  return m as unknown as { iv: string } & BackupPartsManifest;
+}
+
 /** JSON that can carry what a database hands back (Date, bigint, Buffer). */
 function serialise(v: unknown): string {
   return JSON.stringify(v, (_k, x) =>
@@ -91,7 +152,7 @@ function serialise(v: unknown): string {
   );
 }
 
-export async function runDbBackup(input: {
+export async function runDbBackup(input: Signing & {
   source: BackupSource;
   store: BackupStore;
   publicKeyPem: string;
@@ -107,6 +168,7 @@ export async function runDbBackup(input: {
    */
   prune?: boolean;
 }): Promise<BackupResult> {
+  const signer = signerOf(input);
   const now = input.now ?? Date.now();
   const today = day(now);
   const prefix = input.prefix ?? BACKUP_PREFIX;
@@ -118,7 +180,7 @@ export async function runDbBackup(input: {
   // its manifest, today's work is done. If it is half or mismatched, carry on —
   // and the lock refuses the write loudly, exactly as it should.
   const [exists, existsManifest] = await Promise.all([input.store.get(object), input.store.get(manifest)]);
-  if (exists && existsManifest) {
+  if (exists && existsManifest && (!signer || signer.open(manifest, existsManifest.bytes))) {
     let m: { object?: string; ciphertextSha256?: string; tables?: Record<string, number>; plaintextBytes?: number } = {};
     try {
       m = JSON.parse(new TextDecoder().decode(existsManifest.bytes));
@@ -164,29 +226,22 @@ export async function runDbBackup(input: {
 
   const ciphertextSha256 = sha256(cipher);
   await input.store.upload(object, cipher, { contentType: "application/octet-stream" });
-  await input.store.upload(
-    manifest,
-    new TextEncoder().encode(
-      JSON.stringify(
-        {
-          what: input.what,
-          createdAt: new Date(now).toISOString(),
-          format: "gzip(JSON {version,createdAt,tables}) → AES-256-GCM; key wrapped RSA-OAEP/SHA-256",
-          object,
-          iv: Buffer.from(iv).toString("base64"),
-          wrappedKey: Buffer.from(wrappedKey).toString("base64"),
-          plaintextSha256: sha256(plain),
-          plaintextBytes: plain.length,
-          ciphertextSha256,
-          ciphertextBytes: cipher.length,
-          tables: counts,
-        },
-        null,
-        2,
-      ),
-    ),
-    { contentType: "application/json" },
-  );
+  const m = {
+    what: input.what,
+    createdAt: new Date(now).toISOString(),
+    format: "gzip(JSON {version,createdAt,tables}) → AES-256-GCM; key wrapped RSA-OAEP/SHA-256",
+    object,
+    iv: Buffer.from(iv).toString("base64"),
+    wrappedKey: Buffer.from(wrappedKey).toString("base64"),
+    plaintextSha256: sha256(plain),
+    plaintextBytes: plain.length,
+    ciphertextSha256,
+    ciphertextBytes: cipher.length,
+    tables: counts,
+  };
+  await input.store.upload(manifest, new TextEncoder().encode(JSON.stringify(signer ? signer.sign(manifest, m) : m, null, 2)), {
+    contentType: "application/json",
+  });
 
   // READ BACK — the bytes fetched again, not the upload response.
   const back = await input.store.get(object);
@@ -256,12 +311,15 @@ export async function backupFreshness(
    * only the manifest, for an hourly probe on a large backup; its answer says
    * partsRead:false so a green one is never mistaken for a verified copy.
    */
-  opts: { verify?: "full" | "manifest" } = {},
+  opts: Signing & { verify?: "full" | "manifest" } = {},
 ) {
-  if (opts.verify === "manifest") return manifestFreshness(store, now, prefix);
+  const signer = signerOf(opts);
+  const signed = signer ? { signed: true as const } : {};
+  if (opts.verify === "manifest") return manifestFreshness(store, now, prefix, signer);
   for (const d of [0, 1]) {
     const dd = day(now - d * 86_400_000);
     const [obj, man] = await Promise.all([store.get(objectKey(dd, prefix)), store.get(manifestKey(dd, prefix))]);
+    if (man && signer && !signer.open(manifestKey(dd, prefix), man.bytes)) return { ok: false as const, reason: "manifest_signature", newest: dd };
     // F093.3 — a backup in parts has a manifest and no single file.
     if (man && !obj) {
       const m2 = readManifest(man.bytes);
@@ -276,6 +334,7 @@ export async function backupFreshness(
           parts: m2.parts.length,
           verified: "full" as const,
           partsRead: true as const,
+          ...signed,
         };
       }
     }
@@ -296,6 +355,7 @@ export async function backupFreshness(
       bytes: obj.bytes.length,
       verified: "full" as const,
       partsRead: true as const,
+      ...signed,
     };
   }
   return { ok: false as const, reason: "no_backup_today_or_yesterday", newest: null };
@@ -308,11 +368,12 @@ export async function backupFreshness(
  * in two fields, because a green probe that LOOKS verified is the failure a
  * backup probe exists to prevent.
  */
-async function manifestFreshness(store: Pick<BackupStore, "get">, now: number, prefix: string) {
+async function manifestFreshness(store: Pick<BackupStore, "get">, now: number, prefix: string, signer: ReturnType<typeof signerOf>) {
   for (const d of [0, 1]) {
     const dd = day(now - d * 86_400_000);
     const man = await store.get(manifestKey(dd, prefix));
     if (!man) continue;
+    if (signer && !signer.open(manifestKey(dd, prefix), man.bytes)) return { ok: false as const, reason: "manifest_signature", newest: dd };
     let m: {
       version?: number;
       object?: string;
@@ -341,6 +402,7 @@ async function manifestFreshness(store: Pick<BackupStore, "get">, now: number, p
       ageMinutes: Number.isFinite(created) ? Math.floor((now - created) / 60_000) : null,
       verified: "manifest" as const,
       partsRead: false as const,
+      ...(signer ? { signed: true as const } : {}),
     };
   }
   return { ok: false as const, reason: "no_backup_today_or_yesterday", newest: null };
@@ -431,7 +493,7 @@ async function firstBadPart(store: Pick<BackupStore, "get">, m: BackupPartsManif
   return null;
 }
 
-export async function runDbBackupParts(input: {
+export async function runDbBackupParts(input: Signing & {
   source: BackupPageSource;
   store: BackupStore;
   publicKeyPem: string;
@@ -444,6 +506,7 @@ export async function runDbBackupParts(input: {
   /** As in runDbBackup: false for a bucket with an object lock. */
   prune?: boolean;
 }): Promise<BackupPartsResult> {
+  const signer = signerOf(input);
   const now = input.now ?? Date.now();
   const today = day(now);
   const prefix = input.prefix ?? BACKUP_PREFIX;
@@ -452,7 +515,7 @@ export async function runDbBackupParts(input: {
 
   // ONE COPY PER DAY — today's manifest exists and every part it names is whole.
   const existing = await input.store.get(manifest);
-  const prev = existing ? readManifest(existing.bytes) : null;
+  const prev = existing && (!signer || signer.open(manifest, existing.bytes)) ? readManifest(existing.bytes) : null;
   if (prev && !(await firstBadPart(input.store, prev, today, prefix))) {
     return {
       object: dir,
@@ -538,7 +601,7 @@ export async function runDbBackupParts(input: {
     ciphertextSha256,
     plaintextBytes,
   };
-  await input.store.upload(manifest, new TextEncoder().encode(JSON.stringify(m, null, 2)), { contentType: "application/json" });
+  await input.store.upload(manifest, new TextEncoder().encode(JSON.stringify(signer ? signer.sign(manifest, m) : m, null, 2)), { contentType: "application/json" });
 
   // Retention: days 31-40 back, under THIS prefix only, only after a proven copy.
   // A day in parts is deleted through its manifest; a single-file day as before.

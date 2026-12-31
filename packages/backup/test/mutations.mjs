@@ -44,6 +44,35 @@ for (const [name, file] of Object.entries(FILES)) {
 }
 
 const MUTATIONS = [
+  // F093.5 — bid #102736: a planted manifest was taken for ours.
+  {
+    name: "a planted single-file copy stands in for the database again",
+    file: "index",
+    from: "if (exists && existsManifest && (!signer || signer.open(manifest, existsManifest.bytes))) {",
+    to: "if (exists && existsManifest) {",
+    expect: ["a signed backup (file) > a planted copy does not stand in for the database"],
+  },
+  {
+    name: "a planted copy in parts stands in for the database again",
+    file: "index",
+    from: "const prev = existing && (!signer || signer.open(manifest, existing.bytes)) ? readManifest(existing.bytes) : null;",
+    to: "const prev = existing ? readManifest(existing.bytes) : null;",
+    expect: ["a signed backup (parts) > a planted copy does not stand in for the database"],
+  },
+  {
+    name: "a signature no longer belongs to its day and prefix",
+    file: "index",
+    from: ".update(`${name}\\n${JSON.stringify",
+    to: ".update(`${JSON.stringify",
+    expect: ["a signature belongs to its own day and prefix"],
+  },
+  {
+    name: "an empty signing key means an unsigned run",
+    file: "index",
+    from: 'if (!("signingKey" in opts)) return null;',
+    to: "if (!opts.signingKey) return null;",
+    expect: ["an empty or short key is an error, never an unsigned run"],
+  },
   // BID 30/10: a refused delete (R2 object lock) failed a backup that was already written.
   {
     name: "a refused retention delete fails the whole backup again",

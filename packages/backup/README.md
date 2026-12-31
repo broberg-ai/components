@@ -29,6 +29,26 @@ const f = await backupFreshness(store, Date.now(), "myapp"); // { ok, newest, re
 const contents = await openDbBackup({ cipher, manifest, privateKeyPem });
 ```
 
+## Sign the backup: `signingKey` (0.5.0, F093.5)
+
+The copy is encrypted to a **public** key, so whoever can write to your storage can also make a whole, valid-looking backup. Up to 0.4.0, one planted for today made the nightly run skip your database and say OK, and the probe was green (found by bid). With `signingKey` the manifest is signed, and one that is not signed by you does not count.
+
+```ts
+const signingKey = process.env.BACKUP_SIGNING_KEY; // openssl rand -hex 32 — on the machine and in the vault, never in the storage
+
+await runDbBackup({ source, store, publicKeyPem, what, prefix: "myapp", signingKey });   // runDbBackupParts takes it too
+await backupFreshness(store, Date.now(), "myapp", { signingKey });                       // ok:false, reason "manifest_signature"
+
+// restore drill: throws BackupSignatureError on a planted manifest
+const manifest = await readSignedManifest({ store, day: "2026-12-31", prefix: "myapp", signingKey });
+```
+
+- **It is off until you pass it**; upgrading alone changes nothing. A green probe that checked it answers `signed: true`.
+- **Turn it on in two steps**, or the probe is red for a day: first the nightly run, and the probe after the first signed backup. Backups from before are unsigned: open those without `readSignedManifest`.
+- Passed but missing, or under 32 characters, is an error: a lost setting must not mean an unsigned backup.
+- On a bucket with an object lock, a planted file cannot be overwritten. The run then fails loudly instead of saying OK.
+- It does not help against somebody who has the machine: the key is there.
+
 ## A large database — backup in parts (0.3.0)
 
 `runDbBackup` builds the whole database as one string in memory. That is fine for a few MB; at hundreds of MB it is an out-of-memory on a small machine. `runDbBackupParts` takes rows **a page at a time** and writes each page as its own encrypted part, so the most it holds is one page.
