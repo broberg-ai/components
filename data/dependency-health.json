@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-30T08:29:32.242Z",
+ "checked_at": "2026-12-31T01:41:23.870Z",
  "sources": {
   "osv": "ok",
   "kev": "ok"
@@ -392,14 +392,14 @@
    },
    "dev": {
     "critical": 0,
-    "high": 8,
+    "high": 9,
     "moderate": 2,
     "low": 0
    },
    "outdated": {
-    "total": 4,
+    "total": 5,
     "shipped": 0,
-    "deprecated": 0
+    "deprecated": 1
    },
    "osv": {
     "status": "ok",

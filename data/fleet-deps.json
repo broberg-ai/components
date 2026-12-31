@@ -1,5 +1,5 @@
 {
- "scanned_at": "2026-12-30T12:01:00.804Z",
+ "scanned_at": "2026-12-31T04:28:14.700Z",
  "repos_scanned": 101,
  "repos_failed": 0,
  "manifests_read": 403,
@@ -1294,10 +1294,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.5.0",
+      "range": "0.6.1",
       "field": "dependencies",
       "at": "apps/server/package.json",
-      "installed": "0.5.0"
+      "installed": "0.6.1"
      }
     ],
     "@broberg/nativepush": [
