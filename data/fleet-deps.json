@@ -1,5 +1,5 @@
 {
- "scanned_at": "2026-12-31T04:28:14.700Z",
+ "scanned_at": "2027-01-01T04:28:04.487Z",
  "repos_scanned": 101,
  "repos_failed": 0,
  "manifests_read": 403,
@@ -653,10 +653,10 @@
     ],
     "@broberg/backup": [
      {
-      "range": "0.4.0",
+      "range": "0.5.0",
       "field": "dependencies",
       "at": "package.json",
-      "installed": "0.4.0"
+      "installed": "0.5.0"
      }
     ],
     "@broberg/data-table": [
@@ -2765,10 +2765,10 @@
     ],
     "@broberg/media-transform": [
      {
-      "range": "0.5.0",
+      "range": "0.6.1",
       "field": "dependencies",
       "at": "apps/bridge/package.json",
-      "installed": "0.5.0"
+      "installed": "0.6.1"
      }
     ],
     "@broberg/notifications": [
